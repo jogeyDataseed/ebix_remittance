@@ -28,7 +28,8 @@ export class DocumentType extends Model<DocumentType> {
 
   @Unique
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'hashed_key' })
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
   @Unique
@@ -69,10 +70,10 @@ export class DocumentType extends Model<DocumentType> {
 
   /** Generate `hashed_key` before creation */
   // @BeforeCreate
-  @BeforeValidate
-  static generateHashedKey(instance: DocumentType) {
-    const randomPart = crypto.randomBytes(16).toString('hex'); // 16-character random string
-    const timestampPart = Date.now().toString(36); // Convert timestamp to base36 for compactness
-    instance.hashed_key = `${randomPart}${timestampPart}`; // 16-char random + timestamp
-  }
+  // @BeforeValidate
+  // static generateHashedKey(instance: DocumentType) {
+  //   const randomPart = crypto.randomBytes(16).toString('hex'); // 16-character random string
+  //   const timestampPart = Date.now().toString(36); // Convert timestamp to base36 for compactness
+  //   instance.hashed_key = `${randomPart}${timestampPart}`; // 16-char random + timestamp
+  // }
 }

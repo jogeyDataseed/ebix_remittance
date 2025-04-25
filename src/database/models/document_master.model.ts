@@ -37,7 +37,7 @@ export class DocumentMaster extends Model<DocumentMaster> {
 
   @ForeignKey(() => Purpose)
   @Column({ type: DataType.UUID, field: 'purpose_id' })
-  purposeId: string;
+  purpose_id: string;
 
   @ForeignKey(() => User)
   @Column({ type: DataType.UUID, field: 'created_by' })

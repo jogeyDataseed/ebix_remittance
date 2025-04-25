@@ -125,7 +125,7 @@ export class PartnerService {
       const apiKey = await this.generateUniqueApiKey(transaction);
 
       // Generate hashed key
-      const hashedKey = this.generateHashedKey();
+      // const hashedKey = this.generateHashedKey();
 
       // Create the partner without products initially
       const partner = await this.partnerRepository.create(
@@ -133,7 +133,7 @@ export class PartnerService {
           ...createPartnerDto,
           password: hashedPassword,
           api_key: apiKey,
-          hashed_key: hashedKey,
+          // hashed_key: hashedKey,
         },
         { transaction },
       );

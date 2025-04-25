@@ -133,7 +133,7 @@ export class PdfController {
       // return {
       //   message: "File uploaded successfully",
       //   document_id: `${partner_order_id}_${document_type_id}`,
-      //   // documentUrl: uploadedDocument.document_url, // Ensure this matches the service response
+      //   // document_url: uploadedDocument.document_url, // Ensure this matches the service response
       // };
     } catch (error) {
       throw error;
@@ -142,50 +142,50 @@ export class PdfController {
     }
   }
 
-  @Post('upload-file')
-  @UseInterceptors(FileInterceptor('file'))
-  @ApiOperation({
-    summary:
-      'Upload a file to AWS S3 under a specified partner_order_id folder',
-  })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        file: {
-          type: 'string',
-          format: 'binary',
-          description: 'File to upload',
-        },
-        partner_order_id: {
-          type: 'string',
-          description: 'partner Order ID to use as folder name',
-        },
-      },
-    },
-  })
-  @ApiResponse({ status: 201, description: 'File uploaded successfully' })
-  @ApiResponse({ status: 400, description: 'Bad Request' })
-  async uploadFile(
-    @UploadedFile() file: Express.Multer.File,
-    @Body('partner_order_id') orderId: string,
-  ) {
-    if (!file) {
-      throw new BadRequestException('File is required');
-    }
-    if (!orderId || typeof orderId !== 'string' || !orderId.trim()) {
-      throw new BadRequestException(
-        'Order ID is required and must be a non-empty string',
-      );
-    }
-    const folderName = orderId.trim();
-    return await this.pdfService.uploadFile(
-      file.buffer,
-      file.originalname,
-      folderName,
-    );
-  }
+  // @Post("upload-file")
+  // @UseInterceptors(FileInterceptor("file"))
+  // @ApiOperation({
+  //   summary:
+  //     "Upload a file to AWS S3 under a specified partner_order_id folder",
+  // })
+  // @ApiConsumes("multipart/form-data")
+  // @ApiBody({
+  //   schema: {
+  //     type: "object",
+  //     properties: {
+  //       file: {
+  //         type: "string",
+  //         format: "binary",
+  //         description: "File to upload",
+  //       },
+  //       partner_order_id: {
+  //         type: "string",
+  //         description: "partner Order ID to use as folder name",
+  //       },
+  //     },
+  //   },
+  // })
+  // @ApiResponse({ status: 201, description: "File uploaded successfully" })
+  // @ApiResponse({ status: 400, description: "Bad Request" })
+  // async uploadFile(
+  //   @UploadedFile() file: Express.Multer.File,
+  //   @Body("partner_order_id") orderId: string
+  // ) {
+  //   if (!file) {
+  //     throw new BadRequestException("File is required");
+  //   }
+  //   if (!orderId || typeof orderId !== "string" || !orderId.trim()) {
+  //     throw new BadRequestException(
+  //       "Order ID is required and must be a non-empty string"
+  //     );
+  //   }
+  //   const folderName = orderId.trim();
+  //   return await this.pdfService.uploadFile(
+  //     file.buffer,
+  //     file.originalname,
+  //     folderName
+  //   );
+  // }
 
   @Get('list-by-order')
   @ApiOperation({
@@ -231,27 +231,27 @@ export class PdfController {
     return await this.pdfService.listFilesByFolder(folderName);
   }
 
-  @Post('merge-by-order')
-  @ApiOperation({
-    summary:
-      'Merge all PDFs in an partner_order_id folder and upload to AWS S3',
-  })
-  @ApiQuery({
-    name: 'partner_order_id',
-    required: true,
-    description: 'Order ID folder containing  to merge',
-  })
-  @ApiResponse({ status: 201, description: 'Merged uploaded successfully' })
-  @ApiResponse({ status: 400, description: 'Bad Request' })
-  async mergeFilesByOrderId(@Query('partner_order_id') orderId: string) {
-    if (!orderId || typeof orderId !== 'string' || !orderId.trim()) {
-      throw new BadRequestException(
-        'Order ID is required and must be a non-empty string',
-      );
-    }
-    const folderName = orderId.trim();
-    return await this.pdfService.mergeFilesByFolder(folderName);
-  }
+  // @Post("merge-by-order")
+  // @ApiOperation({
+  //   summary:
+  //     "Merge all PDFs in an partner_order_id folder and upload to AWS S3",
+  // })
+  // @ApiQuery({
+  //   name: "partner_order_id",
+  //   required: true,
+  //   description: "Order ID folder containing  to merge",
+  // })
+  // @ApiResponse({ status: 201, description: "Merged uploaded successfully" })
+  // @ApiResponse({ status: 400, description: "Bad Request" })
+  // async mergeFilesByOrderId(@Query("partner_order_id") orderId: string) {
+  //   if (!orderId || typeof orderId !== "string" || !orderId.trim()) {
+  //     throw new BadRequestException(
+  //       "Order ID is required and must be a non-empty string"
+  //     );
+  //   }
+  //   const folderName = orderId.trim();
+  //   return await this.pdfService.mergeFilesByFolder(folderName);
+  // }
 
   @Put('update')
   @UseInterceptors(FileInterceptor('file'))
