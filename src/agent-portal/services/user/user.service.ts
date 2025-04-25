@@ -46,7 +46,9 @@ export class UserService {
     // Decode JWT and extract role
     let decodedToken;
     try {
-      decodedToken = this.jwtService.verify(jwt);
+      decodedToken = this.jwtService.verify(jwt, {
+        secret: process.env.JWT_SECRET,
+      });
     } catch (error) {
       throw new UnauthorizedException('Invalid or expired token');
     }
@@ -262,7 +264,9 @@ export class UserService {
 
   async refreshToken(refreshToken: string): Promise<{ access_token: string }> {
     try {
-      const payload = this.jwtService.verify(refreshToken);
+      const payload = this.jwtService.verify(refreshToken, {
+        secret: process.env.JWT_SECRET,
+      });
       return {
         access_token: this.jwtService.sign(
           {
