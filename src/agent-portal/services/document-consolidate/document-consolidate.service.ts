@@ -7,6 +7,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { LoggerService } from '../../../shared/services/logger/logger.service'; // Adjust path as needed
 
 import * as pdf from 'html-pdf-node';
 import * as fs from 'fs';
@@ -44,6 +45,7 @@ export class PdfService {
   private readonly s3: S3Client;
   private readonly MAX_SIZE_BYTES = 15 * 1024 * 1024; // 1MB limit
   private readonly TEMP_DIR = path.join(process.cwd(), 'src/dev-assets');
+  private readonly logger: LoggerService; // ✅ Add this
 
   constructor(
     @Inject('DOCUMENTS_REPOSITORY')
@@ -218,7 +220,7 @@ export class PdfService {
           Key: oldFileKey,
         };
         await this.s3.send(new DeleteObjectCommand(deleteParams));
-        console.log(`Deleted old file: ${oldFileKey}`);
+        this.logger.info(`Deleted old file: ${oldFileKey}`);
       }
 
       const signedUrl = await getSignedUrl(
@@ -371,21 +373,23 @@ export class PdfService {
     });
 
     if (existingDocument) {
-      console.log('Existing docs found');
+      this.logger.info('Existing docs found');
       const url = new URL(existingDocument.documentUrl.url);
       const existingFileKey = url.pathname.substring(1);
-      console.log(existingFileKey);
+      this.logger.info(existingFileKey);
       await this.s3.send(
         new DeleteObjectCommand({
           Bucket: process.env.AWS_S3_BUCKET_NAME,
           Key: existingFileKey,
         }),
       );
-      console.log(`Deleted ${existingFileKey} from S3`);
+      this.logger.info(`Deleted ${existingFileKey} from S3`);
       await this.documentRepository.destroy({
         where: { documentId: existingDocument.documentId },
       });
-      console.log(`Deleted document ${existingDocument.documentId} from DB`);
+      this.logger.info(
+        `Deleted document ${existingDocument.documentId} from DB`,
+      );
     }
 
     // Upload the new individual file
@@ -434,7 +438,7 @@ export class PdfService {
 
     let mergedUrl: string | null = null;
     if (merge_doc) {
-      console.log('Merging documents...');
+      this.logger.info('Merging documents...');
       const mergeResult = await this.mergeFilesByFolder(partner_order_id);
       if (mergeResult.files && mergeResult.files.length > 0) {
         // mergedUrl = mergeResult.files[0].url;
@@ -469,7 +473,7 @@ export class PdfService {
           );
 
           mergedDocument = existingMergedDocument; // Use the existing document reference
-          console.log('Existing merged document updated:', mergedDocument);
+          this.logger.info('Existing merged document updated:', mergedDocument);
         } else {
           // Create new merged document
           mergedDocument = await this.documentRepository.create({
@@ -489,7 +493,10 @@ export class PdfService {
             updated_by: partner_id, //partner_id primary key
           });
 
-          console.log('New merged document uploaded to DB:', mergedDocument);
+          this.logger.info(
+            'New merged document uploaded to DB:',
+            mergedDocument,
+          );
         }
         // Correctly update order with merged document object
         await this.orderRepository.update(
@@ -551,17 +558,16 @@ export class PdfService {
 
       // Read the compressed file
       const compressedBuffer = await fs.promises.readFile(tempOutput);
-      console.log(`Compressed PDF size: ${compressedBuffer.length} bytes`);
+      this.logger.info(`Compressed PDF size: ${compressedBuffer.length} bytes`);
 
       if (compressedBuffer.length > maxSize) {
-        console.warn(
+        this.logger.error(
           `Compressed PDF (${compressedBuffer.length} bytes) still exceeds max size (${maxSize} bytes).`,
         );
       }
 
       return compressedBuffer;
     } catch (error) {
-      console.error(`Error in compressToSize: ${error.message}`);
       throw new InternalServerErrorException(
         `PDF compression failed: ${error.message}`,
       );
@@ -571,7 +577,9 @@ export class PdfService {
         await fs.promises.unlink(tempInput);
         await fs.promises.unlink(tempOutput);
       } catch (cleanupError) {
-        console.warn(`Failed to delete temp files: ${cleanupError.message}`);
+        this.logger.error(
+          `Failed to delete temp files: ${cleanupError.message}`,
+        );
       }
     }
   }

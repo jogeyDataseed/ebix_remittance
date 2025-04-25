@@ -190,9 +190,9 @@ export class UserController {
     schema: {
       type: 'object',
       properties: {
-        token: { type: 'string', example: 'your_reset_token_here' },
-        newPassword: { type: 'string', example: 'NewSecurePassword123!' },
-        confirmPassword: { type: 'string', example: 'NewSecurePassword123!' },
+        token: { type: 'string', example: '' },
+        newPassword: { type: 'string', example: '' },
+        confirmPassword: { type: 'string', example: '' },
       },
       required: ['token', 'newPassword', 'confirmPassword'],
     },

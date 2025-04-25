@@ -50,8 +50,6 @@ export class PurposeService {
         throw new ConflictException('Purpose Type already exists');
       }
 
-      console.log('Received DTO:', createPurposeDto); // Debugging log
-
       // Ensure all required fields are passed to create()
       const newPurpose = await this.purposeRepository.create({
         purposeName: createPurposeDto.purpose_name,

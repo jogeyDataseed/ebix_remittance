@@ -34,6 +34,10 @@ export const databaseProviders = [
         dialectOptions: {
           connectTimeout: 3000,
           application_name: config.get('SERVICE_NAME'),
+          ssl: {
+            require: true,
+            rejectUnauthorized: false, // Set to true if you have a valid cert
+          },
         },
         pool: {
           max: parseInt(config.get('PGMAX'), 10) || 5,

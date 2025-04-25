@@ -104,7 +104,6 @@ export class PdfController {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('upload-document-controller');
     try {
-      console.log(partner_id, api_key);
       await this.ordersService.validatePartnerHeaders(partner_id, api_key);
 
       const { partner_order_id, document_type_id, base64_file, merge_doc } =
@@ -374,7 +373,6 @@ export class PdfController {
       // Stream directly from S3 to response
       (s3Response.Body as Readable).pipe(res);
     } catch (error) {
-      console.error('Error fetching file from S3:', error);
       throw new HttpException('File not found', HttpStatus.NOT_FOUND);
     }
   }

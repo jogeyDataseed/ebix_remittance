@@ -16,13 +16,13 @@ export class CreateUserDto {
   @IsEmail()
   email: string;
 
-  @ApiProperty({ description: 'Password', example: 'user@123#' })
+  @ApiProperty({ description: 'password', example: '' })
   @IsString()
   password: string;
 
   @ApiProperty({
     description: 'Role ID',
-    example: 'e89c53de-7d2e-4a10-bf75-24a6675f3f18',
+    example: '',
   })
   // @IsUUID()
   role_id: string;
@@ -37,30 +37,18 @@ export class CreateUserDto {
 
   @ApiProperty({
     description: 'Branch ID',
-    example: '7cfa494d-ea85-496d-92ec-0a35a359e556',
+    example: '',
   })
   // @IsUUID()
   branch_id: string;
 
   @ApiProperty({
     description: 'Bank Account ID',
-    example: 'd72a81fd-b897-4eb6-9e13-3e4b774a63d4',
+    example: '',
   })
   // @IsUUID()
   @IsOptional()
   bank_account_id?: string;
-
-  // @ApiProperty({ description: "Product ID", example: "ce496d0f-b8d4-4fb1-bc42-00b184e0da13" })
-  // @IsUUID()
-  // product_id: string;
-
-  // @ApiProperty({ description: "Created by user ID", example: "9ab32de9-9020-4cde-8ef3-285c59f94d9f" })
-  // @IsUUID()
-  // created_by: string;
-
-  // @ApiProperty({ description: "Updated by user ID", example: "9ab32de9-9020-4cde-8ef3-285c59f94d9f" })
-  // @IsUUID()
-  // updated_by: string;
 
   @ApiProperty({ description: 'Is Active', example: true })
   @IsBoolean()

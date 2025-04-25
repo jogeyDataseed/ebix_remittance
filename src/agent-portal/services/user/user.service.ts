@@ -7,7 +7,8 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { Logger } from '@nestjs/common';
+import { LoggerService } from '../../../shared/services/logger/logger.service'; // Adjust path as needed
+
 import { JwtService } from '@nestjs/jwt';
 import { WhereOptions } from 'sequelize';
 import { User } from '../../../database/models/user.model';
@@ -17,7 +18,6 @@ import { bank_account } from '../../../database/models/bank_account.model';
 import * as opentracing from 'opentracing';
 import { CreateUserDto, UpdateUserDto } from 'src/agent-portal/dto/user.dto';
 import * as bcrypt from 'bcryptjs';
-import * as crypto from 'crypto';
 import { LoginDto } from 'src/agent-portal/dto/login.dto';
 import { MailerService } from '../../../shared/services/mailer/mailer.service';
 import { verify } from 'jsonwebtoken';
@@ -34,6 +34,7 @@ export class UserService {
     private readonly userRepository: typeof User,
     private readonly jwtService: JwtService,
     private readonly mailService: MailerService,
+    private readonly logger: LoggerService, // ✅ Add this
   ) {}
 
   async createUser(
@@ -47,11 +48,9 @@ export class UserService {
       decodedToken = this.jwtService.verify(jwt, {
         secret: process.env.JWT_SECRET, // or inject ConfigService and use configService.get<string>('JWT_SECRET')
       });
-
-      console.log(decodedToken);
     } catch (error) {
-      console.error('JWT verification failed:', error.message); // For debugging only
-      throw new UnauthorizedException('Invalid or expired token 51');
+      this.logger.error('JWT verification failed:', error.message); // For debugging only
+      throw new UnauthorizedException('Invalid or expired token');
     }
 
     // Check if the user has the role of "admin" or "co-admin"
@@ -76,13 +75,6 @@ export class UserService {
       // Hash the password
       createUserDto.password = await bcrypt.hash(createUserDto.password, 10);
 
-      // Generate a hashed_key for the user
-      const hashedKey = crypto
-        .createHash('sha256')
-        .update(createUserDto.email)
-        .digest('hex');
-
-      console.log('91', createUserDto);
       // Create the user in the database
       const user = await this.userRepository.create({
         ...createUserDto,
@@ -92,15 +84,13 @@ export class UserService {
         bank_account_id: createUserDto.bank_account_id,
       });
 
-      console.log('100', user);
-
       // Return the success message along with the user details
       return {
         message: 'User added successfully',
         user,
       };
     } catch (error) {
-      Logger.error(`Error creating user: ${error.message}`, '', 'UserService');
+      this.logger.error(`Error creating user: ${error.message}`);
       throw new HttpException(
         'Internal Server Error',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -170,7 +160,6 @@ export class UserService {
     refresh_token: string;
   }> {
     const { email, password } = loginDto;
-
     // Fetch the user and include role in the query
     const user = await this.userRepository.findOne({
       where: { email },
@@ -308,11 +297,8 @@ export class UserService {
 
       return { message: 'Password reset link sent to your email.' };
     } catch (error) {
-      Logger.error(
-        `Error sending reset email: ${error.message}`,
-        '',
-        'UserService',
-      );
+      this.logger.error(`Error sending reset email: ${error.message}`);
+
       throw new InternalServerErrorException(
         'Failed to send password reset email',
       );
@@ -335,7 +321,8 @@ export class UserService {
         throw new UnauthorizedException('Invalid token type');
       }
     } catch (error) {
-      throw new UnauthorizedException('Invalid or expired token 336');
+      this.logger.error(error);
+      throw new UnauthorizedException('Invalid or expired token');
     }
 
     const user = await this.userRepository.findOne({
@@ -345,9 +332,9 @@ export class UserService {
       throw new NotFoundException('User not found');
     }
 
-    // Hash the new password using bcryptjs
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    user.password = hashedPassword;
+    // // Hash the new password using bcryptjs
+    // const hashedPassword = await bcrypt.hash(newPassword, 10);
+    // user.password = hashedPassword;
     await user.save();
 
     return { message: 'Password reset successfully.' };

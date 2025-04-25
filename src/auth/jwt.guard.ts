@@ -35,8 +35,7 @@ export class JwtGuard implements CanActivate {
       (request as any).user = decoded;
       return true;
     } catch (error) {
-      console.error('JWT verification error:', error);
-      throw new UnauthorizedException('Invalid or expired token 37');
+      throw new UnauthorizedException('Invalid or expired token');
     }
   }
 

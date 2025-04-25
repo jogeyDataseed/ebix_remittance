@@ -18,7 +18,7 @@ import {
   UpdateOrderDetailsDto,
   GetOrderDetailsDto,
 } from '../../dto/order.dto';
-// import { CreateOrderDto, UpdateOrderDto,UpdateCheckerDto,UnassignCheckerDto } from "../../../dto/order.dto";
+import { LoggerService } from '../../../shared/services/logger/logger.service'; // Adjust path as needed
 import * as opentracing from 'opentracing';
 import { User } from '../../../database/models/user.model';
 import { ESign } from '../../../database/models/esign.model';
@@ -68,6 +68,7 @@ export class OrdersService {
     private readonly purposeTypeRepository: typeof Purpose,
     @Inject('TRANSACTION_TYPE_REPOSITORY')
     private readonly transactionTypeRepository: typeof transaction_type,
+    private readonly logger: LoggerService, // ✅ Add this
   ) {}
 
   // CREATE: Create a new order
@@ -98,7 +99,6 @@ export class OrdersService {
         attributes: ['id', 'api_key'], // Fetch only necessary fields
       });
 
-      console.log('parter_id', partner?.id);
       if (!partner) {
         throw new BadRequestException('Invalid partner ID');
       }
@@ -146,7 +146,6 @@ export class OrdersService {
         updated_by: partner?.id,
       };
 
-      console.log('orderData:', JSON.stringify(orderData, null, 2));
       const order = await this.orderRepository.create(orderData);
       // Return structured response
       return {
@@ -209,18 +208,10 @@ export class OrdersService {
     partnerId: string,
     apiKey: string,
   ): Promise<void> {
-    console.log(`Validating partnerId: ${partnerId}, apiKey: ${apiKey}`); // Debug log
     const partner = await this.partnerRepository.findOne({
       where: { hashed_key: partnerId },
       attributes: ['id', 'api_key'], // Fetch only necessary fields
     });
-
-    console.log('parter_id', partner?.id);
-
-    console.log(
-      'Partner found:',
-      partner ? JSON.stringify(partner.toJSON()) : 'null',
-    ); // Debug log
 
     if (!partner) {
       throw new BadRequestException('Invalid partner ID');
@@ -292,7 +283,7 @@ export class OrdersService {
         order.esigns?.sort(
           (a, b) => b.attempt_number - a.attempt_number,
         )?.[0] || null;
-      console.log(latestEsign);
+
       // Determine the latest vKYC attempt (highest attempt_number)
       const latestVkyc =
         order.vkycs?.sort((a, b) => b.attempt_number - a.attempt_number)?.[0] ||
@@ -768,7 +759,7 @@ export class OrdersService {
 
       return orderCounts[0] || {};
     } catch (error) {
-      console.error('Error fetching dashboard details:', error);
+      this.logger.error('Error fetching dashboard details:', error);
       throw new Error('Failed to fetch dashboard data.');
     }
   }

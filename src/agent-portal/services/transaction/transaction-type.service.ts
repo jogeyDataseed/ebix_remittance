@@ -51,8 +51,6 @@ export class TransactionTypeService {
         throw new ConflictException('Transaction Type already exists');
       }
 
-      console.log('Received DTO:', createtransaction_typeDto); // Debugging log
-
       // Ensure all required fields are passed to create()
       return await this.transaction_typeRepository.create({
         name: createtransaction_typeDto.transaction_name,
