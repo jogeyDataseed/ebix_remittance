@@ -23,7 +23,9 @@ export class JwtGuard implements CanActivate {
     }
 
     try {
-      const decoded = this.jwtService.verify(token);
+      const decoded = this.jwtService.verify(token, {
+        secret: process.env.JWT_SECRET,
+      });
 
       // Reject tokens that are meant for password reset only
       if (decoded.type === 'reset') {
