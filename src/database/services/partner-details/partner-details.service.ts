@@ -24,7 +24,7 @@ export class PartnerDetailsService {
       return result;
     } catch (err) {
       // Log the error before throwing
-      console.error('Error in PartnerService.findAll:', err);
+      console.error('Error in PartnerDetailsService.findAll:', err);
       this.tracerService.finishSpanWithResult(span, null, true);
       throw err;
     }
