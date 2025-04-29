@@ -26,7 +26,8 @@ export class Role extends Model<Role> {
 
   @Unique
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'hashed_key' }) // Add hashed_key
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
   @AllowNull(false)
@@ -60,11 +61,11 @@ export class Role extends Model<Role> {
   @BelongsTo(() => User, 'updated_by')
   updater: User;
 
-  /** Generate `publicKey` before creation */
-  @BeforeValidate
-  static generatePublicKey(instance: Role) {
-    const randomPart = crypto.randomBytes(16).toString('hex'); // 16-character random string
-    const timestampPart = Date.now().toString(36); // Convert timestamp to base36 for compactness
-    instance.hashed_key = `${randomPart}${timestampPart}`; // 16-char random + timestamp
-  }
+  // /** Generate `publicKey` before creation */
+  // @BeforeValidate
+  // static generatePublicKey(instance: Role) {
+  //   const randomPart = crypto.randomBytes(16).toString('hex'); // 16-character random string
+  //   const timestampPart = Date.now().toString(36); // Convert timestamp to base36 for compactness
+  //   instance.hashed_key = `${randomPart}${timestampPart}`; // 16-char random + timestamp
+  // }
 }
