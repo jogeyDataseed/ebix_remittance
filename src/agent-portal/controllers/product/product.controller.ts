@@ -18,8 +18,8 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiBearerAuth,
   ApiParam,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { JwtGuard } from '../../../auth/jwt.guard';
 

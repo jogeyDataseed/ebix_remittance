@@ -46,7 +46,7 @@ export class UserService {
     let decodedToken;
     try {
       decodedToken = this.jwtService.verify(jwt, {
-        secret: process.env.JWT_SECRET, // or inject ConfigService and use configService.get<string>('JWT_SECRET')
+        secret: process.env.JWT_SECRET,
       });
     } catch (error) {
       this.logger.error('JWT verification failed:', error.message); // For debugging only
@@ -253,7 +253,9 @@ export class UserService {
 
   async refreshToken(refreshToken: string): Promise<{ access_token: string }> {
     try {
-      const payload = this.jwtService.verify(refreshToken);
+      const payload = this.jwtService.verify(refreshToken, {
+        secret: process.env.JWT_SECRET,
+      });
       return {
         access_token: this.jwtService.sign(
           {

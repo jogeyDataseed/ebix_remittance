@@ -25,7 +25,7 @@ export class JwtGuard implements CanActivate {
 
     try {
       const decoded = this.jwtService.verify(token, {
-        secret: this.configService.get<string>('JWT_SECRET'),
+        secret: process.env.JWT_SECRET,
       });
 
       if (decoded.type === 'reset') {
