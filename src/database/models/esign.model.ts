@@ -140,12 +140,4 @@ export class ESign extends Model<ESign> {
 
   @BelongsTo(() => User, 'updated_by')
   updater: User;
-
-  // /** Generate `hashed_key` before creation */
-  // @BeforeValidate
-  // static generatehashed_key(instance: ESign) {
-  //   const randomPart = crypto.randomBytes(16).toString('hex');
-  //   const timestampPart = Date.now().toString(36);
-  //   instance.hashed_key = `${randomPart}${timestampPart}`;
-  // }
 }

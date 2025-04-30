@@ -124,21 +124,16 @@ export class PartnerService {
       // Generate unique API key
       const apiKey = await this.generateUniqueApiKey(transaction);
 
-      // Generate hashed key
-      // const hashedKey = this.generateHashedKey();
-
       // Create the partner without products initially
       const partner = await this.partnerRepository.create(
         {
           ...createPartnerDto,
           password: hashedPassword,
           api_key: apiKey,
-          // hashed_key: hashedKey,
         },
         { transaction },
       );
 
-      // If product_ids are provided, associate products with the partner
       if (
         createPartnerDto.product_ids &&
         createPartnerDto.product_ids.length > 0
@@ -147,7 +142,7 @@ export class PartnerService {
           where: {
             id: createPartnerDto.product_ids,
           },
-          transaction, // Ensures products are associated within the same transaction
+          transaction,
         });
 
         // Associate the products with the partner
@@ -161,12 +156,11 @@ export class PartnerService {
       return this.toResponseDto(partner);
     } catch (error) {
       this.logger.error('Error creating partner:', error);
-      // If the error is a unique constraint violation (email already exists)
+
       if (error.name === 'SequelizeUniqueConstraintError') {
         throw new ConflictException('Email already exists');
       }
 
-      // If transaction exists, rollback in case of error
       if (transaction) {
         await transaction.rollback();
       }

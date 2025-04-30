@@ -232,12 +232,4 @@ export class Order extends Model<Order> {
   // Corrected Relationship (One Order -> Many ESigns)
   @HasMany(() => Vkyc, { foreignKey: 'order_id', sourceKey: 'id' })
   vkycs: Vkyc[];
-
-  // /** Generate `hashed_key` before creation */
-  // @BeforeCreate
-  // static generateHashedKey(instance: Order) {
-  //   const randomPart = crypto.randomBytes(16).toString('hex');
-  //   const timestampPart = Date.now().toString(36);
-  //   instance.hashed_key = `${randomPart}${timestampPart}`;
-  // }
 }

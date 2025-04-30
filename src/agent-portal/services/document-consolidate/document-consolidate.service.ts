@@ -220,7 +220,6 @@ export class PdfService {
           Key: oldFileKey,
         };
         await this.s3.send(new DeleteObjectCommand(deleteParams));
-        //this.logger.info(`Deleted old file: ${oldFileKey}`);
       }
 
       const signedUrl = await getSignedUrl(
@@ -273,37 +272,6 @@ export class PdfService {
       throw new InternalServerErrorException(`Delete error: ${error.message}`);
     }
   }
-
-  // async uploadFile(buffer: Buffer, originalName: string, folderName: string) {
-  //   const folder = folderName ? `${folderName}/` : "";
-  //   const fileName = `${Date.now()}_${originalName}`;
-  //   const key = `${folder}${fileName}`;
-
-  //   const uploadParams = {
-  //     Bucket: process.env.AWS_S3_BUCKET_NAME,
-  //     Key: key,
-  //     Body: buffer,
-  //     ContentType: "application/pdf",
-  //   };
-
-  //   try {
-  //     await this.s3.send(new PutObjectCommand(uploadParams));
-  //     const signedUrl = await getSignedUrl(
-  //       this.s3,
-  //       new GetObjectCommand({
-  //         Bucket: process.env.AWS_S3_BUCKET_NAME,
-  //         Key: key,
-  //       }),
-  //       { expiresIn: 3600 }
-  //     );
-  //     return {
-  //       message: "File uploaded successfully.",
-  //       file_url: signedUrl,
-  //     };
-  //   } catch (error) {
-  //     throw new InternalServerErrorException(`Upload error: ${error.message}`);
-  //   }
-  // }
 
   async uploadDocumentByOrderId(
     partner_id: string,
@@ -372,23 +340,20 @@ export class PdfService {
       where: { entity_id: order.id, document_type_id: documentType.id },
     });
 
-    console.log('375', existingDocument);
     if (existingDocument) {
-      // //this.logger.info("Existing docs found");
+      this.logger.info('Existing docs found');
       const url = new URL(existingDocument.document_url.url);
       const existingFileKey = url.pathname.substring(1);
-      // //this.logger.info(existingFileKey);
+      this.logger.info(existingFileKey);
       await this.s3.send(
         new DeleteObjectCommand({
           Bucket: process.env.AWS_S3_BUCKET_NAME,
           Key: existingFileKey,
         }),
       );
-      // //this.logger.info(`Deleted ${existingFileKey} from S3`);
       await this.documentRepository.destroy({
         where: { documentId: existingDocument.documentId },
       });
-      console.log(`Deleted document ${existingDocument.documentId} from DB`);
     }
 
     // Upload the new individual file
@@ -428,8 +393,8 @@ export class PdfService {
         uploadedAt: new Date().toISOString(),
       },
       is_uploaded: true,
-      created_by: partner_id, //partner_id primary key
-      updated_by: partner_id, //partner_id primary key
+      created_by: partner_id,
+      updated_by: partner_id,
     });
 
     // Merge if merge_doc=true
@@ -437,11 +402,9 @@ export class PdfService {
 
     let mergedUrl: string | null = null;
     if (merge_doc) {
-      console.log('merge');
-      // //this.logger.info("Merging documents...");
+      this.logger.info('Merging documents...');
       const mergeResult = await this.mergeFilesByFolder(partner_order_id);
       if (mergeResult.files && mergeResult.files.length > 0) {
-        // mergedUrl = mergeResult.files[0].url;
         const mergedFile = mergeResult.files[0];
         mergedUrl = mergedFile.url;
 
@@ -466,14 +429,14 @@ export class PdfService {
                 uploadedAt: new Date().toISOString(),
               },
               is_uploaded: true,
-              created_by: partner_id, //partner_id primary key
-              updated_by: partner_id, //partner_id primary key
+              created_by: partner_id,
+              updated_by: partner_id,
             },
             { where: { id: existingMergedDocument.id } },
           );
 
           mergedDocument = existingMergedDocument; // Use the existing document reference
-          //this.logger.info("Existing merged document updated:", mergedDocument);
+          this.logger.info('Existing merged document updated:', mergedDocument);
         } else {
           // Create new merged document
           mergedDocument = await this.documentRepository.create({
@@ -489,8 +452,8 @@ export class PdfService {
               uploadedAt: new Date().toISOString(),
             },
             is_uploaded: true,
-            created_by: partner_id, //partner_id primary key
-            updated_by: partner_id, //partner_id primary key
+            created_by: partner_id,
+            updated_by: partner_id,
           });
         }
         // Correctly update order with merged document object
@@ -553,7 +516,7 @@ export class PdfService {
 
       // Read the compressed file
       const compressedBuffer = await fs.promises.readFile(tempOutput);
-      //this.logger.info(`Compressed PDF size: ${compressedBuffer.length} bytes`);
+      this.logger.info(`Compressed PDF size: ${compressedBuffer.length} bytes`);
 
       if (compressedBuffer.length > maxSize) {
         this.logger.error(
@@ -567,7 +530,6 @@ export class PdfService {
         `PDF compression failed: ${error.message}`,
       );
     } finally {
-      // Cleanup temporary files
       try {
         await fs.promises.unlink(tempInput);
         await fs.promises.unlink(tempOutput);
@@ -672,10 +634,6 @@ export class PdfService {
       );
     }
 
-    // let mergedBytes = await mergedPdf.save();
-
-    // // Apply compression to fit within the 4MB limit
-    // mergedBytes = await this.compressToSize(mergedBytes, MAX_SIZE_BYTES);
     let mergedBytes = await mergedPdf.save();
     mergedBytes = Buffer.from(mergedBytes); // Convert Uint8Array to Buffer
 
@@ -711,17 +669,6 @@ export class PdfService {
     const maskedUrl = `${process.env.API_BASE_URL}/v1/api/documents/esign/${mergedKey}`;
     // const maskedUrl = `http://localhost:3002/v1/api/documents/${mergedKey}`;
 
-    // return { files: [{ buffer: Buffer.from(mergedBytes), url: mergedSignedUrl, s3Key: mergedKey }] };
-    // return { files: [{ buffer: Buffer.from(mergedBytes), url: mergedSignedUrl, s3Key: mergedKey }] };
-    // return {
-    //   files: [
-    //     {
-    //       buffer: Buffer.from(mergedBytes),
-    //       url: mergedPublicUrl,
-    //       s3Key: mergedKey,
-    //     },
-    //   ],
-    // };
     return {
       files: [
         {

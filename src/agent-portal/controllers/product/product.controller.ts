@@ -121,7 +121,6 @@ export class ProductController {
         span,
         createProductDto,
       );
-      console.log(product);
 
       span.log({ event: 'product-created', productId: product.id });
 

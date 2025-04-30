@@ -45,7 +45,6 @@ export class TracerService {
         logSpans: true,
         agentHost: host,
         agentPort: port,
-        // this logs whenever we send a span
       },
     };
     const options = {

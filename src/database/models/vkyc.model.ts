@@ -5,6 +5,7 @@ import {
   Model,
   DataType,
   ForeignKey,
+  Default,
   BelongsTo,
   Unique,
   BeforeValidate,
@@ -27,8 +28,9 @@ export class Vkyc extends Model<Vkyc> {
   })
   id: string;
   @Unique
-  @AllowNull(true)
-  @Column({ type: DataType.STRING, field: 'hashed_key' })
+  @AllowNull(false)
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
   @Column({ type: DataType.STRING, allowNull: false })
@@ -133,12 +135,4 @@ export class Vkyc extends Model<Vkyc> {
   @AllowNull(true)
   @Column({ type: DataType.UUID, allowNull: true })
   updated_by: string | null; // Optional UUID
-
-  /** Generate `hashed_key` before creation */
-  @BeforeValidate
-  static generatehashed_key(instance: Vkyc) {
-    const randomPart = crypto.randomBytes(16).toString('hex');
-    const timestampPart = Date.now().toString(36);
-    instance.hashed_key = `${randomPart}${timestampPart}`;
-  }
 }

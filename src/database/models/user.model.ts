@@ -54,10 +54,6 @@ export class User extends Model<User> {
   @Column({ type: DataType.UUID, field: 'bank_account_id' })
   bank_account_id: string;
 
-  // @ForeignKey(() => Products)
-  // @Column({ type: DataType.UUID, field: "product_id" })
-  // product_id: string;
-
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
   is_active: boolean;
 
@@ -94,12 +90,4 @@ export class User extends Model<User> {
 
   @BelongsTo(() => User, { foreignKey: 'updated_by', as: 'updater' })
   updater: User;
-
-  // /** Generate `publicKey` before creation */
-  // @BeforeCreate
-  // static generatePublicKey(instance: User) {
-  //   const randomPart = crypto.randomBytes(16).toString('hex'); // 16-character random string
-  //   const timestampPart = Date.now().toString(36); // Convert timestamp to base36 for compactness
-  //   instance.hashed_key = `${randomPart}${timestampPart}`; // 16-char random + timestamp
-  // }
 }

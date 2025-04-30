@@ -78,7 +78,6 @@ export class UserService {
       // Create the user in the database
       const user = await this.userRepository.create({
         ...createUserDto,
-        // hashed_key: hashedKey,
         role_id: createUserDto.role_id,
         branch_id: createUserDto.branch_id,
         bank_account_id: createUserDto.bank_account_id,
@@ -332,9 +331,6 @@ export class UserService {
       throw new NotFoundException('User not found');
     }
 
-    // // Hash the new password using bcryptjs
-    // const hashedPassword = await bcrypt.hash(newPassword, 10);
-    // user.password = hashedPassword;
     await user.save();
 
     return { message: 'Password reset successfully.' };

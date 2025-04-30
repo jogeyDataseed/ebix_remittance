@@ -60,12 +60,4 @@ export class Role extends Model<Role> {
 
   @BelongsTo(() => User, 'updated_by')
   updater: User;
-
-  // /** Generate `publicKey` before creation */
-  // @BeforeValidate
-  // static generatePublicKey(instance: Role) {
-  //   const randomPart = crypto.randomBytes(16).toString('hex'); // 16-character random string
-  //   const timestampPart = Date.now().toString(36); // Convert timestamp to base36 for compactness
-  //   instance.hashed_key = `${randomPart}${timestampPart}`; // 16-char random + timestamp
-  // }
 }

@@ -16,8 +16,6 @@ export class LoggerService {
   constructor(private configService: ConfigService) {
     this.logger = createLogger(this.logOptions());
     this.addTransportConsole();
-
-    // this.addS3Logger();
   }
 
   private logOptions(): LoggerOptions {
