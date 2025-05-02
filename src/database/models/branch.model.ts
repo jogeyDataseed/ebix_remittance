@@ -24,7 +24,8 @@ export class Branch extends Model<Branch> {
 
   @Unique
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'hashed_key' })
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
   @AllowNull(false)
@@ -57,12 +58,4 @@ export class Branch extends Model<Branch> {
   @ForeignKey(() => User)
   @Column({ type: DataType.UUID, field: 'updated_by' })
   updated_by: string;
-
-  /** Generate `hashed_key` before creation */
-  @BeforeValidate
-  static generatehashed_key(instance: Branch) {
-    const randomPart = crypto.randomBytes(16).toString('hex'); // 16-character random string
-    const timestampPart = Date.now().toString(36); // Convert timestamp to base36 for compactness
-    instance.hashed_key = `${randomPart}${timestampPart}`; // 16-char random + timestamp
-  }
 }

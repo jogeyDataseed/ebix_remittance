@@ -10,6 +10,7 @@ import {
   Unique,
   BeforeValidate,
   AllowNull,
+  Default,
 } from 'sequelize-typescript';
 import { Order } from './order.model';
 import { User } from './user.model';
@@ -30,7 +31,8 @@ export class ESign extends Model<ESign> {
 
   @Unique
   @AllowNull(true)
-  @Column({ type: DataType.STRING, field: 'hashed_key' })
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
   @Column({ type: DataType.STRING, allowNull: false })
@@ -138,12 +140,4 @@ export class ESign extends Model<ESign> {
 
   @BelongsTo(() => User, 'updated_by')
   updater: User;
-
-  /** Generate `hashed_key` before creation */
-  @BeforeValidate
-  static generatehashed_key(instance: ESign) {
-    const randomPart = crypto.randomBytes(16).toString('hex');
-    const timestampPart = Date.now().toString(36);
-    instance.hashed_key = `${randomPart}${timestampPart}`;
-  }
 }

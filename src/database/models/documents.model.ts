@@ -17,7 +17,6 @@ import { DocumentType } from './documentType.model';
 import { Purpose } from './purpose.model';
 // import { DocumentRequirements } from './document_requirements.model';
 
-import * as crypto from 'crypto';
 @Table({
   tableName: 'documents',
   timestamps: false,
@@ -32,19 +31,20 @@ export class Documents extends Model<Documents> {
 
   @Unique
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'hashed_key' })
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
   @Column({ type: DataType.UUID, field: 'entity_id' })
-  entityId: string;
+  entity_id: string;
 
   @AllowNull(false)
   @Column({ type: DataType.ENUM('user', 'customer'), field: 'entity_type' })
-  entityType: 'user' | 'customer';
+  entity_type: 'user' | 'customer';
 
   @ForeignKey(() => Purpose)
   @Column({ type: DataType.UUID, field: 'purpose_id' })
-  purposeId: string;
+  purpose_id: string;
 
   @ForeignKey(() => DocumentType)
   @Column({ type: DataType.UUID, field: 'document_type_id' })
@@ -67,7 +67,7 @@ export class Documents extends Model<Documents> {
       },
     },
   })
-  documentUrl: {
+  document_url: {
     url: string;
     mimeType?: string; // e.g., "application/pdf"
     size?: number; // Size in bytes
@@ -82,23 +82,23 @@ export class Documents extends Model<Documents> {
   status: 'pending' | 'approved' | 'rejected';
 
   @Column({ type: DataType.DATE, field: 'document_expiry' })
-  documentExpiry: Date;
+  document_expiry: Date;
 
   @Default(false)
   @Column({ type: DataType.BOOLEAN, field: 'is_doc_front_image' })
-  isDocFrontImage: boolean;
+  is_doc_front_image: boolean;
 
   @Default(false)
   @Column({ type: DataType.BOOLEAN, field: 'is_doc_back_image' })
-  isDocBackImage: boolean;
+  is_doc_back_image: boolean;
 
   @Default(false)
   @Column({ type: DataType.BOOLEAN, field: 'is_uploaded' })
-  isUploaded: boolean;
+  is_uploaded: boolean;
 
   @Default(false)
   @Column({ type: DataType.BOOLEAN, field: 'is_customer' })
-  isCustomer: boolean;
+  is_customer: boolean;
 
   @ForeignKey(() => User)
   @Column({ type: DataType.UUID, field: 'created_by' })
@@ -107,14 +107,4 @@ export class Documents extends Model<Documents> {
   @ForeignKey(() => User)
   @Column({ type: DataType.UUID, field: 'updated_by' })
   updated_by: string;
-
-  /** Generate `publicKey` before creation */
-  @BeforeValidate
-  static generatePublicKey(instance: Documents) {
-    if (!instance.hashed_key) {
-      const randomPart = crypto.randomBytes(16).toString('hex'); // 16-character random string
-      const timestampPart = Date.now().toString(36); // Convert timestamp to base36 for compactness
-      instance.hashed_key = `${randomPart}${timestampPart}`; // 16-char random + timestamp
-    }
-  }
 }

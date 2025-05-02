@@ -32,7 +32,6 @@ export class GlobalExceptionFilter {
         this.logger.error('Unexpected error:', exception);
       }
 
-      // Log structured error message
       this.logger.error(
         `Name: ${errorResponse.error} | Message: ${errorResponse.message} | Status: ${errorResponse.statusCode}`,
       );

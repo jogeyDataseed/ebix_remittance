@@ -37,7 +37,7 @@ export class CreatePartnerDto {
   last_name: string;
 
   @ApiProperty({
-    example: 'hashedpassword123',
+    example: '',
     description: "Partner's hashed password",
   })
   @IsString()
@@ -136,7 +136,7 @@ export class UpdatePartnerDto {
   last_name?: string;
 
   @ApiPropertyOptional({
-    example: 'password@123',
+    example: '',
     description: "Partner's hashed password",
   })
   @IsString()

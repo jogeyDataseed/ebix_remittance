@@ -27,7 +27,8 @@ export class Purpose extends Model<Purpose> {
 
   @AllowNull(false)
   @Unique
-  @Column({ type: DataType.STRING, field: 'hashed_key' })
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
   @AllowNull(false)
@@ -62,14 +63,4 @@ export class Purpose extends Model<Purpose> {
 
   @BelongsTo(() => User, { foreignKey: 'updated_by' })
   updater: User;
-
-  /** ✅ Ensure `hashed_key` is generated before validation */
-  @BeforeValidate
-  static ensureHashedKey(instance: Purpose) {
-    if (!instance.hashed_key) {
-      const randomPart = crypto.randomBytes(16).toString('hex');
-      const timestampPart = Date.now().toString(36);
-      instance.hashed_key = `${randomPart}${timestampPart}`;
-    }
-  }
 }

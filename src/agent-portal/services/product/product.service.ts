@@ -75,25 +75,13 @@ export class ProductService {
         throw new ConflictException('Product already exists');
       }
 
-      // Generate a hashed key
-      const hashedKey = crypto
-        .createHash('sha256')
-        .update(createProductDto.name + Date.now())
-        .digest('hex');
-
       // Create a new product
       const newProduct = await this.productRepository.create({
         name: createProductDto.name,
+        description: createProductDto.description,
         is_active: createProductDto.is_active ?? true, // Default is_active to true if not provided
         created_by: createProductDto.created_by,
         updated_by: createProductDto.updated_by,
-        hashed_key: hashedKey, // Add hashed_key here
-      });
-
-      childSpan.log({
-        event: 'product-created',
-        productId: newProduct.id,
-        hashedKey,
       });
 
       return newProduct;

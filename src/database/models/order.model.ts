@@ -11,6 +11,7 @@ import {
   Unique,
   AllowNull,
   BeforeCreate,
+  Default,
 } from 'sequelize-typescript';
 import { User } from './user.model';
 import { Partner } from './partner.model';
@@ -34,7 +35,8 @@ export class Order extends Model<Order> {
 
   @Unique
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'hashed_key', defaultValue: '' })
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key', defaultValue: '' })
   hashed_key: string;
 
   @Column({ type: DataType.STRING, allowNull: false })
@@ -230,12 +232,4 @@ export class Order extends Model<Order> {
   // Corrected Relationship (One Order -> Many ESigns)
   @HasMany(() => Vkyc, { foreignKey: 'order_id', sourceKey: 'id' })
   vkycs: Vkyc[];
-
-  /** Generate `hashed_key` before creation */
-  @BeforeCreate
-  static generateHashedKey(instance: Order) {
-    const randomPart = crypto.randomBytes(16).toString('hex');
-    const timestampPart = Date.now().toString(36);
-    instance.hashed_key = `${randomPart}${timestampPart}`;
-  }
 }

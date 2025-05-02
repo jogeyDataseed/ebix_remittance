@@ -1,10 +1,6 @@
-import {
-  Inject,
-  Injectable,
-  HttpException,
-  HttpStatus,
-  Logger,
-} from '@nestjs/common';
+import { Inject, Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { LoggerService } from '../../../shared/services/logger/logger.service'; // Adjust path as needed
+
 import * as opentracing from 'opentracing';
 import axios, { AxiosError } from 'axios';
 import { PdfService } from '../document-consolidate/document-consolidate.service';
@@ -50,7 +46,7 @@ export class EkycService {
   private readonly API_KEY = process.env.API_KEY;
   private readonly ACCOUNT_ID = process.env.ACCOUNT_ID;
   private readonly PROFILE_ID = process.env.E_ESIGN_PROFILE_ID; // Add this
-  private readonly logger = new Logger(EkycService.name);
+  private readonly logger: LoggerService; // ✅ Add this
 
   constructor(
     @Inject('ORDER_REPOSITORY')
@@ -64,7 +60,7 @@ export class EkycService {
   async getMergedPdfBase64(
     orderId: string,
   ): Promise<{ base64: string; signedUrl: string }> {
-    this.logger.log(`Processing e-KYC request for order: ${orderId}`);
+    this.logger.info(`Processing e-KYC request for order: ${orderId}`);
 
     try {
       const fileList = await this.pdfService.listFilesByFolder(orderId);
@@ -90,8 +86,8 @@ export class EkycService {
         );
       }
 
-      this.logger.log(`Found merged document: ${mergedFile.name}`);
-      this.logger.log(`Signed URL: ${mergedFile.signed_url}`);
+      this.logger.info(`Found merged document: ${mergedFile.name}`);
+      this.logger.info(`Signed URL: ${mergedFile.signed_url}`);
 
       const response = await axios.get(mergedFile.signed_url, {
         responseType: 'arraybuffer',
@@ -120,7 +116,7 @@ export class EkycService {
   }
 
   async getMergedPdfBase64W(orderId: string): Promise<string> {
-    this.logger.log(`Processing e-KYC request for order: ${orderId}`);
+    this.logger.info(`Processing e-KYC request for order: ${orderId}`);
 
     try {
       const fileList = await this.pdfService.listFilesByFolder(orderId);
@@ -144,8 +140,8 @@ export class EkycService {
         );
       }
 
-      this.logger.log(`Found merged document: ${mergedFile.name}`);
-      this.logger.log(`Found merged document: ${mergedFile.signed_url}`);
+      this.logger.info(`Found merged document: ${mergedFile.name}`);
+      this.logger.info(`Found merged document: ${mergedFile.signed_url}`);
 
       const response = await axios.get(mergedFile.signed_url, {
         responseType: 'arraybuffer',
@@ -170,22 +166,17 @@ export class EkycService {
   }
 
   async sendEkycRequest(partner_id: string, orderId: string): Promise<any> {
-    this.logger.log(`Processing e-KYC request for order: ${orderId}`);
-    console.log('Event: Starting e-KYC request processing', { orderId });
+    this.logger.info(`Processing e-KYC request for order: ${orderId}`);
 
     let orderDetails: any;
 
     try {
       const span = opentracing.globalTracer().startSpan('fetch-order-details');
-      console.log('Event: Fetching order details', {
-        orderId,
-        spanId: span.context().toSpanId(),
-      });
+
       orderDetails = await this.orderService.findOne(span, orderId);
       span.finish();
 
       if (!orderDetails) {
-        console.log('Event: Order not found', { orderId });
         throw new HttpException(
           `Order not found: ${orderId}`,
           HttpStatus.NOT_FOUND,
@@ -193,7 +184,7 @@ export class EkycService {
       }
       // ✅ **Check if e-Sign is required** ✅
       if (!orderDetails.dataValues.is_esign_required) {
-        console.log('Event: e-Sign not required, skipping request', {
+        this.logger.info('Event: e-Sign not required, skipping request', {
           orderId,
         });
         return {
@@ -202,17 +193,13 @@ export class EkycService {
         };
       }
 
-      this.logger.log(`Fetched order details successfully for ${orderId}`);
-      console.log('Event: Order details fetched', { orderId, orderDetails });
+      this.logger.info(`Fetched order details successfully for ${orderId}`);
     } catch (error) {
       this.logger.error(
         `Error fetching order details: ${error.message}`,
         error.stack,
       );
-      console.log('Event: Error fetching order details', {
-        orderId,
-        error: error.message,
-      });
+
       throw new HttpException(
         {
           success: false,
@@ -223,16 +210,8 @@ export class EkycService {
       );
     }
 
-    console.log('Event: Generating merged PDF', { orderId });
     const { base64: mergedPdfBase64, signedUrl } =
       await this.getMergedPdfBase64(orderId);
-
-    // const mergedPdfBase64 = await this.getMergedPdfBase64(orderId); // Updated method called here
-    console.log('Event: Merged PDF generated', {
-      orderId,
-      mergedPdfLength: mergedPdfBase64.length,
-    });
-
     // **Prepare Request Payload**
     const requestData = {
       task_id: orderDetails.dataValues.partner_order_id,
@@ -277,16 +256,9 @@ export class EkycService {
       ...requestData,
     };
 
-    this.logger.log('Final Request Payload:');
-    console.log('Request Data:', JSON.stringify(logData, null, 2));
-
     // **Step 1: Make e-KYC request first**
     let responseData: any;
     try {
-      console.log('Event: Sending e-KYC request', {
-        orderId,
-        url: this.REQUEST_API_URL,
-      });
       const response = await axios.post(this.REQUEST_API_URL, requestData, {
         headers: {
           'api-key': this.API_KEY,
@@ -295,18 +267,12 @@ export class EkycService {
         },
       });
       responseData = response.data;
-      console.log('Success Response:', JSON.stringify(responseData, null, 2)); // Log to verify
-      this.logger.log(`e-KYC API request completed for order: ${orderId}`);
-      console.log('Success Response:', JSON.stringify(responseData, null, 2));
+      this.logger.info(`e-KYC API request completed for order: ${orderId}`);
     } catch (error) {
       this.logger.error(
         `e-KYC API Error: ${
           error.response ? JSON.stringify(error.response.data) : error.message
         }`,
-      );
-      this.logger.error(
-        `Error in e-KYC API request: ${error.message}`,
-        error.stack,
       );
 
       let errorMessage = error.message;
@@ -324,20 +290,12 @@ export class EkycService {
         httpStatus = HttpStatus.SERVICE_UNAVAILABLE;
       }
 
-      console.log('Failure Response:', {
-        errorMessage,
-        errorDetails: errorDetails || { error: errorMessage },
-        httpStatus,
-      });
+      this.logger.error('Failure Response:', error);
 
       const previousAttempts = await ESign.count({
         where: { partner_order_id: orderId },
       });
       const attemptNumber = previousAttempts + 1;
-      console.log('Event: Storing failed e-KYC attempt', {
-        orderId,
-        attemptNumber,
-      });
 
       // In sendEkycRequest method, inside the ESign.create call
       await ESign.create({
@@ -378,12 +336,10 @@ export class EkycService {
       where: { partner_order_id: orderId },
     });
     const attemptNumber = previousAttempts + 1;
-    console.log('Event: Calculated attempt number', { orderId, attemptNumber });
 
     // **Step 3: Store both request and response data in ESign**
     let esignRecord: ESign;
     try {
-      console.log('Event: Storing e-KYC data in ESign', { orderId });
       esignRecord = await ESign.create({
         order_id: orderDetails.dataValues.id, // Use Order table's primary key (UUID)
         partner_order_id: orderId, // This is BMFORDERID001
@@ -414,23 +370,12 @@ export class EkycService {
         created_by: partner_id, //partner_id primary key
         updated_by: partner_id, //partner_id primary key
       });
-
-      this.logger.log(
-        `Saved e-KYC request and response data to ESign model for order: ${orderId}`,
-      );
-      console.log('Event: ESign record saved', {
-        orderId,
-        esignRecord: esignRecord.toJSON(),
-      });
     } catch (error) {
       this.logger.error(
         `Failed to save e-KYC request and response data: ${error.message}`,
         error.stack,
       );
-      console.log('Event: Failed to save ESign record', {
-        orderId,
-        error: error.message,
-      });
+
       throw new HttpException(
         {
           success: false,
@@ -447,7 +392,6 @@ export class EkycService {
     const validEsign = esignDetails.find(
       (esign: { url_status: boolean }) => esign.url_status === true,
     );
-    console.log('Event: Extracted e-sign details', { orderId, validEsign });
 
     if (validEsign) {
       const span = opentracing
@@ -458,7 +402,6 @@ export class EkycService {
         .startSpan('update-e-sign', { childOf: span });
 
       try {
-        console.log('Event: Updating order with e-sign details', { orderId });
         await this.orderService.updateOrder(childSpan, orderId, {
           e_sign_status: 'completed',
           e_sign_link: validEsign.esign_url,
@@ -470,18 +413,13 @@ export class EkycService {
           e_sign_link_request_id: responseData?.request_id,
         });
 
-        this.logger.log(`updated order ${orderId} with e-sign details`);
-        console.log('Event: Order updated with e-sign details', { orderId });
+        this.logger.info(`updated order ${orderId} with e-sign details`);
       } catch (error) {
         childSpan.log({ event: 'error', message: error.message });
         this.logger.error(
           `Failed to update order ${orderId} with e-sign details: ${error.message}`,
           error.stack,
         );
-        console.log('Event: Failed to update order', {
-          orderId,
-          error: error.message,
-        });
         throw new HttpException(
           {
             success: false,
@@ -500,27 +438,16 @@ export class EkycService {
       responseData.status === 'completed' &&
       responseData.result?.source_output?.status === 'Success'
     ) {
-      this.logger.log(
-        `e-KYC request succeeded for order: ${orderId}, request ID: ${responseData.request_id}`,
-      );
-      console.log('Event: e-KYC request succeeded', {
-        orderId,
-        requestId: responseData.request_id,
-      });
       return {
         success: true,
         data: responseData,
         message: 'e-KYC document generation completed successfully',
       };
     } else {
-      this.logger.warn(
+      this.logger.info(
         `e-KYC request completed with unexpected status for order: ${orderId}`,
         responseData,
       );
-      console.log('Event: Unexpected e-KYC response', {
-        orderId,
-        responseData,
-      });
       throw new HttpException(
         {
           success: false,
@@ -577,7 +504,7 @@ export class EkycService {
       );
     }
 
-    this.logger.log(
+    this.logger.info(
       `Processing e-KYC retrieve webhook for partner_order_id: ${partner_order_id}`,
     );
 
@@ -587,7 +514,7 @@ export class EkycService {
       include: [{ model: ESign, as: 'esigns' }],
     });
     if (!orderData) {
-      this.logger.warn(
+      this.logger.error(
         `No order found for partner_order_id: ${partner_order_id}`,
       );
       throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
@@ -596,7 +523,7 @@ export class EkycService {
     const group_id = orderData?.dataValues?.partner_id; // Fetch group_id from order as partner_id
 
     if (!group_id) {
-      this.logger.warn(
+      this.logger.error(
         `No partner_id (group_id) found for partner_order_id: ${partner_order_id}`,
       );
       throw new HttpException(
@@ -604,19 +531,15 @@ export class EkycService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    console.log(orderData?.dataValues);
     const esignRecords = orderData?.dataValues?.esigns || [];
     if (!esignRecords.length) {
-      this.logger.warn(
-        `No ESign records found for partner_order_id: ${partner_order_id}`,
-      );
       throw new HttpException('No ESign records found', HttpStatus.NOT_FOUND);
     }
     // Get esign_doc_id from Order table (assuming it's a field like e_sign_link_doc_id)
     const esign_doc_id = orderData?.dataValues?.e_sign_link_doc_id; // Adjust field name if different
 
     if (!esign_doc_id) {
-      this.logger.warn(
+      this.logger.error(
         `No esign_doc_id found in order for partner_order_id: ${partner_order_id}`,
       );
       throw new HttpException(
@@ -624,7 +547,6 @@ export class EkycService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    console.log(esign_doc_id);
     // Prepare request payload
     const requestData = {
       task_id,
@@ -636,7 +558,6 @@ export class EkycService {
     };
 
     const responseData = await this.retrieveEkycData(requestData);
-    console.log(responseData);
     // Find matching ESign record
     const esignRecord = await this.esignRepository.findOne({
       where: {
@@ -650,11 +571,10 @@ export class EkycService {
           ),
         ],
       },
-      logging: console.log, // Debugging
     });
 
     if (!esignRecord) {
-      this.logger.warn(
+      this.logger.error(
         `No ESign record found for task_id: ${task_id} and esign_doc_id: ${esign_doc_id}`,
       );
       throw new HttpException('ESign record not found', HttpStatus.NOT_FOUND);
@@ -744,10 +664,10 @@ export class EkycService {
       e_sign_status: eSignStatus,
     });
 
-    this.logger.log(
+    this.logger.info(
       `Updated Order record for task_id: ${task_id}, e_sign_status: ${eSignStatus}`,
     );
-    this.logger.log(
+    this.logger.info(
       `Updated ESign record for task_id: ${task_id}, esign_doc_id: ${esign_doc_id}`,
     );
 
@@ -800,7 +720,7 @@ export class EkycService {
             mimeType:
               response.headers['content-type'] || 'application/octet-stream',
           });
-          this.logger.log(`Converted ${url} to Base64 successfully`);
+          this.logger.info(`Converted ${url} to Base64 successfully`);
         } catch (error) {
           const errorMessage = error.message || 'Unknown error';
           errors.push({ url, error: `Failed to process URL: ${errorMessage}` });
@@ -856,13 +776,6 @@ export class EkycService {
     // Handle esign_file based on its type
     if (typeof esignFile === 'string') {
       if (esignFile.startsWith('http')) {
-        // Case 1: URL - Convert to Base64
-        this.logger.log(
-          `Detected URL in esign_file: ${esignFile}. Converting to Base64...`,
-        );
-        console.log(
-          `Detected URL in esign_file: ${esignFile}. Converting to Base64...`,
-        );
         const conversionResult = await this.convertUrlsToBase64([esignFile]);
 
         if (!conversionResult.success || conversionResult.data.length === 0) {
@@ -877,12 +790,11 @@ export class EkycService {
         }
 
         esignFile = conversionResult.data[0].base64;
-        this.logger.log('URL converted to Base64 successfully');
+        this.logger.info('URL converted to Base64 successfully');
       } else {
-        // Case 2: Assume Base64 - Validate it
-        this.logger.log(
-          'Detected potential Base64 string in esign_file. Validating...',
-        );
+        // //this.logger.info(
+        //   'Detected potential Base64 string in esign_file. Validating...'
+        // );
         const trimmedEsignFile = esignFile.trim();
 
         // Check if it looks like a valid Base64-encoded PDF (starts with PDF magic number "JVBERi0x")
@@ -906,7 +818,7 @@ export class EkycService {
           }
         }
         esignFile = trimmedEsignFile; // Use as-is if valid
-        this.logger.log('Base64 string validated successfully');
+        this.logger.info('Base64 string validated successfully');
       }
     } else {
       throw new HttpException(
@@ -933,7 +845,7 @@ export class EkycService {
         responseData.status === 'completed' &&
         responseData.result?.source_output?.status === 'Success'
       ) {
-        this.logger.log(`e-KYC request succeeded: ${responseData.request_id}`);
+        this.logger.info(`e-KYC request succeeded: ${responseData.request_id}`);
         return {
           success: true,
           data: responseData,
@@ -944,10 +856,7 @@ export class EkycService {
       }
     } catch (error) {
       const axiosError = error as AxiosError;
-      this.logger.error(
-        `Error in sendEkycRequest: ${axiosError.message}`,
-        axiosError.stack,
-      );
+      this.logger.error(`Error in sendEkycRequest: ${axiosError.message}`);
 
       if (axiosError.response) {
         const { status, data } = axiosError.response;

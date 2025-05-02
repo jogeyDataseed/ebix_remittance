@@ -106,8 +106,7 @@ async function bootstrap() {
   // app.enableShutdownHooks();
   // Global Unhandled Promise Catcher
   process.on('unhandledRejection', (reason, promise) => {
-    console.error('Unhandled Rejection at:', promise, 'reason:', reason);
-    // logger.error("Unhandled Promise Rejection", reason);
+    logger.error('Unhandled Promise Rejection');
   });
 
   // Set Swagger Documentation
@@ -131,6 +130,6 @@ async function bootstrap() {
   const port = config.get<number>('PORT') || 3002; // Default to 3002 if undefined
 
   await app.listen(port);
-  console.log(`🚀 App is running on port ${port}`);
+  logger.info(`🚀 App is running on port ${port}`);
 }
 bootstrap();

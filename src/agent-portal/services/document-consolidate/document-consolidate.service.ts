@@ -7,6 +7,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { LoggerService } from '../../../shared/services/logger/logger.service'; // Adjust path as needed
 
 import * as pdf from 'html-pdf-node';
 import * as fs from 'fs';
@@ -44,6 +45,7 @@ export class PdfService {
   private readonly s3: S3Client;
   private readonly MAX_SIZE_BYTES = 15 * 1024 * 1024; // 1MB limit
   private readonly TEMP_DIR = path.join(process.cwd(), 'src/dev-assets');
+  private readonly logger: LoggerService; // ✅ Add this
 
   constructor(
     @Inject('DOCUMENTS_REPOSITORY')
@@ -218,7 +220,6 @@ export class PdfService {
           Key: oldFileKey,
         };
         await this.s3.send(new DeleteObjectCommand(deleteParams));
-        console.log(`Deleted old file: ${oldFileKey}`);
       }
 
       const signedUrl = await getSignedUrl(
@@ -269,37 +270,6 @@ export class PdfService {
       };
     } catch (error) {
       throw new InternalServerErrorException(`Delete error: ${error.message}`);
-    }
-  }
-
-  async uploadFile(buffer: Buffer, originalName: string, folderName: string) {
-    const folder = folderName ? `${folderName}/` : '';
-    const fileName = `${Date.now()}_${originalName}`;
-    const key = `${folder}${fileName}`;
-
-    const uploadParams = {
-      Bucket: process.env.AWS_S3_BUCKET_NAME,
-      Key: key,
-      Body: buffer,
-      ContentType: 'application/pdf',
-    };
-
-    try {
-      await this.s3.send(new PutObjectCommand(uploadParams));
-      const signedUrl = await getSignedUrl(
-        this.s3,
-        new GetObjectCommand({
-          Bucket: process.env.AWS_S3_BUCKET_NAME,
-          Key: key,
-        }),
-        { expiresIn: 3600 },
-      );
-      return {
-        message: 'File uploaded successfully.',
-        file_url: signedUrl,
-      };
-    } catch (error) {
-      throw new InternalServerErrorException(`Upload error: ${error.message}`);
     }
   }
 
@@ -367,25 +337,23 @@ export class PdfService {
     }
 
     const existingDocument = await this.documentRepository.findOne({
-      where: { entityId: order.id, document_type_id: documentType.id },
+      where: { entity_id: order.id, document_type_id: documentType.id },
     });
 
     if (existingDocument) {
-      console.log('Existing docs found');
-      const url = new URL(existingDocument.documentUrl.url);
+      this.logger.info('Existing docs found');
+      const url = new URL(existingDocument.document_url.url);
       const existingFileKey = url.pathname.substring(1);
-      console.log(existingFileKey);
+      this.logger.info(existingFileKey);
       await this.s3.send(
         new DeleteObjectCommand({
           Bucket: process.env.AWS_S3_BUCKET_NAME,
           Key: existingFileKey,
         }),
       );
-      console.log(`Deleted ${existingFileKey} from S3`);
       await this.documentRepository.destroy({
         where: { documentId: existingDocument.documentId },
       });
-      console.log(`Deleted document ${existingDocument.documentId} from DB`);
     }
 
     // Upload the new individual file
@@ -413,20 +381,20 @@ export class PdfService {
     const individualMaskedUrl = individualSignedUrl;
 
     const document = await this.documentRepository.create({
-      entityId: order.id,
-      entityType: 'customer',
-      purposeId: null,
+      entity_id: order.id,
+      entity_type: 'customer',
+      purpose_id: null,
       document_type_id: documentType.id,
       document_name: individualFileName,
-      documentUrl: {
+      document_url: {
         url: individualMaskedUrl,
         mimeType,
         size: buffer.length,
         uploadedAt: new Date().toISOString(),
       },
-      isUploaded: true,
-      created_by: partner_id, //partner_id primary key
-      updated_by: partner_id, //partner_id primary key
+      is_uploaded: true,
+      created_by: partner_id,
+      updated_by: partner_id,
     });
 
     // Merge if merge_doc=true
@@ -434,10 +402,9 @@ export class PdfService {
 
     let mergedUrl: string | null = null;
     if (merge_doc) {
-      console.log('Merging documents...');
+      this.logger.info('Merging documents...');
       const mergeResult = await this.mergeFilesByFolder(partner_order_id);
       if (mergeResult.files && mergeResult.files.length > 0) {
-        // mergedUrl = mergeResult.files[0].url;
         const mergedFile = mergeResult.files[0];
         mergedUrl = mergedFile.url;
 
@@ -446,7 +413,7 @@ export class PdfService {
         // Check if an existing merged document exists
         const existingMergedDocument = await this.documentRepository.findOne({
           where: {
-            entityId: order.id,
+            entity_id: order.id,
             document_name: `merged_${partner_order_id}.pdf`,
           },
         });
@@ -455,41 +422,39 @@ export class PdfService {
         if (existingMergedDocument) {
           await this.documentRepository.update(
             {
-              documentUrl: {
+              document_url: {
                 url: mergedUrl,
                 mimeType: 'application/pdf',
                 size: fileSize,
                 uploadedAt: new Date().toISOString(),
               },
-              isUploaded: true,
-              created_by: partner_id, //partner_id primary key
-              updated_by: partner_id, //partner_id primary key
+              is_uploaded: true,
+              created_by: partner_id,
+              updated_by: partner_id,
             },
             { where: { id: existingMergedDocument.id } },
           );
 
           mergedDocument = existingMergedDocument; // Use the existing document reference
-          console.log('Existing merged document updated:', mergedDocument);
+          this.logger.info('Existing merged document updated:', mergedDocument);
         } else {
           // Create new merged document
           mergedDocument = await this.documentRepository.create({
-            entityId: order.id,
-            entityType: 'customer',
-            purposeId: null,
+            entity_id: order.id,
+            entity_type: 'customer',
+            purpose_id: null,
             document_type_id: documentType.id,
             document_name: `merged_${partner_order_id}.pdf`,
-            documentUrl: {
+            document_url: {
               url: mergedUrl,
               mimeType: 'application/pdf',
               size: fileSize,
               uploadedAt: new Date().toISOString(),
             },
-            isUploaded: true,
-            created_by: partner_id, //partner_id primary key
-            updated_by: partner_id, //partner_id primary key
+            is_uploaded: true,
+            created_by: partner_id,
+            updated_by: partner_id,
           });
-
-          console.log('New merged document uploaded to DB:', mergedDocument);
         }
         // Correctly update order with merged document object
         await this.orderRepository.update(
@@ -515,7 +480,7 @@ export class PdfService {
       message: merge_doc
         ? 'Document uploaded and merged successfully'
         : 'Document uploaded successfully',
-      document_id: document.entityId,
+      document_id: document.entity_id,
       ...(merge_doc && {
         merged_document_id: mergedDocument.id, // Include merged document ID
       }),
@@ -551,27 +516,27 @@ export class PdfService {
 
       // Read the compressed file
       const compressedBuffer = await fs.promises.readFile(tempOutput);
-      console.log(`Compressed PDF size: ${compressedBuffer.length} bytes`);
+      this.logger.info(`Compressed PDF size: ${compressedBuffer.length} bytes`);
 
       if (compressedBuffer.length > maxSize) {
-        console.warn(
+        this.logger.error(
           `Compressed PDF (${compressedBuffer.length} bytes) still exceeds max size (${maxSize} bytes).`,
         );
       }
 
       return compressedBuffer;
     } catch (error) {
-      console.error(`Error in compressToSize: ${error.message}`);
       throw new InternalServerErrorException(
         `PDF compression failed: ${error.message}`,
       );
     } finally {
-      // Cleanup temporary files
       try {
         await fs.promises.unlink(tempInput);
         await fs.promises.unlink(tempOutput);
       } catch (cleanupError) {
-        console.warn(`Failed to delete temp files: ${cleanupError.message}`);
+        this.logger.error(
+          `Failed to delete temp files: ${cleanupError.message}`,
+        );
       }
     }
   }
@@ -669,10 +634,6 @@ export class PdfService {
       );
     }
 
-    // let mergedBytes = await mergedPdf.save();
-
-    // // Apply compression to fit within the 4MB limit
-    // mergedBytes = await this.compressToSize(mergedBytes, MAX_SIZE_BYTES);
     let mergedBytes = await mergedPdf.save();
     mergedBytes = Buffer.from(mergedBytes); // Convert Uint8Array to Buffer
 
@@ -708,17 +669,6 @@ export class PdfService {
     const maskedUrl = `${process.env.API_BASE_URL}/v1/api/documents/esign/${mergedKey}`;
     // const maskedUrl = `http://localhost:3002/v1/api/documents/${mergedKey}`;
 
-    // return { files: [{ buffer: Buffer.from(mergedBytes), url: mergedSignedUrl, s3Key: mergedKey }] };
-    // return { files: [{ buffer: Buffer.from(mergedBytes), url: mergedSignedUrl, s3Key: mergedKey }] };
-    // return {
-    //   files: [
-    //     {
-    //       buffer: Buffer.from(mergedBytes),
-    //       url: mergedPublicUrl,
-    //       s3Key: mergedKey,
-    //     },
-    //   ],
-    // };
     return {
       files: [
         {
