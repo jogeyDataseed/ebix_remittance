@@ -46,7 +46,6 @@ export class EkycService {
   private readonly API_KEY = process.env.API_KEY;
   private readonly ACCOUNT_ID = process.env.ACCOUNT_ID;
   private readonly PROFILE_ID = process.env.E_ESIGN_PROFILE_ID; // Add this
-  private readonly logger: LoggerService; // ✅ Add this
 
   constructor(
     @Inject('ORDER_REPOSITORY')
@@ -55,6 +54,7 @@ export class EkycService {
     private readonly esignRepository: typeof ESign,
     private readonly pdfService: PdfService,
     private readonly orderService: OrdersService,
+    private readonly logger: LoggerService,
   ) {}
 
   async getMergedPdfBase64(
