@@ -1,21 +1,16 @@
 import { Module } from '@nestjs/common';
-import { JwtAuthService } from './jwt.service';
-import { JwtModule } from '@nestjs/jwt';
+import { JwtAuthService } from './jwt-auth.service';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { DatabaseModule } from '../database/database.module'; // ✅ Import DatabaseModule
-import { UserService } from '../services/v1/user/user.service';
 import { SharedModule } from '../shared/shared.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { MailModule } from '../shared/services/mailer/mailer.module';
-import { MailerService } from '../shared/services/mailer/mailer.service';
 @Module({
   imports: [
-    ConfigModule, // ✅ Ensure ConfigModule is imported
+    ConfigModule.forRoot({ isGlobal: true }), // ✅ Ensure ConfigModule is imported
     DatabaseModule, // ✅ Now UserService is available
     PassportModule,
     SharedModule,
-    MailModule, // ✅ Add MailModule to imports
-
     JwtModule.registerAsync({
       imports: [ConfigModule], // ✅ Import ConfigModule for dependency injection
       inject: [ConfigService], // ✅ Inject ConfigService
@@ -29,7 +24,7 @@ import { MailerService } from '../shared/services/mailer/mailer.service';
       },
     }),
   ],
-  providers: [JwtAuthService, UserService, MailerService], // ✅ Add MailService
-  exports: [JwtAuthService, MailerService], // ✅ Export MailService if needed in other modules
+  providers: [JwtAuthService, JwtService], // ✅ Add MailService
+  exports: [JwtAuthService, JwtService], // ✅ Export MailService if needed in other modules
 })
 export class AuthModule {}
