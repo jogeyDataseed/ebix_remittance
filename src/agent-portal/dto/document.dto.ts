@@ -33,7 +33,7 @@ export class DocumentUploadDto {
   @ApiProperty({
     description: 'Whether to merge with existing documents (default: false)',
     example: false,
-    required: false,
+    required: true,
   })
   @IsOptional()
   @IsBoolean()

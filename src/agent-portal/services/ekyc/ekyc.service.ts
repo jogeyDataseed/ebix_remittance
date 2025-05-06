@@ -8,6 +8,7 @@ import { OrdersService } from '../order/order.service';
 import { Order } from '../../../database/models/order.model';
 import { ESign } from '../../../database/models/esign.model';
 import { Op, Sequelize } from 'sequelize';
+import { log } from 'console';
 // Define interfaces for the API response structure
 
 interface EkycApiResponse {
@@ -174,6 +175,7 @@ export class EkycService {
       const span = opentracing.globalTracer().startSpan('fetch-order-details');
 
       orderDetails = await this.orderService.findOne(span, orderId);
+
       span.finish();
 
       if (!orderDetails) {

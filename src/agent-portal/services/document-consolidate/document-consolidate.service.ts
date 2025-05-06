@@ -6,13 +6,18 @@ import {
   BadRequestException,
   InternalServerErrorException,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
+import { exec } from 'child_process';
+import { promisify } from 'util';
 import { LoggerService } from '../../../shared/services/logger/logger.service'; // Adjust path as needed
 
 import * as pdf from 'html-pdf-node';
 import * as fs from 'fs';
 import * as path from 'path';
-import { promisify } from 'util';
+// import { promisify } from 'util';
+
+const execPromise = promisify(exec);
 
 const writeFile = promisify(fs.writeFile);
 const unlink = promisify(fs.unlink);
@@ -45,7 +50,8 @@ export class PdfService {
   private readonly s3: S3Client;
   private readonly MAX_SIZE_BYTES = 15 * 1024 * 1024; // 1MB limit
   private readonly TEMP_DIR = path.join(process.cwd(), 'src/dev-assets');
-  private readonly logger: LoggerService; // ✅ Add this
+  private readonly logger = new Logger(PdfService.name);
+  // private readonly logger: LoggerService; // ✅ Add this
 
   constructor(
     @Inject('DOCUMENTS_REPOSITORY')
@@ -278,7 +284,7 @@ export class PdfService {
     partner_order_id: string,
     document_type_id: string,
     base64File: string,
-    merge_doc: boolean = false,
+    merge_doc: boolean,
   ) {
     const order = await this.orderRepository.findOne({
       where: { partner_order_id },
@@ -341,16 +347,19 @@ export class PdfService {
     });
 
     if (existingDocument) {
-      this.logger.info('Existing docs found');
+      this.logger.log('Existing docs found');
+      // this.logger.info('Existing docs found');
       const url = new URL(existingDocument.document_url.url);
       const existingFileKey = url.pathname.substring(1);
-      this.logger.info(existingFileKey);
+      this.logger.log(existingFileKey);
+      // this.logger.info(existingFileKey);
       await this.s3.send(
         new DeleteObjectCommand({
           Bucket: process.env.AWS_S3_BUCKET_NAME,
           Key: existingFileKey,
         }),
       );
+
       await this.documentRepository.destroy({
         where: { documentId: existingDocument.documentId },
       });
@@ -402,7 +411,8 @@ export class PdfService {
 
     let mergedUrl: string | null = null;
     if (merge_doc) {
-      this.logger.info('Merging documents...');
+      this.logger.log('Merging documents...');
+      // this.logger.info('Merging documents...');
       const mergeResult = await this.mergeFilesByFolder(partner_order_id);
       if (mergeResult.files && mergeResult.files.length > 0) {
         const mergedFile = mergeResult.files[0];
@@ -436,7 +446,8 @@ export class PdfService {
           );
 
           mergedDocument = existingMergedDocument; // Use the existing document reference
-          this.logger.info('Existing merged document updated:', mergedDocument);
+          this.logger.log('Existing merged document updated:', mergedDocument);
+          // this.logger.info('Existing merged document updated:', mergedDocument);
         } else {
           // Create new merged document
           mergedDocument = await this.documentRepository.create({
@@ -498,8 +509,13 @@ export class PdfService {
       // Save the original PDF buffer to a temporary file
       await writeFile(tempInput, pdfBuffer);
 
+      const ghostscriptPath = `"C:\\Program Files\\gs\\gs10.05.1\\bin\\gswin64c.exe"`;
+
       // Run Ghostscript compression command
-      const gsCommand = `gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.4 -dPDFSETTINGS=/screen -dNOPAUSE -dQUIET -dBATCH -sOutputFile=${tempOutput} ${tempInput}`;
+
+      const gsCommand = `${ghostscriptPath} -sDEVICE=pdfwrite -dCompatibilityLevel=1.4 -dPDFSETTINGS=/screen -dNOPAUSE -dQUIET -dBATCH -sOutputFile="${tempOutput}" "${tempInput}"`;
+
+      // const gsCommand = `gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.4 -dPDFSETTINGS=/screen -dNOPAUSE -dQUIET -dBATCH -sOutputFile=${tempOutput} ${tempInput}`;
       const { exec } = require('child_process');
 
       await new Promise((resolve, reject) => {
@@ -516,7 +532,8 @@ export class PdfService {
 
       // Read the compressed file
       const compressedBuffer = await fs.promises.readFile(tempOutput);
-      this.logger.info(`Compressed PDF size: ${compressedBuffer.length} bytes`);
+      this.logger.log(`Compressed PDF size: ${compressedBuffer.length} bytes`);
+      // this.logger.info(`Compressed PDF size: ${compressedBuffer.length} bytes`);
 
       if (compressedBuffer.length > maxSize) {
         this.logger.error(
