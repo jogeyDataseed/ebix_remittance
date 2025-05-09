@@ -76,7 +76,6 @@ export class BankAccountService {
 
       const account = this.bankAccountRepository.build({
         ...createBankAccountDto,
-        // hashed_key: this.generateHashedKey(createBankAccountDto.account_number), // Generate a hashed key if needed
       });
 
       await account.save();

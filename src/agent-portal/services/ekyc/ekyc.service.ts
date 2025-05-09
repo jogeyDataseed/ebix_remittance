@@ -8,7 +8,6 @@ import { OrdersService } from '../order/order.service';
 import { Order } from '../../../database/models/order.model';
 import { ESign } from '../../../database/models/esign.model';
 import { Op, Sequelize } from 'sequelize';
-import { log } from 'console';
 // Define interfaces for the API response structure
 
 interface EkycApiResponse {
@@ -794,9 +793,6 @@ export class EkycService {
         esignFile = conversionResult.data[0].base64;
         this.logger.info('URL converted to Base64 successfully');
       } else {
-        // //this.logger.info(
-        //   'Detected potential Base64 string in esign_file. Validating...'
-        // );
         const trimmedEsignFile = esignFile.trim();
 
         // Check if it looks like a valid Base64-encoded PDF (starts with PDF magic number "JVBERi0x")
