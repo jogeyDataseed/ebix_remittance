@@ -8,6 +8,7 @@ import {
   NotFoundException,
   Logger,
 } from '@nestjs/common';
+// import { writeFile } from 'fs/promises'
 import { exec } from 'child_process';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { promisify } from 'util';
@@ -496,33 +497,98 @@ export class PdfService {
   }
 
   private async compressToSize(
-    pdfBuffer: Buffer,
-    maxSize: number,
+    input: Buffer | Buffer[],
+    maxSize: number = 5 * 1024 * 1024, // Default to 5MB
+    mergeDocs: boolean = false,
   ): Promise<Buffer> {
     try {
-      // Load the PDF document
-      const pdfDoc = await PDFDocument.load(pdfBuffer);
+      const pdfBuffers = Array.isArray(input) ? input : [input];
+      let finalPdf: PDFDocument;
 
-      // Recreate the PDF to potentially reduce file size
+      if (mergeDocs) {
+        if (pdfBuffers.length < 2) {
+          this.logger.warn(
+            'mergeDocs is true but less than 2 documents provided.',
+          );
+        }
+
+        this.logger.log(`Merging ${pdfBuffers.length} PDFs`);
+        finalPdf = await PDFDocument.create();
+
+        for (const [index, buffer] of pdfBuffers.entries()) {
+          const loadedPdf = await PDFDocument.load(buffer);
+          const copiedPages = await finalPdf.copyPages(
+            loadedPdf,
+            loadedPdf.getPageIndices(),
+          );
+          copiedPages.forEach((page) => finalPdf.addPage(page));
+          this.logger.log(
+            `Merged ${copiedPages.length} pages from doc ${index + 1}`,
+          );
+        }
+      } else {
+        this.logger.log('Merging not enabled. Loading single PDF.');
+        finalPdf = await PDFDocument.load(pdfBuffers[0]);
+      }
+
+      // Save the final PDF with compression
       const compressedBuffer = Buffer.from(
-        await pdfDoc.save({ useObjectStreams: true }),
+        await finalPdf.save({ useObjectStreams: true }),
       );
 
-      this.logger.log(`Compressed PDF size: ${compressedBuffer.length} bytes`);
+      const originalSize = pdfBuffers.reduce((sum, buf) => sum + buf.length, 0);
+      const compressedSize = compressedBuffer.length;
+      const compressionPercent = (
+        (1 - compressedSize / originalSize) *
+        100
+      ).toFixed(2);
 
-      if (compressedBuffer.length > maxSize) {
+      this.logger.log(`Original size: ${originalSize} bytes`);
+      this.logger.log(`Compressed PDF size: ${compressedSize} bytes`);
+      this.logger.log(`Compression ratio: ${compressionPercent}%`);
+
+      if (compressedSize > maxSize) {
         this.logger.error(
-          `Compressed PDF (${compressedBuffer.length} bytes) still exceeds max size (${maxSize} bytes).`,
+          `Compressed PDF (${compressedSize} bytes) still exceeds max size (${maxSize} bytes).`,
         );
       }
 
       return compressedBuffer;
     } catch (error) {
       throw new InternalServerErrorException(
-        `PDF compression failed: ${error.message}`,
+        `PDF merge/compression failed: ${error.message}`,
       );
     }
   }
+
+  // private async compressToSize(
+  //   pdfBuffer: Buffer,
+  //   maxSize: number,
+  // ): Promise<Buffer> {
+  //   try {
+  //     // Load the PDF document
+  //     const pdfDoc = await PDFDocument.load(pdfBuffer);
+
+  //     // Recreate the PDF to potentially reduce file size
+  //     const compressedBuffer = Buffer.from(
+  //       await pdfDoc.save({ useObjectStreams: true }),
+  //     );
+
+  //     this.logger.log(`Compressed PDF size: ${compressedBuffer.length} bytes`);
+
+  //     if (compressedBuffer.length > maxSize) {
+  //       this.logger.error(
+  //         `Compressed PDF (${compressedBuffer.length} bytes) still exceeds max size (${maxSize} bytes).`,
+  //       );
+  //     }
+
+  //     return compressedBuffer;
+  //   } catch (error) {
+  //     throw new InternalServerErrorException(
+  //       `PDF compression failed: ${error.message}`,
+  //     );
+  //   }
+  // }
 
   async mergeFilesByFolder(
     folderName: string,
