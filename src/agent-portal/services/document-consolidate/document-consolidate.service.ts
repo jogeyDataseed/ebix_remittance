@@ -8,8 +8,11 @@ import {
   NotFoundException,
   Logger,
 } from '@nestjs/common';
+import * as sharp from 'sharp';
+// import sharp from 'sharp';
 import { exec } from 'child_process';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+// import { downloadFileFromS3 } from 'src/utils/aws/s3-helper';
 import { promisify } from 'util';
 
 import * as pdf from 'html-pdf-node';
@@ -43,6 +46,25 @@ import axios from 'axios';
 import { Order } from '../../../database/models/order.model';
 import { Documents } from '../../../database/models/documents.model';
 import { DocumentType } from '../../../database/models/documentType.model'; // Assuming document_type table exists
+
+async function getS3ObjectAsBuffer(
+  bucket: string,
+  key: string,
+): Promise<Buffer> {
+  const command = new GetObjectCommand({ Bucket: bucket, Key: key });
+  const s3Client = new S3Client({
+    region: process.env.AWS_REGION || 'us-east-1',
+  });
+  const response = await s3Client.send(command);
+  const stream = response.Body as Readable;
+  const chunks: Uint8Array[] = [];
+
+  for await (const chunk of stream) {
+    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+  }
+
+  return Buffer.concat(chunks);
+}
 
 @Injectable()
 export class PdfService {
@@ -495,34 +517,173 @@ export class PdfService {
     };
   }
 
-  private async compressToSize(
-    pdfBuffer: Buffer,
-    maxSize: number,
+  private async compressFile(
+    fileBuffer: Buffer,
+    type: string,
+    compressionLimit: number,
   ): Promise<Buffer> {
     try {
-      // Load the PDF document
-      const pdfDoc = await PDFDocument.load(pdfBuffer);
-
-      // Recreate the PDF to potentially reduce file size
-      const compressedBuffer = Buffer.from(
-        await pdfDoc.save({ useObjectStreams: true }),
-      );
-
-      this.logger.log(`Compressed PDF size: ${compressedBuffer.length} bytes`);
-
-      if (compressedBuffer.length > maxSize) {
-        this.logger.error(
-          `Compressed PDF (${compressedBuffer.length} bytes) still exceeds max size (${maxSize} bytes).`,
-        );
+      let processedBuffer: Buffer;
+      if (type === 'jpeg') {
+        processedBuffer = await sharp(fileBuffer)
+          .jpeg({ quality: compressionLimit })
+          .toBuffer();
+      } else if (type === 'png') {
+        processedBuffer = await sharp(fileBuffer)
+          .png({ quality: compressionLimit })
+          .toBuffer();
+      } else {
+        throw new Error('Unsupported image type');
       }
-
-      return compressedBuffer;
+      return processedBuffer;
     } catch (error) {
-      throw new InternalServerErrorException(
-        `PDF compression failed: ${error.message}`,
-      );
+      throw error;
     }
   }
+
+  private async addImageToDocument(
+    pdfDoc: PDFDocument,
+    imageBytes: Buffer,
+    pageCountObj: { pageCount: number },
+    compressionFileDetails: any,
+  ): Promise<void> {
+    try {
+      let pdfImage;
+      let compressBuffer;
+      const { featureEnabled, featureFlagData } = compressionFileDetails;
+      const compressionLimit =
+        (featureEnabled && featureFlagData?.thresholdLimit) || 50;
+      const data = new Uint8Array(imageBytes);
+      const imageFormat = await this.checkImageFormat(data);
+      compressBuffer = featureEnabled
+        ? await this.compressFile(imageBytes, imageFormat, compressionLimit)
+        : imageBytes;
+
+      if (imageFormat === 'jpeg') {
+        pdfImage = await pdfDoc.embedJpg(compressBuffer);
+      } else if (imageFormat === 'png') {
+        pdfImage = await pdfDoc.embedPng(compressBuffer);
+      } else {
+        throw new Error('Unsupported image format');
+      }
+
+      const newPage = pdfDoc.addPage([pdfImage.width, pdfImage.height]);
+      newPage.drawImage(pdfImage, {
+        x: 0,
+        y: 0,
+        width: pdfImage.width,
+        height: pdfImage.height,
+      });
+      pageCountObj.pageCount += 1;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  private async checkImageFormat(data: Uint8Array): Promise<string> {
+    if (data[0] === 0xff && data[1] === 0xd8) return 'jpeg';
+    if (data[0] === 0x89 && data[1] === 0x50) return 'png';
+    return 'unknown';
+  }
+
+  private async addPdfToDocument(
+    pdfDoc: PDFDocument,
+    fileBuffer: Buffer,
+    pageCountObj: { pageCount: number },
+  ) {
+    const loadedPdf = await PDFDocument.load(fileBuffer);
+    const copiedPages = await pdfDoc.copyPages(
+      loadedPdf,
+      loadedPdf.getPageIndices(),
+    );
+    copiedPages.forEach((page) => pdfDoc.addPage(page));
+    pageCountObj.pageCount += copiedPages.length;
+  }
+
+  public async generateCombinedDocument(
+    a2formBufferData: Buffer,
+    cafFormBufferData: Buffer,
+    txnDocumentList: any[],
+    compressionFileDetails: any,
+  ): Promise<{ pageCount: number; pdfBase64: string }> {
+    try {
+      const pdfDoc = await PDFDocument.create();
+      const pageCountObj = { pageCount: 0 };
+
+      await this.addPdfToDocument(pdfDoc, a2formBufferData, pageCountObj);
+      await this.addPdfToDocument(pdfDoc, cafFormBufferData, pageCountObj);
+
+      const filePaths = txnDocumentList.map(
+        (obj) => obj?.documentDetail?.generatedFileName,
+      );
+      console.log('Fetched documents from DB:', filePaths);
+
+      for (const filePath of filePaths) {
+        console.log('Processing filePath:', filePath);
+        if (!filePath) continue;
+
+        const fileBytes = await getS3ObjectAsBuffer(
+          process.env.AWS_BUCKET || '',
+          filePath,
+        );
+
+        if (filePath.endsWith('.pdf')) {
+          console.log('Adding PDF to document:', filePath);
+          await this.addPdfToDocument(pdfDoc, fileBytes, pageCountObj);
+        } else if (
+          filePath.endsWith('.jpg') ||
+          filePath.endsWith('.jpeg') ||
+          filePath.endsWith('.png')
+        ) {
+          console.log('Adding image to document:', filePath);
+          await this.addImageToDocument(
+            pdfDoc,
+            fileBytes,
+            pageCountObj,
+            compressionFileDetails,
+          );
+          console.warn('Unsupported file type skipped:', filePath);
+        }
+      }
+
+      const pdfBase64 = await pdfDoc.saveAsBase64();
+      return {
+        pageCount: pageCountObj.pageCount,
+        pdfBase64,
+      };
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  // private async compressToSize(
+  //   pdfBuffer: Buffer,
+  //   maxSize: number,
+  // ): Promise<Buffer> {
+  //   try {
+  //     // Load the PDF document
+  //     const pdfDoc = await PDFDocument.load(pdfBuffer);
+
+  //     // Recreate the PDF to potentially reduce file size
+  //     const compressedBuffer = Buffer.from(
+  //       await pdfDoc.save({ useObjectStreams: true }),
+  //     );
+
+  //     this.logger.log(`Compressed PDF size: ${compressedBuffer.length} bytes`);
+
+  //     if (compressedBuffer.length > maxSize) {
+  //       this.logger.error(
+  //         `Compressed PDF (${compressedBuffer.length} bytes) still exceeds max size (${maxSize} bytes).`,
+  //       );
+  //     }
+
+  //     return compressedBuffer;
+  //   } catch (error) {
+  //     throw new InternalServerErrorException(
+  //       `PDF compression failed: ${error.message}`,
+  //     );
+  //   }
+  // }
 
   async mergeFilesByFolder(
     folderName: string,
@@ -621,10 +782,10 @@ export class PdfService {
     mergedBytes = Buffer.from(mergedBytes); // Convert Uint8Array to Buffer
 
     // Apply compression to fit within the 4MB limit
-    mergedBytes = await this.compressToSize(
-      Buffer.from(mergedBytes),
-      MAX_SIZE_BYTES,
-    );
+    // mergedBytes = await this.compressToSize(
+    //   Buffer.from(mergedBytes),
+    //   MAX_SIZE_BYTES,
+    // );
 
     const mergedKey = `${prefix}merge_document_${folderName}.pdf`;
     await this.s3.send(
