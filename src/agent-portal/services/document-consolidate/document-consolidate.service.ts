@@ -656,35 +656,6 @@ export class PdfService {
     }
   }
 
-  // private async compressToSize(
-  //   pdfBuffer: Buffer,
-  //   maxSize: number,
-  // ): Promise<Buffer> {
-  //   try {
-  //     // Load the PDF document
-  //     const pdfDoc = await PDFDocument.load(pdfBuffer);
-
-  //     // Recreate the PDF to potentially reduce file size
-  //     const compressedBuffer = Buffer.from(
-  //       await pdfDoc.save({ useObjectStreams: true }),
-  //     );
-
-  //     this.logger.log(`Compressed PDF size: ${compressedBuffer.length} bytes`);
-
-  //     if (compressedBuffer.length > maxSize) {
-  //       this.logger.error(
-  //         `Compressed PDF (${compressedBuffer.length} bytes) still exceeds max size (${maxSize} bytes).`,
-  //       );
-  //     }
-
-  //     return compressedBuffer;
-  //   } catch (error) {
-  //     throw new InternalServerErrorException(
-  //       `PDF compression failed: ${error.message}`,
-  //     );
-  //   }
-  // }
-
   async mergeFilesByFolder(
     folderName: string,
     newFileBuffer?: Buffer,
