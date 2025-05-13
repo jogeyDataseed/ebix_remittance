@@ -15,10 +15,12 @@ import {
 } from 'sequelize-typescript';
 import { User } from './user.model';
 import { Partner } from './partner.model';
+import { transaction_type } from './transaction_type.model';
 import { ESign } from './esign.model';
 import { Vkyc } from './vkyc.model';
 import { Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { Purpose } from './purpose.model';
 
 @Table({
   tableName: 'orders',
@@ -42,15 +44,29 @@ export class Order extends Model<Order> {
   @Column({ type: DataType.STRING, allowNull: false })
   partner_id: string;
 
-  @Unique // 🔥 Ensure uniqueness
+  @Unique
   @Column({ type: DataType.STRING, allowNull: false })
   partner_order_id: string;
 
-  @Column({ type: DataType.STRING, allowNull: true })
-  transaction_type: string;
+  @ForeignKey(() => transaction_type)
+  @Column({ type: DataType.UUID, allowNull: true })
+  transaction_type_id: string;
 
-  @Column({ type: DataType.STRING, allowNull: true })
+  @BelongsTo(() => transaction_type, {
+    foreignKey: 'transaction_type_id',
+    targetKey: 'hashed_key',
+  })
+  transactionType: transaction_type;
+
+  @ForeignKey(() => Purpose)
+  @Column({ type: DataType.UUID, allowNull: true })
   purpose_type: string;
+
+  @BelongsTo(() => Purpose, {
+    foreignKey: 'purpose_type',
+    targetKey: 'hashed_key',
+  })
+  purposeType: Purpose;
 
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   is_esign_required: boolean;
