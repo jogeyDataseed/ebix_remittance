@@ -80,7 +80,7 @@ export class PdfController {
           example: 'JVBERi0xLjQKJ...', // Pure Base64 string (no prefix)
           description: 'Base64 encoded document',
         },
-        merge_doc: { type: 'boolean', example: false },
+        merge_doc: { type: 'boolean', example: true },
       },
       required: ['orderId', 'document_type_id', 'base64_file', 'merge_doc'],
     },

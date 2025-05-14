@@ -59,11 +59,13 @@ export class bank_account extends Model<bank_account> {
 
   @ForeignKey(() => User)
   @AllowNull(false)
-  @Column({ type: DataType.UUID, field: 'created_by' })
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'created_by' })
   created_by: string;
 
   @ForeignKey(() => User)
   @AllowNull(false)
-  @Column({ type: DataType.UUID, field: 'updated_by' })
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUIDV4, field: 'updated_by' })
   updated_by: string;
 }

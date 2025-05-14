@@ -28,9 +28,8 @@ export class ESign extends Model<ESign> {
     allowNull: false,
   })
   id: string;
-
   @Unique
-  @AllowNull(true)
+  @AllowNull(false)
   @Default(DataType.UUIDV4)
   @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;

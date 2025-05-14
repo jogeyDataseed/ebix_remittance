@@ -174,6 +174,7 @@ export class EkycService {
       const span = opentracing.globalTracer().startSpan('fetch-order-details');
 
       orderDetails = await this.orderService.findOne(span, orderId);
+
       span.finish();
 
       if (!orderDetails) {
@@ -792,9 +793,6 @@ export class EkycService {
         esignFile = conversionResult.data[0].base64;
         this.logger.info('URL converted to Base64 successfully');
       } else {
-        // //this.logger.info(
-        //   'Detected potential Base64 string in esign_file. Validating...'
-        // );
         const trimmedEsignFile = esignFile.trim();
 
         // Check if it looks like a valid Base64-encoded PDF (starts with PDF magic number "JVBERi0x")

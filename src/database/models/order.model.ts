@@ -36,7 +36,7 @@ export class Order extends Model<Order> {
   @Unique
   @AllowNull(false)
   @Default(DataType.UUIDV4)
-  @Column({ type: DataType.UUIDV4, field: 'hashed_key', defaultValue: '' })
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
   @Column({ type: DataType.STRING, allowNull: false })
