@@ -36,8 +36,8 @@ pipeline {
                     }
                     steps {
                         sh "echo Test Cases Stage execution"
-                        // sh "npm i"
-                        // sh "npm run test"
+                        sh "npm i"
+                        sh "npm run test"
                     }
                 }
                 
