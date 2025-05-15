@@ -667,8 +667,8 @@ export class OrdersService {
 
     return orders.map((order) => {
       const sequelizeOrderInstance = this.orderRepository.build(order); // Convert plain object to Sequelize instance
-      sequelizeOrderInstance.transaction_type_id =
-        transactionTypeMap[order.transaction_type_id] || null;
+      sequelizeOrderInstance.transaction_type =
+        transactionTypeMap[order.transaction_type] || null;
       sequelizeOrderInstance.purpose_type =
         purposeTypeMap[order.purpose_type] || null;
       return sequelizeOrderInstance;

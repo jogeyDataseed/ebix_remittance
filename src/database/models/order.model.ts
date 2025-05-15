@@ -50,10 +50,10 @@ export class Order extends Model<Order> {
 
   @ForeignKey(() => transaction_type)
   @Column({ type: DataType.UUID, allowNull: true })
-  transaction_type_id: string;
+  transaction_type: string;
 
   @BelongsTo(() => transaction_type, {
-    foreignKey: 'transaction_type_id',
+    foreignKey: 'transaction_type',
     targetKey: 'hashed_key',
   })
   transactionType: transaction_type;
