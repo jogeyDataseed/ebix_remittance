@@ -7,7 +7,6 @@ import {
   Logger,
 } from '@nestjs/common';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import * as path from 'path';
 import { Buffer } from 'buffer';
 import { ConfigService } from '@nestjs/config';
 import {
