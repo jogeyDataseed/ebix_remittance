@@ -130,7 +130,7 @@ export class OrdersService {
       const orderData = {
         partner_id: partner?.id,
         partner_order_id: createOrderDto.partner_order_id,
-        transaction_type: createOrderDto.transaction_type_id,
+        transaction_type_id: createOrderDto.transaction_type_id,
         is_esign_required: createOrderDto.is_e_sign_required,
         is_v_kyc_required: createOrderDto.is_v_kyc_required,
         purpose_type: createOrderDto.purpose_type_id,
@@ -512,7 +512,7 @@ export class OrdersService {
   }
 
   async getOrdersByChecker(dto: GetCheckerOrdersDto) {
-    const { checkerId, transaction_type } = dto;
+    const { checkerId } = dto;
 
     const checker = await this.userRepository.findOne({
       where: { hashed_key: checkerId },
@@ -524,10 +524,10 @@ export class OrdersService {
     }
 
     const whereCondition: any = { checker_id: checker.id };
-
-    if (transaction_type === 'all') {
+    const transactiontype = dto.transaction_type;
+    if (transactiontype === 'all') {
       whereCondition.order_status != 'Completed';
-    } else if (transaction_type === 'completed') {
+    } else if (transactiontype === 'completed') {
       whereCondition.order_status = 'Completed';
     } else {
       whereCondition.order_status = {
@@ -538,6 +538,20 @@ export class OrdersService {
     const orders = await this.orderRepository.findAll({
       where: whereCondition,
       order: [['created_at', 'DESC']],
+      include: [
+        {
+          model: transaction_type,
+          as: 'transactionType',
+          required: false,
+          attributes: ['id', 'name'],
+        },
+        {
+          model: Purpose,
+          as: 'purposeType',
+          required: false,
+          attributes: ['id', 'purpose_name'],
+        },
+      ],
     });
 
     return {
@@ -621,7 +635,7 @@ export class OrdersService {
 
   async getUnassignedOrders(): Promise<Order[]> {
     const orders = await this.orderRepository.findAll({
-      where: { checker_id: { [Op.or]: [null, ''] } },
+      where: { checker_id: null },
       raw: true,
     });
 
