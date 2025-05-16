@@ -143,7 +143,7 @@ export class ProductController {
   @ApiParam({ name: 'id', description: 'Product ID', type: 'string' })
   @ApiResponse({
     status: 200,
-    description: 'Product successfully updated',
+    description: 'Product successfully updated!',
     type: Products,
   })
   @ApiResponse({ status: 404, description: 'Product not found' })

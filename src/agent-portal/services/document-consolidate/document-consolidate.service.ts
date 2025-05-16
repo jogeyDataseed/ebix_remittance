@@ -1,5 +1,3 @@
-// documents-consolidate.service.ts
-
 import {
   Injectable,
   Inject,
@@ -8,22 +6,10 @@ import {
   NotFoundException,
   Logger,
 } from '@nestjs/common';
-// import { writeFile } from 'fs/promises'
-import { exec } from 'child_process';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { promisify } from 'util';
-
-import * as pdf from 'html-pdf-node';
-import * as fs from 'fs';
 import * as path from 'path';
-
-const execPromise = promisify(exec);
-
-const writeFile = promisify(fs.writeFile);
-const unlink = promisify(fs.unlink);
 import { Buffer } from 'buffer';
 import { ConfigService } from '@nestjs/config';
-import { Readable } from 'stream';
 import {
   S3Client,
   PutObjectCommand,
@@ -32,9 +18,7 @@ import {
   DeleteObjectCommand,
   HeadObjectCommand,
 } from '@aws-sdk/client-s3';
-
 import * as sharp from 'sharp';
-// import { PDFDocument } from 'pdf-lib';
 
 import {
   PDFDocument,
@@ -42,15 +26,11 @@ import {
   PDFObject,
   PDFDict,
   PDFRawStream,
-  error,
 } from 'pdf-lib';
 import axios from 'axios';
 import { Order } from '../../../database/models/order.model';
 import { Documents } from '../../../database/models/documents.model';
 import { DocumentType } from '../../../database/models/documentType.model'; // Assuming document_type table exists
-
-// import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
-// import { Readable } from 'stream';
 
 // Place this ABOVE your class
 async function getS3ObjectBuffer(bucket: string, key: string): Promise<Buffer> {
@@ -76,9 +56,6 @@ async function getS3ObjectBuffer(bucket: string, key: string): Promise<Buffer> {
 @Injectable()
 export class PdfService {
   private readonly s3: S3Client;
-  private readonly MAX_SIZE_BYTES = 1 * 1024 * 1024; // 1MB limit
-  // private readonly MAX_SIZE_BYTES = 15 * 1024 * 1024; // 1MB limit
-  private readonly TEMP_DIR = path.join(process.cwd(), 'src/dev-assets');
   private readonly logger = new Logger(PdfService.name);
 
   constructor(
@@ -169,7 +146,7 @@ export class PdfService {
     const fontCache = new Map<string, PDFObject>();
     for (const page of pages) {
       const resources = page.node.Resources();
-      if (resources && resources.has(PDFName.of('Font'))) {
+      if (resources?.has(PDFName.of('Font'))) {
         const fonts = resources.lookup(PDFName.of('Font')) as PDFDict;
         for (const [fontKey, fontRef] of fonts.entries()) {
           const fontKeyStr = fontRef.toString();
@@ -366,10 +343,9 @@ export class PdfService {
 
     const buffer = Buffer.from(base64Data, 'base64');
     const MAX_SIZE_BYTES = 1 * 1024 * 1024; // 1MB
-    // const MAX_SIZE_BYTES = 15 * 1024 * 1024;
     if (buffer.length > MAX_SIZE_BYTES) {
       this.logger.log('Uploaded file size exceeds 1MB limit');
-      // throw new BadRequestException('File size must be ≤ 15MB');
+      throw new BadRequestException('File size must be ≤ 1MB');
     }
 
     const existingDocument = await this.documentRepository.findOne({
@@ -564,6 +540,7 @@ export class PdfService {
         this.logger.warn(
           `Unable to compress ${type} to 500KB without significant quality loss`,
         );
+        throw new BadRequestException('File size must be ≤ 500KB');
       }
 
       return processedBuffer;
@@ -583,6 +560,7 @@ export class PdfService {
       const maxSize = 1048576; // 1MB in bytes
       if (imageBytes.length > maxSize) {
         this.logger.warn('Image file size exceeds 1MB limit');
+        throw new BadRequestException('File size must be ≤ 1MB');
       }
 
       let pdfImage;
@@ -755,6 +733,7 @@ export class PdfService {
         `generateCombinedDocument error: ${error.message}`,
         error,
       );
+      throw error;
     }
   }
 
@@ -765,7 +744,6 @@ export class PdfService {
   ) {
     const prefix = `${folderName}/`;
     const MAX_SIZE_BYTES = 1 * 1024 * 1024; // 1MB
-    // const MAX_SIZE_BYTES = 4 * 1024 * 1024;
 
     const listParams = {
       Bucket: process.env.AWS_S3_BUCKET_NAME,
@@ -855,12 +833,6 @@ export class PdfService {
     let mergedBytes = await mergedPdf.save();
     mergedBytes = Buffer.from(mergedBytes); // Convert Uint8Array to Buffer
 
-    // Apply compression to fit within the 4MB limit
-    mergedBytes = await this.compressToSize(
-      Buffer.from(mergedBytes),
-      MAX_SIZE_BYTES,
-    );
-
     const mergedKey = `${prefix}merge_document_${folderName}.pdf`;
     await this.s3.send(
       new PutObjectCommand({
@@ -883,9 +855,7 @@ export class PdfService {
 
     // ✅ Construct permanent public URL instead of using signed URL
     const mergedPublicUrl = `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${mergedKey}`;
-    // const maskedUrl = `${process.env.API_BASE_URL}/v1/api/documents/${folderName}/merge_document_${folderName}.pdf`;
     const maskedUrl = `${process.env.API_BASE_URL}/v1/api/documents/esign/${mergedKey}`;
-    // const maskedUrl = `http://localhost:3002/v1/api/documents/${mergedKey}`;
 
     return {
       files: [

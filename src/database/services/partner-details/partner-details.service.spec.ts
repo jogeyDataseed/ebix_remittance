@@ -1,27 +1,29 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PartnerService } from './partner.service';
+import { ConfigService, ConfigModule } from '@nestjs/config';
+import { PartnerDetailsService } from './partner-details.service';
 import { SharedModule } from '../../../shared/shared.module';
 import { TracerService } from '../../../shared/services/tracer/tracer.service';
 import { repositoryProviders } from '../../providers/model-repository.provider';
 import { databaseProviders } from '../../providers/database.provider';
-import { ConfigService, ConfigModule } from '@nestjs/config';
+import { RequestStorageService } from '../../../shared/services/request-storage/request-storage.service';
 
-describe('PartnerService', () => {
-  let service: PartnerService;
+describe('PartnerDetailsService', () => {
+  let service: PartnerDetailsService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [SharedModule, ConfigModule.forRoot({ isGlobal: true })],
       providers: [
-        PartnerService,
+        PartnerDetailsService,
         TracerService,
+        RequestStorageService,
         ...repositoryProviders,
         ...databaseProviders,
         ConfigService,
       ],
     }).compile();
 
-    service = module.get<PartnerService>(PartnerService);
+    service = module.get<PartnerDetailsService>(PartnerDetailsService);
   });
 
   it('should be defined', () => {

@@ -5,14 +5,12 @@ import { PassportModule } from '@nestjs/passport';
 import { DatabaseModule } from '../database/database.module'; // ✅ Import DatabaseModule
 import { SharedModule } from '../shared/shared.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { MailModule } from '../shared/services/mailer/mailer.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }), // ✅ Ensure ConfigModule is imported
     DatabaseModule, // ✅ Now UserService is available
     PassportModule,
     SharedModule,
-    MailModule, // ✅ Add MailModule to imports
     JwtModule.registerAsync({
       imports: [ConfigModule], // ✅ Import ConfigModule for dependency injection
       inject: [ConfigService], // ✅ Inject ConfigService

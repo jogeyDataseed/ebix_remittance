@@ -21,6 +21,7 @@ import * as bcrypt from 'bcryptjs';
 import { LoginDto } from 'src/agent-portal/dto/login.dto';
 import { MailerService } from '../../../shared/services/mailer/mailer.service';
 import { verify } from 'jsonwebtoken';
+import { ConfigService } from '@nestjs/config';
 
 export interface UserCreationResponse {
   message: string;
@@ -34,6 +35,7 @@ export class UserService {
     private readonly userRepository: typeof User,
     private readonly jwtService: JwtService,
     private readonly mailService: MailerService,
+    private readonly configService: ConfigService,
     private readonly logger: LoggerService, // ✅ Add this
   ) {}
 
@@ -46,7 +48,7 @@ export class UserService {
     let decodedToken;
     try {
       decodedToken = this.jwtService.verify(jwt, {
-        secret: process.env.JWT_SECRET,
+        secret: this.configService.get<string>('JWT_SECRET'),
       });
     } catch (error) {
       this.logger.error('JWT verification failed:', error.message); // For debugging only
@@ -202,11 +204,11 @@ export class UserService {
     return {
       user: safeUser, // Return user object without password
       access_token: this.jwtService.sign(payload, {
-        secret: process.env.JWT_SECRET,
+        secret: this.configService.get<string>('JWT_SECRET'),
         expiresIn: process.env.ACCESS_TOKEN_EXPIRY || '1h',
       }),
       refresh_token: this.jwtService.sign(payload, {
-        secret: process.env.JWT_SECRET,
+        secret: this.configService.get<string>('JWT_SECRET'),
         expiresIn: process.env.REFRESH_TOKEN_EXPIRY || '1d',
       }),
     };
@@ -254,7 +256,7 @@ export class UserService {
   async refreshToken(refreshToken: string): Promise<{ access_token: string }> {
     try {
       const payload = this.jwtService.verify(refreshToken, {
-        secret: process.env.JWT_SECRET,
+        secret: this.configService.get<string>('JWT_SECRET'),
       });
       return {
         access_token: this.jwtService.sign(
@@ -263,7 +265,7 @@ export class UserService {
             sub: payload.sub,
           },
           {
-            secret: process.env.JWT_SECRET,
+            secret: this.configService.get<string>('JWT_SECRET'),
             expiresIn: '1h',
           },
         ),
@@ -283,7 +285,10 @@ export class UserService {
     // Generate a reset token valid for 1 hour
     const resetToken = this.jwtService.sign(
       { email, type: 'reset' },
-      { secret: process.env.JWT_SECRET, expiresIn: '15m' },
+      {
+        secret: this.configService.get<string>('JWT_SECRET'),
+        expiresIn: '15m',
+      },
     );
     const resetUrl = `https://nium-forex-agent-portal.vercel.app/reset-password?token=${resetToken}`;
 
@@ -317,7 +322,7 @@ export class UserService {
 
     let payload;
     try {
-      payload = verify(token, process.env.JWT_SECRET);
+      payload = verify(token, this.configService.get<string>('JWT_SECRET'));
       if (payload.type !== 'reset') {
         throw new UnauthorizedException('Invalid token type');
       }

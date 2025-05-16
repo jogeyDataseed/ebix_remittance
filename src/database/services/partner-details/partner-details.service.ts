@@ -1,22 +1,20 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Partner } from '../../models/partner.model';
-import * as opentracing from 'opentracing';
 import { TracerService } from '../../../shared/services/tracer/tracer.service';
+import { RequestStorageService } from '../../../shared/services/request-storage/request-storage.service';
 
 @Injectable()
-export class PartnerService {
+export class PartnerDetailsService {
   constructor(
     @Inject('PARTNER_REPOSITORY')
     private readonly partnerRepository: typeof Partner,
-    private tracerService: TracerService,
+    private readonly tracerService: TracerService,
+    private readonly requestStorage: RequestStorageService,
   ) {}
 
-  async findAll(
-    parentSpan: opentracing.Span,
-    params: object,
-  ): Promise<Partner[]> {
+  async findAll(params: object): Promise<Partner[]> {
     const span = this.tracerService.traceDBOperations(
-      parentSpan,
+      this.requestStorage.get('active-span'),
       'findall',
       Partner.tableName,
     );
@@ -26,6 +24,7 @@ export class PartnerService {
       return result;
     } catch (err) {
       // Log the error before throwing
+      console.error('Error in PartnerDetailsService.findAll:', err);
       this.tracerService.finishSpanWithResult(span, null, true);
       throw err;
     }
