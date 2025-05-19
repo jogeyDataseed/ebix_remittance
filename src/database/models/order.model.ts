@@ -56,7 +56,17 @@ export class Order extends Model<Order> {
     foreignKey: 'transaction_type',
     targetKey: 'hashed_key',
   })
-  transactionType: transaction_type;
+  hashed_transaction_type: transaction_type;
+
+  // @ForeignKey(() => transaction_type)
+  // @Column({ type: DataType.UUID, allowNull: true })
+  // transaction_type: string;
+
+  // @BelongsTo(() => transaction_type, {
+  //   foreignKey: 'transaction_type',
+  //   targetKey: 'hashed_key',
+  // })
+  // transactionType: transaction_type;
 
   @ForeignKey(() => Purpose)
   @Column({ type: DataType.UUID, allowNull: true })
@@ -66,7 +76,17 @@ export class Order extends Model<Order> {
     foreignKey: 'purpose_type',
     targetKey: 'hashed_key',
   })
-  purposeType: Purpose;
+  hashed_purpose_type: Purpose;
+
+  // @ForeignKey(() => Purpose)
+  // @Column({ type: DataType.UUID, allowNull: true })
+  // purpose_type: string;
+
+  // @BelongsTo(() => Purpose, {
+  //   foreignKey: 'purpose_type',
+  //   targetKey: 'hashed_key',
+  // })
+  // purposeType: Purpose;
 
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   is_esign_required: boolean;
