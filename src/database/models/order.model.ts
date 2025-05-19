@@ -56,7 +56,7 @@ export class Order extends Model<Order> {
     foreignKey: 'transaction_type',
     targetKey: 'hashed_key',
   })
-  hashed_transaction_type: transaction_type;
+  transaction_type_name: transaction_type;
 
   // @ForeignKey(() => transaction_type)
   // @Column({ type: DataType.UUID, allowNull: true })
@@ -76,7 +76,7 @@ export class Order extends Model<Order> {
     foreignKey: 'purpose_type',
     targetKey: 'hashed_key',
   })
-  hashed_purpose_type: Purpose;
+  purpose_type_name: Purpose;
 
   // @ForeignKey(() => Purpose)
   // @Column({ type: DataType.UUID, allowNull: true })

@@ -541,13 +541,13 @@ export class OrdersService {
       include: [
         {
           model: transaction_type,
-          as: 'transactionType',
+          as: 'transaction_type_name',
           required: false,
           attributes: ['id', 'name'],
         },
         {
           model: Purpose,
-          as: 'purposeType',
+          as: 'purpose_type_name',
           required: false,
           attributes: ['id', 'purpose_name'],
         },
@@ -641,6 +641,8 @@ export class OrdersService {
 
     const transactionTypes = await this.transactionTypeRepository.findAll({
       attributes: ['hashed_key', 'name'],
+      // attributes: ['hashed_key', 'transaction_type'],
+
       raw: true,
     });
 
@@ -652,14 +654,18 @@ export class OrdersService {
       {} as Record<string, string>,
     );
 
+    // sequelizeOrderInstance.purpose_type =
+    //   purposeTypeMap[order.purpose_type] || null;
+
     const purposeTypes = await this.purposeTypeRepository.findAll({
-      attributes: ['hashed_key', 'purpose_name'],
+      attributes: ['hashed_key', 'purposeName'],
       raw: true,
     });
 
     const purposeTypeMap = purposeTypes.reduce(
       (acc, type) => {
         acc[type.hashed_key] = type.purposeName;
+        // acc[type.hashed_key] = type.purpose_name;
         return acc;
       },
       {} as Record<string, string>,
