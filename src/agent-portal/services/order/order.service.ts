@@ -193,6 +193,18 @@ export class OrdersService {
               Sequelize.col('Order.id'),
             ),
           },
+          {
+            model: transaction_type,
+            as: 'transaction_type_name',
+            required: false,
+            attributes: ['id', 'name'],
+          },
+          {
+            model: Purpose,
+            as: 'purpose_type_name',
+            required: false,
+            attributes: ['id', 'purpose_name'],
+          },
         ],
       });
 
