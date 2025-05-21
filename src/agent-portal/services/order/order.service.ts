@@ -693,7 +693,7 @@ export class OrdersService {
     });
   }
 
-  async getOrderStatusCounts() {
+  async getOrderStatusCounts(checkerId: string) {
     try {
       const orderCounts = await this.orderRepository.findAll({
         attributes: [
@@ -786,6 +786,9 @@ export class OrdersService {
             'esignRejected',
           ],
         ],
+        where: {
+          checker_id: checkerId, // 👈 Filter by checker_id
+        },
         raw: true,
       });
 

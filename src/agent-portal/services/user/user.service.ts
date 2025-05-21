@@ -161,6 +161,7 @@ export class UserService {
     refresh_token: string;
   }> {
     const { email, password } = loginDto;
+
     // Fetch the user and include role in the query
     const user = await this.userRepository.findOne({
       where: { email },

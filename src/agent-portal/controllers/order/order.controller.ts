@@ -1,5 +1,6 @@
 // orders.controller.ts
 import {
+  UseGuards,
   Controller,
   Post,
   Get,
@@ -9,6 +10,8 @@ import {
   Param,
   Headers,
   ValidationPipe,
+  Query,
+  Req,
 } from '@nestjs/common';
 import { OrdersService } from '../../services/order/order.service';
 import {
@@ -22,6 +25,8 @@ import {
 } from '../../dto/order.dto';
 import { ApiTags, ApiResponse } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
+import { log } from 'console';
+import { JwtGuard } from 'src/auth/jwt.guard';
 
 @ApiTags('orders')
 @Controller('orders')
@@ -172,9 +177,12 @@ export class OrdersController {
     return this.ordersService.getOrderDetails(getOrderDetailsDto);
   }
 
+  @UseGuards(JwtGuard)
   @Get('order-status-counts')
-  async getOrderStatusCounts() {
-    return await this.ordersService.getOrderStatusCounts();
+  async getOrderStatusCounts(@Req() req: Request) {
+    const checkerId = (req as any).user?.sub;
+
+    return await this.ordersService.getOrderStatusCounts(checkerId);
   }
 
   @Get(':partnerOrderId')
