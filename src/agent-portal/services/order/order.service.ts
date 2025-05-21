@@ -523,8 +523,59 @@ export class OrdersService {
     };
   }
 
+  // async getOrdersByChecker(dto: GetCheckerOrdersDto) {
+  //   const { checkerId } = dto;
+
+  //   const checker = await this.userRepository.findOne({
+  //     where: { hashed_key: checkerId },
+  //     attributes: ['id'],
+  //   });
+
+  //   if (!checker) {
+  //     throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
+  //   }
+
+  //   const whereCondition: any = { checker_id: checker.id };
+  //   const transactiontype = dto.transaction_type;
+  //   if (transactiontype === 'all') {
+  //     whereCondition.order_status != 'Completed';
+  //   } else if (transactiontype === 'completed') {
+  //     whereCondition.order_status = 'Completed';
+  //   } else {
+  //     whereCondition.order_status = {
+  //       [Op.or]: ['Pending', null],
+  //     };
+  //   }
+
+  //   const orders = await this.orderRepository.findAll({
+  //     where: whereCondition,
+  //     order: [['created_at', 'DESC']],
+  //     include: [
+  //       {
+  //         model: transaction_type,
+  //         as: 'transaction_type_name',
+  //         required: false,
+  //         attributes: ['id', 'name'],
+  //       },
+  //       {
+  //         model: Purpose,
+  //         as: 'purpose_type_name',
+  //         required: false,
+  //         attributes: ['id', 'purpose_name'],
+  //       },
+  //     ],
+  //   });
+
+  //   return {
+  //     message: `Orders assigned to checker ${checkerId}`,
+  //     totalOrders: orders.length,
+  //     filterApplied: transaction_type || 'all',
+  //     orders,
+  //   };
+  // }
+
   async getOrdersByChecker(dto: GetCheckerOrdersDto) {
-    const { checkerId } = dto;
+    const { checkerId, transactionType } = dto;
 
     const checker = await this.userRepository.findOne({
       where: { hashed_key: checkerId },
@@ -536,14 +587,27 @@ export class OrdersService {
     }
 
     const whereCondition: any = { checker_id: checker.id };
-    const transactiontype = dto.transaction_type;
-    if (transactiontype === 'all') {
-      whereCondition.order_status != 'Completed';
-    } else if (transactiontype === 'completed') {
+
+    if (transactionType === 'completed') {
       whereCondition.order_status = 'Completed';
-    } else {
+
+      // Ensure all approval statuses are 'Approved' to count as completed
+      whereCondition.incident_status = 'Approved';
+      whereCondition.vkyc_status = 'Approved';
+      whereCondition.esign_status = 'Approved';
+    } else if (transactionType === 'pending') {
       whereCondition.order_status = {
         [Op.or]: ['Pending', null],
+      };
+
+      // Exclude rejected incidents
+      whereCondition.incident_status = {
+        [Op.not]: 'Rejected',
+      };
+    } else {
+      // 'all' => exclude completed only
+      whereCondition.order_status = {
+        [Op.not]: 'Completed',
       };
     }
 
