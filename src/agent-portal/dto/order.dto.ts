@@ -314,6 +314,7 @@ export class UnassignCheckerDto {
 //   transaction_type?: string;
 // }
 
+// DTO with proper validation
 export class GetCheckerOrdersDto {
   @ApiProperty({
     type: String,
@@ -325,26 +326,18 @@ export class GetCheckerOrdersDto {
 
   @ApiProperty({
     type: String,
-    description: 'Filter orders by transaction type (all/completed/pending)',
+    description: 'Filter orders by transaction type',
     example: 'all',
     required: false,
+    enum: ['all', 'completed', 'pending', 'rejected', 'approved'],
+    name: 'transaction_type', // Map from frontend key
   })
   @IsOptional()
-  @IsIn(
-    [
-      'all',
-      'completed',
-      'pending',
-      'rejected',
-      'complete transaction',
-      'approved',
-    ],
-    {
-      message:
-        "filter must be either 'all', 'completed', or 'pending', rejected, complete transaction",
-    },
-  )
-  transactionType?: string;
+  @IsIn(['all', 'completed', 'pending', 'rejected', 'approved'], {
+    message:
+      "transaction_type must be one of: 'all', 'completed', 'pending', 'rejected', 'approved'",
+  })
+  transaction_type?: string = 'all'; // Match frontend payload
 }
 
 export class UpdateOrderDetailsDto {

@@ -522,182 +522,11 @@ export class OrdersService {
       unassignedOrder: orderId,
     };
   }
-
-  // async getOrdersByChecker(dto: GetCheckerOrdersDto) {
-  //   const { checkerId, transactionType } = dto;
-
-  //   const checker = await this.userRepository.findOne({
-  //     where: { hashed_key: checkerId },
-  //     attributes: ['id'],
-  //   });
-
-  //   if (!checker) {
-  //     throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
-  //   }
-
-  //   const whereCondition: any = { checker_id: checker.id };
-
-  //   if (transactionType === 'completed') {
-  //     whereCondition.order_status = 'Completed';
-
-  //     // Ensure all approval statuses are 'Approved' to count as completed
-  //     whereCondition.incident_status = 'Approved';
-  //     whereCondition.vkyc_status = 'Approved';
-  //     whereCondition.esign_status = 'Approved';
-  //   } else if (transactionType === 'pending') {
-  //     whereCondition.order_status = {
-  //       [Op.or]: ['Pending', null],
-  //     };
-
-  //     // Exclude rejected incidents
-  //     whereCondition.incident_status = {
-  //       [Op.not]: 'Rejected',
-  //     };
-  //   } else {
-  //     // 'all' => exclude completed only
-  //     whereCondition.order_status = {
-  //       [Op.not]: 'Completed',
-  //     };
-  //   }
-
-  //   const orders = await this.orderRepository.findAll({
-  //     where: whereCondition,
-  //     order: [['created_at', 'DESC']],
-  //     include: [
-  //       {
-  //         model: transaction_type,
-  //         as: 'transaction_type_name',
-  //         required: false,
-  //         attributes: ['id', 'name'],
-  //       },
-  //       {
-  //         model: Purpose,
-  //         as: 'purpose_type_name',
-  //         required: false,
-  //         attributes: ['id', 'purpose_name'],
-  //       },
-  //     ],
-  //   });
-
-  //   return {
-  //     message: `Orders assigned to checker ${checkerId}`,
-  //     totalOrders: orders.length,
-  //     filterApplied: transaction_type || 'all',
-  //     orders,
-  //   };
-  // }
-
-  // async getOrdersByChecker(dto: GetCheckerOrdersDto) {
-  //   const { checkerId, transactionType } = dto;
-
-  //   const checker = await this.userRepository.findOne({
-  //     where: { hashed_key: checkerId },
-  //     attributes: ['id'],
-  //   });
-
-  //   if (!checker) {
-  //     throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
-  //   }
-
-  //   const whereCondition: any = { checker_id: checker.id };
-
-  //   if (transactionType === 'completed') {
-  //     // Completed tab: Show orders where incident_status is Approved
-  //     whereCondition.order_status = 'Completed';
-  //     whereCondition.incident_status = 'Approved';
-  //   } else if (transactionType === 'assign') {
-  //     // Assign tab: Show orders where eSign and vKYC are completed, or eSign completed and vKYC is N/A
-  //     whereCondition.order_status = {
-  //       [Op.or]: ['Pending', null],
-  //     };
-  //     whereCondition[Op.or] = [
-  //       {
-  //         esign_status: 'Completed',
-  //         vkyc_status: 'Completed',
-  //       },
-  //       {
-  //         esign_status: 'Completed',
-  //         vkyc_status: 'N/A',
-  //       },
-  //     ];
-  //     // Exclude rejected incidents
-  //     whereCondition.incident_status = {
-  //       [Op.not]: 'Rejected',
-  //     };
-  //   } else if (transactionType === 'pending') {
-  //     // Pending tab: Show orders where eSign or vKYC is not completed (and vKYC is not N/A)
-  //     whereCondition.order_status = {
-  //       [Op.or]: ['Pending', null],
-  //     };
-  //     whereCondition[Op.or] = [
-  //       {
-  //         esign_status: { [Op.ne]: 'Completed' },
-  //       },
-  //       {
-  //         [Op.and]: [
-  //           { vkyc_status: { [Op.ne]: 'Completed' } },
-  //           { vkyc_status: { [Op.ne]: 'N/A' } },
-  //         ],
-  //       },
-  //     ];
-  //     // Exclude rejected incidents
-  //     whereCondition.incident_status = {
-  //       [Op.not]: 'Rejected',
-  //     };
-  //   } else {
-  //     // View All tab: Show all transactions except completed
-  //     whereCondition.order_status = {
-  //       [Op.not]: 'Completed',
-  //     };
-  //     // Exclude rejected incidents
-  //     whereCondition.incident_status = {
-  //       [Op.not]: 'Rejected',
-  //     };
-  //   }
-
-  //   const orders = await this.orderRepository.findAll({
-  //     where: whereCondition,
-  //     order: [['created_at', 'DESC']],
-  //     include: [
-  //       {
-  //         model: transaction_type,
-  //         as: 'transaction_type_name',
-  //         required: false,
-  //         attributes: ['id', 'name'],
-  //       },
-  //       {
-  //         model: Purpose,
-  //         as: 'purpose_type_name',
-  //         required: false,
-  //         attributes: ['id', 'purpose_name'],
-  //       },
-  //     ],
-  //   });
-
-  //   // Update order status to Completed if incident_status is Approved
-  //   for (const order of orders) {
-  //     if (
-  //       typeof order.incident_status === 'string' &&
-  //       order.incident_status === 'Approved' &&
-  //       typeof order.order_status === 'string' &&
-  //       order.order_status !== 'Completed'
-  //     ) {
-  //       order.order_status = 'Completed';
-  //       await order.save();
-  //     }
-  //   }
-
-  //   return {
-  //     message: `Orders assigned to checker ${checkerId}`,
-  //     totalOrders: orders.length,
-  //     filterApplied: transactionType || 'all',
-  //     orders,
-  //   };
-  // }
-
+  // Service method with proper logic flow
   async getOrdersByChecker(dto: GetCheckerOrdersDto) {
-    const { checkerId, transactionType } = dto;
+    const { checkerId, transaction_type = 'all' } = dto;
 
+    // Find checker by hashed key
     const checker = await this.userRepository.findOne({
       where: { hashed_key: checkerId },
       attributes: ['id'],
@@ -707,128 +536,104 @@ export class OrdersService {
       throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
     }
 
-    const whereCondition: any = { checker_id: checker.id };
+    // Build where condition based on transaction type
+    const whereCondition = this.buildWhereCondition(
+      checker.id,
+      transaction_type,
+    );
 
-    if (transactionType === 'completed') {
-      // Completed tab: Show orders where incident_status is true (Approved)
-      whereCondition.incident_status = true;
-      whereCondition.incident_status = {
-        [Op.not]: true,
+    try {
+      const orders = await this.orderRepository.findAll({
+        where: whereCondition,
+        order: [['created_at', 'DESC']],
+        include: [
+          {
+            model: this.transactionTypeRepository,
+            as: 'transaction_type_name',
+            required: false,
+            attributes: ['id', 'name'],
+          },
+          {
+            model: this.purposeTypeRepository,
+            as: 'purpose_type_name',
+            required: false,
+            attributes: ['id', 'purpose_name'],
+          },
+        ],
+      });
+
+      return {
+        message: `Orders assigned to checker ${checkerId}`,
+        totalOrders: orders.length,
+        filterApplied: transaction_type,
+        orders,
       };
-    } else if (transactionType === 'approved') {
-      // Rejected tab: Show orders where incident_status is false (Rejected)
-      whereCondition.incident_status = true;
-    } else if (transactionType === 'pending') {
-      // Pending tab: Show orders where incident_status is null (Pending)
-      whereCondition.incident_status = null;
-    } else if (transactionType === 'assign') {
-      // Assign tab: Show orders where eSign and vKYC are completed, or eSign completed and vKYC is N/A
-      whereCondition.order_status = {
-        [Op.or]: ['Pending', null],
-      };
-      whereCondition[Op.or] = [
-        {
-          esign_status: 'Completed',
-          vkyc_status: 'Completed',
-        },
-        {
-          esign_status: 'Completed',
-          vkyc_status: 'N/A',
-        },
-      ];
-      // Exclude rejected incidents (false)
-      whereCondition.incident_status = {
-        [Op.not]: false,
-      };
-    } else {
-      // 'all' tab: Show all orders regardless of incident_status
-      // No additional conditions needed for 'all'
+    } catch (error) {
+      throw new Error(`Failed to fetch orders: ${error.message}`);
     }
+  }
+  // Helper method to build where conditions
+  private buildWhereCondition(
+    checkerId: string | number,
+    transaction_type: string,
+  ) {
+    const baseCondition = { checker_id: checkerId };
 
-    // if (transactionType === 'completed') {
-    //   // Completed tab: Show orders where incident_status is true (Approved)
-    //   whereCondition.order_status = 'Completed';
-    //   whereCondition.incident_status = true;
-    // } else if (transactionType === 'assign') {
-    //   // Assign tab: Show orders where eSign and vKYC are completed, or eSign completed and vKYC is N/A
-    //   whereCondition.order_status = {
-    //     [Op.or]: ['Pending', null],
-    //   };
-    //   whereCondition[Op.or] = [
-    //     {
-    //       esign_status: 'Completed',
-    //       vkyc_status: 'Completed',
-    //     },
-    //     {
-    //       esign_status: 'Completed',
-    //       vkyc_status: 'N/A',
-    //     },
-    //   ];
-    //   // Exclude rejected incidents (false)
-    //   whereCondition.incident_status = {
-    //     [Op.not]: false,
-    //   };
-    // } else if (transactionType === 'pending') {
-    //   // Pending tab: Show orders where eSign or vKYC is not completed (and vKYC is not N/A)
-    //   whereCondition.order_status = {
-    //     [Op.or]: ['Pending', null],
-    //   };
-    //   whereCondition[Op.or] = [
-    //     {
-    //       esign_status: { [Op.ne]: 'Completed' },
-    //     },
-    //     {
-    //       [Op.and]: [
-    //         { vkyc_status: { [Op.ne]: 'Completed' } },
-    //         { vkyc_status: { [Op.ne]: 'N/A' } },
-    //       ],
-    //     },
-    //   ];
-    //   // Exclude rejected incidents
-    //   whereCondition.incident_status = {
-    //     [Op.not]: false,
-    //   };
-    // } else {
-    //   // View All tab: Show all transactions except completed
+    switch (transaction_type) {
+      case 'completed':
+        return {
+          ...baseCondition,
+          // order_status: 'completed',
+          incident_status: true,
+          // v_kyc_status: 'completed',
+          // e_sign_status: 'completed',
+        };
 
-    // }
+      case 'pending':
+        return {
+          ...baseCondition,
+          [Op.and]: [
+            {
+              [Op.or]: [{ order_status: 'pending' }, { order_status: null }],
+            },
+            {
+              incident_status: {
+                [Op.ne]: false,
+              },
+            },
+          ],
+        };
 
-    const orders = await this.orderRepository.findAll({
-      where: whereCondition,
-      order: [['created_at', 'DESC']],
-      include: [
-        {
-          model: transaction_type,
-          as: 'transaction_type_name',
-          required: false,
-          attributes: ['id', 'name'],
-        },
-        {
-          model: Purpose,
-          as: 'purpose_type_name',
-          required: false,
-          attributes: ['id', 'purpose_name'],
-        },
-      ],
-    });
+      case 'rejected':
+        return {
+          ...baseCondition,
+          [Op.or]: [
+            { order_status: 'rejected' },
+            { incident_status: false },
+            { v_kyc_status: 'rejected' },
+            { e_sign_status: 'rejected' },
+          ],
+        };
 
-    // Update order status to Completed if incident_status is true (Approved)
-    for (const order of orders) {
-      if (
-        order.incident_status === true &&
-        order.order_status !== 'Completed'
-      ) {
-        order.order_status = 'Completed';
-        await order.save();
-      }
+      case 'approved':
+        return {
+          ...baseCondition,
+          [Op.and]: [
+            { order_status: { [Op.ne]: 'completed' } }, // Not fully completed
+            {
+              [Op.or]: [
+                { incident_status: true },
+                { v_kyc_status: 'completed' },
+                { e_sign_status: 'completed' },
+              ],
+            },
+          ],
+        };
+
+      case 'all':
+      default:
+        return; // Return all orders for this checker
     }
-
-    return {
-      message: `Orders assigned to checker ${checkerId}`,
-      totalOrders: orders.length,
-      filterApplied: transactionType || 'all',
-      orders,
-    };
   }
 
   async updateOrderDetails(dto: UpdateOrderDetailsDto) {
