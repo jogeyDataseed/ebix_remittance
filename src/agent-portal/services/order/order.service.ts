@@ -712,9 +712,12 @@ export class OrdersService {
     if (transactionType === 'completed') {
       // Completed tab: Show orders where incident_status is true (Approved)
       whereCondition.incident_status = true;
-    } else if (transactionType === 'rejected') {
+      whereCondition.incident_status = {
+        [Op.not]: true,
+      };
+    } else if (transactionType === 'approved') {
       // Rejected tab: Show orders where incident_status is false (Rejected)
-      whereCondition.incident_status = false;
+      whereCondition.incident_status = true;
     } else if (transactionType === 'pending') {
       // Pending tab: Show orders where incident_status is null (Pending)
       whereCondition.incident_status = null;

@@ -330,10 +330,20 @@ export class GetCheckerOrdersDto {
     required: false,
   })
   @IsOptional()
-  @IsIn(['all', 'completed', 'pending', 'rejected', 'complete transaction'], {
-    message:
-      "filter must be either 'all', 'completed', or 'pending', rejected, complete transaction",
-  })
+  @IsIn(
+    [
+      'all',
+      'completed',
+      'pending',
+      'rejected',
+      'complete transaction',
+      'approved',
+    ],
+    {
+      message:
+        "filter must be either 'all', 'completed', or 'pending', rejected, complete transaction",
+    },
+  )
   transactionType?: string;
 }
 
