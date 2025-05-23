@@ -524,7 +524,7 @@ export class OrdersService {
   }
 
   // async getOrdersByChecker(dto: GetCheckerOrdersDto) {
-  //   const { checkerId } = dto;
+  //   const { checkerId, transactionType } = dto;
 
   //   const checker = await this.userRepository.findOne({
   //     where: { hashed_key: checkerId },
@@ -536,14 +536,27 @@ export class OrdersService {
   //   }
 
   //   const whereCondition: any = { checker_id: checker.id };
-  //   const transactiontype = dto.transaction_type;
-  //   if (transactiontype === 'all') {
-  //     whereCondition.order_status != 'Completed';
-  //   } else if (transactiontype === 'completed') {
+
+  //   if (transactionType === 'completed') {
   //     whereCondition.order_status = 'Completed';
-  //   } else {
+
+  //     // Ensure all approval statuses are 'Approved' to count as completed
+  //     whereCondition.incident_status = 'Approved';
+  //     whereCondition.vkyc_status = 'Approved';
+  //     whereCondition.esign_status = 'Approved';
+  //   } else if (transactionType === 'pending') {
   //     whereCondition.order_status = {
   //       [Op.or]: ['Pending', null],
+  //     };
+
+  //     // Exclude rejected incidents
+  //     whereCondition.incident_status = {
+  //       [Op.not]: 'Rejected',
+  //     };
+  //   } else {
+  //     // 'all' => exclude completed only
+  //     whereCondition.order_status = {
+  //       [Op.not]: 'Completed',
   //     };
   //   }
 
@@ -589,25 +602,56 @@ export class OrdersService {
     const whereCondition: any = { checker_id: checker.id };
 
     if (transactionType === 'completed') {
+      // Completed tab: Show orders where incident_status is Approved
       whereCondition.order_status = 'Completed';
-
-      // Ensure all approval statuses are 'Approved' to count as completed
       whereCondition.incident_status = 'Approved';
-      whereCondition.vkyc_status = 'Approved';
-      whereCondition.esign_status = 'Approved';
-    } else if (transactionType === 'pending') {
+    } else if (transactionType === 'assign') {
+      // Assign tab: Show orders where eSign and vKYC are completed, or eSign completed and vKYC is N/A
       whereCondition.order_status = {
         [Op.or]: ['Pending', null],
       };
-
+      whereCondition[Op.or] = [
+        {
+          esign_status: 'Completed',
+          vkyc_status: 'Completed',
+        },
+        {
+          esign_status: 'Completed',
+          vkyc_status: 'N/A',
+        },
+      ];
+      // Exclude rejected incidents
+      whereCondition.incident_status = {
+        [Op.not]: 'Rejected',
+      };
+    } else if (transactionType === 'pending') {
+      // Pending tab: Show orders where eSign or vKYC is not completed (and vKYC is not N/A)
+      whereCondition.order_status = {
+        [Op.or]: ['Pending', null],
+      };
+      whereCondition[Op.or] = [
+        {
+          esign_status: { [Op.ne]: 'Completed' },
+        },
+        {
+          [Op.and]: [
+            { vkyc_status: { [Op.ne]: 'Completed' } },
+            { vkyc_status: { [Op.ne]: 'N/A' } },
+          ],
+        },
+      ];
       // Exclude rejected incidents
       whereCondition.incident_status = {
         [Op.not]: 'Rejected',
       };
     } else {
-      // 'all' => exclude completed only
+      // View All tab: Show all transactions except completed
       whereCondition.order_status = {
         [Op.not]: 'Completed',
+      };
+      // Exclude rejected incidents
+      whereCondition.incident_status = {
+        [Op.not]: 'Rejected',
       };
     }
 
@@ -630,10 +674,23 @@ export class OrdersService {
       ],
     });
 
+    // Update order status to Completed if incident_status is Approved
+    for (const order of orders) {
+      if (
+        typeof order.incident_status === 'string' &&
+        order.incident_status === 'Approved' &&
+        typeof order.order_status === 'string' &&
+        order.order_status !== 'Completed'
+      ) {
+        order.order_status = 'Completed';
+        await order.save();
+      }
+    }
+
     return {
       message: `Orders assigned to checker ${checkerId}`,
       totalOrders: orders.length,
-      filterApplied: transaction_type || 'all',
+      filterApplied: transactionType || 'all',
       orders,
     };
   }
