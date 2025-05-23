@@ -587,6 +587,114 @@ export class OrdersService {
   //   };
   // }
 
+  // async getOrdersByChecker(dto: GetCheckerOrdersDto) {
+  //   const { checkerId, transactionType } = dto;
+
+  //   const checker = await this.userRepository.findOne({
+  //     where: { hashed_key: checkerId },
+  //     attributes: ['id'],
+  //   });
+
+  //   if (!checker) {
+  //     throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
+  //   }
+
+  //   const whereCondition: any = { checker_id: checker.id };
+
+  //   if (transactionType === 'completed') {
+  //     // Completed tab: Show orders where incident_status is Approved
+  //     whereCondition.order_status = 'Completed';
+  //     whereCondition.incident_status = 'Approved';
+  //   } else if (transactionType === 'assign') {
+  //     // Assign tab: Show orders where eSign and vKYC are completed, or eSign completed and vKYC is N/A
+  //     whereCondition.order_status = {
+  //       [Op.or]: ['Pending', null],
+  //     };
+  //     whereCondition[Op.or] = [
+  //       {
+  //         esign_status: 'Completed',
+  //         vkyc_status: 'Completed',
+  //       },
+  //       {
+  //         esign_status: 'Completed',
+  //         vkyc_status: 'N/A',
+  //       },
+  //     ];
+  //     // Exclude rejected incidents
+  //     whereCondition.incident_status = {
+  //       [Op.not]: 'Rejected',
+  //     };
+  //   } else if (transactionType === 'pending') {
+  //     // Pending tab: Show orders where eSign or vKYC is not completed (and vKYC is not N/A)
+  //     whereCondition.order_status = {
+  //       [Op.or]: ['Pending', null],
+  //     };
+  //     whereCondition[Op.or] = [
+  //       {
+  //         esign_status: { [Op.ne]: 'Completed' },
+  //       },
+  //       {
+  //         [Op.and]: [
+  //           { vkyc_status: { [Op.ne]: 'Completed' } },
+  //           { vkyc_status: { [Op.ne]: 'N/A' } },
+  //         ],
+  //       },
+  //     ];
+  //     // Exclude rejected incidents
+  //     whereCondition.incident_status = {
+  //       [Op.not]: 'Rejected',
+  //     };
+  //   } else {
+  //     // View All tab: Show all transactions except completed
+  //     whereCondition.order_status = {
+  //       [Op.not]: 'Completed',
+  //     };
+  //     // Exclude rejected incidents
+  //     whereCondition.incident_status = {
+  //       [Op.not]: 'Rejected',
+  //     };
+  //   }
+
+  //   const orders = await this.orderRepository.findAll({
+  //     where: whereCondition,
+  //     order: [['created_at', 'DESC']],
+  //     include: [
+  //       {
+  //         model: transaction_type,
+  //         as: 'transaction_type_name',
+  //         required: false,
+  //         attributes: ['id', 'name'],
+  //       },
+  //       {
+  //         model: Purpose,
+  //         as: 'purpose_type_name',
+  //         required: false,
+  //         attributes: ['id', 'purpose_name'],
+  //       },
+  //     ],
+  //   });
+
+  //   // Update order status to Completed if incident_status is Approved
+  //   for (const order of orders) {
+  //     if (
+  //       typeof order.incident_status === 'string' &&
+  //       order.incident_status === 'Approved' &&
+  //       typeof order.order_status === 'string' &&
+  //       order.order_status !== 'Completed'
+  //     ) {
+  //       order.order_status = 'Completed';
+  //       await order.save();
+  //     }
+  //   }
+
+  //   return {
+  //     message: `Orders assigned to checker ${checkerId}`,
+  //     totalOrders: orders.length,
+  //     filterApplied: transactionType || 'all',
+  //     orders,
+  //   };
+  // }
+
   async getOrdersByChecker(dto: GetCheckerOrdersDto) {
     const { checkerId, transactionType } = dto;
 
@@ -602,9 +710,9 @@ export class OrdersService {
     const whereCondition: any = { checker_id: checker.id };
 
     if (transactionType === 'completed') {
-      // Completed tab: Show orders where incident_status is Approved
+      // Completed tab: Show orders where incident_status is true (Approved)
       whereCondition.order_status = 'Completed';
-      whereCondition.incident_status = 'Approved';
+      whereCondition.incident_status = true;
     } else if (transactionType === 'assign') {
       // Assign tab: Show orders where eSign and vKYC are completed, or eSign completed and vKYC is N/A
       whereCondition.order_status = {
@@ -620,9 +728,9 @@ export class OrdersService {
           vkyc_status: 'N/A',
         },
       ];
-      // Exclude rejected incidents
+      // Exclude rejected incidents (false)
       whereCondition.incident_status = {
-        [Op.not]: 'Rejected',
+        [Op.not]: false,
       };
     } else if (transactionType === 'pending') {
       // Pending tab: Show orders where eSign or vKYC is not completed (and vKYC is not N/A)
@@ -642,7 +750,7 @@ export class OrdersService {
       ];
       // Exclude rejected incidents
       whereCondition.incident_status = {
-        [Op.not]: 'Rejected',
+        [Op.not]: false,
       };
     } else {
       // View All tab: Show all transactions except completed
@@ -651,7 +759,7 @@ export class OrdersService {
       };
       // Exclude rejected incidents
       whereCondition.incident_status = {
-        [Op.not]: 'Rejected',
+        [Op.not]: false,
       };
     }
 
@@ -674,12 +782,10 @@ export class OrdersService {
       ],
     });
 
-    // Update order status to Completed if incident_status is Approved
+    // Update order status to Completed if incident_status is true (Approved)
     for (const order of orders) {
       if (
-        typeof order.incident_status === 'string' &&
-        order.incident_status === 'Approved' &&
-        typeof order.order_status === 'string' &&
+        order.incident_status === true &&
         order.order_status !== 'Completed'
       ) {
         order.order_status = 'Completed';
