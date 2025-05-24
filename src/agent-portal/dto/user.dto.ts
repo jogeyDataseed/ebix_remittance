@@ -62,6 +62,15 @@ export class UpdateUserDto {
   email?: string;
 
   @ApiProperty({
+    description: 'New password',
+    example: 'newPassword123',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  password?: string;
+
+  @ApiProperty({
     example: '333cd780-af26-42f4-b9f5-0934fcf8936f',
     required: false,
   })

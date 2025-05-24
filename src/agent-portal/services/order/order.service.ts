@@ -583,7 +583,6 @@ export class OrdersService {
       case 'completed':
         return {
           ...baseCondition,
-          // order_status: 'completed',
           incident_status: true,
           // v_kyc_status: 'completed',
           // e_sign_status: 'completed',
@@ -706,53 +705,36 @@ export class OrdersService {
 
     return order;
   }
-
   async getUnassignedOrders(): Promise<Order[]> {
-    const orders = await this.orderRepository.findAll({
-      where: { checker_id: null },
-      raw: true,
-    });
+    try {
+      const orders = await this.orderRepository.findAll({
+        where: {
+          checker_id: null,
+          v_kyc_status: 'completed',
+          e_sign_status: 'completed',
+        },
+        order: [['created_at', 'DESC']],
+        include: [
+          {
+            model: this.transactionTypeRepository,
+            as: 'transaction_type_name',
+            required: false,
+            attributes: ['id', 'name', 'hashed_key'],
+          },
+          {
+            model: this.purposeTypeRepository,
+            as: 'purpose_type_name',
+            required: false,
+            attributes: ['id', 'purposeName', 'hashed_key'],
+          },
+        ],
+      });
 
-    const transactionTypes = await this.transactionTypeRepository.findAll({
-      attributes: ['hashed_key', 'name'],
-      // attributes: ['hashed_key', 'transaction_type'],
-
-      raw: true,
-    });
-
-    const transactionTypeMap = transactionTypes.reduce(
-      (acc, type) => {
-        acc[type.hashed_key] = type.name;
-        return acc;
-      },
-      {} as Record<string, string>,
-    );
-
-    // sequelizeOrderInstance.purpose_type =
-    //   purposeTypeMap[order.purpose_type] || null;
-
-    const purposeTypes = await this.purposeTypeRepository.findAll({
-      attributes: ['hashed_key', 'purposeName'],
-      raw: true,
-    });
-
-    const purposeTypeMap = purposeTypes.reduce(
-      (acc, type) => {
-        acc[type.hashed_key] = type.purposeName;
-        // acc[type.hashed_key] = type.purpose_name;
-        return acc;
-      },
-      {} as Record<string, string>,
-    );
-
-    return orders.map((order) => {
-      const sequelizeOrderInstance = this.orderRepository.build(order); // Convert plain object to Sequelize instance
-      sequelizeOrderInstance.transaction_type =
-        transactionTypeMap[order.transaction_type] || null;
-      sequelizeOrderInstance.purpose_type =
-        purposeTypeMap[order.purpose_type] || null;
-      return sequelizeOrderInstance;
-    });
+      return orders.length > 0 ? orders : [];
+    } catch (error) {
+      this.logger.error('Error fetching unassigned orders:', error);
+      throw new Error('Failed to fetch unassigned orders.');
+    }
   }
 
   async getOrderStatusCounts(checkerId: string) {

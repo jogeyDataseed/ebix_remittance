@@ -39,14 +39,25 @@ export class UserController {
     private readonly userService: UserService,
     private readonly mailService: MailerService,
   ) {}
-
   @UseGuards(JwtGuard)
   @Get()
   async findAll(@Query() params: Record<string, any>): Promise<User[]> {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('find-all-users-request');
-    const whereCondition: WhereOptions<User> = params as WhereOptions<User>;
-    const result = await this.userService.findAll(span, whereCondition);
+
+    // Extract order parameters
+    const {
+      sortBy = 'created_at',
+      sortOrder = 'DESC',
+      ...whereParams
+    } = params;
+    const whereCondition: WhereOptions<User> =
+      whereParams as WhereOptions<User>;
+
+    // Build order array
+    const order: any[] = [[sortBy, sortOrder.toUpperCase()]];
+
+    const result = await this.userService.findAll(span, whereCondition, order);
     span.finish();
     return result;
   }
@@ -70,7 +81,7 @@ export class UserController {
     // Ensure the return type matches the custom response
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('create-user-request');
-    const token = authHeader?.replace('Bearer ', ''); // Remove 'Bearer ' prefix from token
+    const token = authHeader?.replace('Bearer ', '');
     if (!token) {
       throw new UnauthorizedException(
         'Authorization token is missing or invalid',
