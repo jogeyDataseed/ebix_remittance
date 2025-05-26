@@ -546,6 +546,14 @@ export class OrdersService {
       const orders = await this.orderRepository.findAll({
         where: whereCondition,
         order: [['created_at', 'DESC']],
+        attributes: {
+          include: [
+            'incident_completion_date',
+            'e_sign_customer_completion_date',
+            'v_kyc_customer_completion_date',
+          ],
+        },
+
         include: [
           {
             model: this.transactionTypeRepository,
@@ -562,6 +570,20 @@ export class OrdersService {
         ],
       });
       console.log(`Orders fetched for checker ${checkerId}:`, orders);
+
+      for (const order of orders) {
+        if (
+          !order.incident_completion_date ||
+          !order.e_sign_customer_completion_date ||
+          !order.v_kyc_customer_completion_date
+        ) {
+          const now = new Date();
+          order.incident_completion_date = now;
+          order.e_sign_customer_completion_date = now;
+          order.v_kyc_customer_completion_date = now;
+          await order.save();
+        }
+      }
 
       return {
         message: `Orders assigned to checker ${checkerId}`,
@@ -620,6 +642,7 @@ export class OrdersService {
           ...baseCondition,
           [Op.and]: [
             { order_status: { [Op.ne]: 'completed' } }, // Not fully completed
+
             {
               [Op.or]: [
                 { incident_status: true },
