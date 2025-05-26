@@ -546,6 +546,9 @@ export class OrdersService {
       const orders = await this.orderRepository.findAll({
         where: whereCondition,
         order: [['created_at', 'DESC']],
+        attributes: {
+          include: ['incident_completion_date'],
+        },
         include: [
           {
             model: this.transactionTypeRepository,
