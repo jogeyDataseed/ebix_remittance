@@ -569,7 +569,6 @@ export class OrdersService {
           },
         ],
       });
-      console.log(`Orders fetched for checker ${checkerId}:`, orders);
 
       for (const order of orders) {
         if (
@@ -755,7 +754,7 @@ export class OrdersService {
             model: this.purposeTypeRepository,
             as: 'purpose_type_name',
             required: false,
-            attributes: ['id', 'purposeName', 'hashed_key'],
+            attributes: ['id', 'purpose_name', 'hashed_key'],
           },
         ],
       });

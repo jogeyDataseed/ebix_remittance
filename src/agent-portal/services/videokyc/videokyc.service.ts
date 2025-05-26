@@ -136,6 +136,7 @@ export class VideokycService {
         },
       });
       responseData = response.data;
+      console.log('responseData:', responseData);
 
       // ✅ **Store the successful v-KYC response in the database** ✅
       const vkycData = {
@@ -152,7 +153,8 @@ export class VideokycService {
         updated_by: orderDetails?.dataValues?.partner_id, // Use updated_by from orderDetails
       };
 
-      // Save to vkycs table
+      // Save to
+      //  table
       await Vkyc.create(vkycData);
       // ✅ **Update the 'orders' table with reference_id and profile_id** ✅
 
@@ -220,16 +222,24 @@ export class VideokycService {
         );
       } finally {
         childSpan.finish();
-      }
+      } // ✅ **Return Response in the Expected Format**
+      // Get the latest status from the database
+      const latestVkycRecord = await Vkyc.findOne({
+        where: { partner_order_id: orderId },
+        order: [['attempt_number', 'DESC']],
+        attributes: ['status'],
+      });
 
-      // ✅ **Return Response in the Expected Format**
+      // Use the actual status from the database instead of hardcoding to 'pending'
+      const currentVkycStatus = latestVkycRecord?.status || 'pending';
+
       return {
         success: true,
         message: 'v-KYC link generated successfully',
         v_kyc_link: response.data?.capture_link || null,
         v_kyc_link_status: response.data?.status || 'capture_pending',
         v_kyc_link_expires: response.data?.capture_expires_at || null,
-        v_kyc_status: 'pending',
+        v_kyc_status: currentVkycStatus,
       };
     } catch (error) {
       this.logger.error(
@@ -361,17 +371,16 @@ export class VideokycService {
       this.logger.log(
         `Created new Vkyc record for profile_id: ${v_kyc_profile_id}`,
       );
-    }
-
-    // Update order's v_kyc_customer_completion_date when V-KYC is completed
+    } // Update order's v_kyc_customer_completion_date and v_kyc_status when V-KYC is completed
     if (v_kyc_completed_by_customer === 'completed') {
       const orderUpdateData: any = {
         v_kyc_customer_completion_date: new Date(),
+        v_kyc_status: 'completed', // Explicitly update the v_kyc_status to completed
       };
 
       await order.update(orderUpdateData);
       this.logger.log(
-        `Updated order v_kyc_customer_completion_date for partner_order_id: ${partner_order_id}`,
+        `Updated order v_kyc_status and completion date for partner_order_id: ${partner_order_id}`,
       );
     }
 
