@@ -606,8 +606,8 @@ export class OrdersService {
         return {
           ...baseCondition,
           incident_status: true,
-          // v_kyc_status: 'completed',
-          // e_sign_status: 'completed',
+          v_kyc_status: 'completed',
+          e_sign_status: 'completed',
         };
 
       case 'pending':
@@ -617,10 +617,9 @@ export class OrdersService {
             {
               [Op.or]: [{ order_status: 'pending' }, { order_status: null }],
             },
+            ,
             {
-              incident_status: {
-                [Op.ne]: false,
-              },
+              incident_status: null,
             },
           ],
         };
