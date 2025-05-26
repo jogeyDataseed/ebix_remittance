@@ -660,10 +660,16 @@ export class EkycService {
         status: source_output.status,
       },
     });
-
-    await orderData.update({
+    const orderUpdateData: any = {
       e_sign_status: eSignStatus,
-    });
+    };
+
+    // Set completion date when status becomes 'completed'
+    if (eSignStatus === 'completed') {
+      orderUpdateData.e_sign_customer_completion_date = new Date();
+    }
+
+    await orderData.update(orderUpdateData);
 
     this.logger.info(
       `Updated Order record for task_id: ${task_id}, e_sign_status: ${eSignStatus}`,

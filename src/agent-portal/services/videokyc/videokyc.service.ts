@@ -351,7 +351,6 @@ export class VideokycService {
     const vkycRecord = await Vkyc.findOne({
       where: { profile_id: v_kyc_profile_id },
     });
-
     if (vkycRecord) {
       await vkycRecord.update(vkycData);
       this.logger.log(
@@ -361,6 +360,18 @@ export class VideokycService {
       await Vkyc.create(vkycData);
       this.logger.log(
         `Created new Vkyc record for profile_id: ${v_kyc_profile_id}`,
+      );
+    }
+
+    // Update order's v_kyc_customer_completion_date when V-KYC is completed
+    if (v_kyc_completed_by_customer === 'completed') {
+      const orderUpdateData: any = {
+        v_kyc_customer_completion_date: new Date(),
+      };
+
+      await order.update(orderUpdateData);
+      this.logger.log(
+        `Updated order v_kyc_customer_completion_date for partner_order_id: ${partner_order_id}`,
       );
     }
 

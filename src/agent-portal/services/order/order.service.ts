@@ -561,6 +561,7 @@ export class OrdersService {
           },
         ],
       });
+      console.log(`Orders fetched for checker ${checkerId}:`, orders);
 
       return {
         message: `Orders assigned to checker ${checkerId}`,
@@ -666,6 +667,12 @@ export class OrdersService {
     order.nium_invoice_number = nium_invoice_number;
     order.incident_status = incident_status;
     order.incident_checker_comments = incident_checker_comments;
+
+    // Set incident completion date when incident_status becomes true (completed/approved)
+    if (incident_status === true) {
+      order.incident_completion_date = new Date();
+    }
+
     await order.save();
 
     return {
