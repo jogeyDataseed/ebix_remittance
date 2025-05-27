@@ -638,10 +638,6 @@ export class OrdersService {
           ...baseCondition,
           [Op.and]: [
             {
-              [Op.or]: [{ order_status: 'pending' }, { order_status: null }],
-            },
-            ,
-            {
               incident_status: null,
             },
           ],
