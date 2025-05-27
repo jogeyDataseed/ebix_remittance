@@ -551,6 +551,9 @@ export class OrdersService {
             'incident_completion_date',
             'e_sign_customer_completion_date',
             'v_kyc_customer_completion_date',
+            'incident_status',
+            'e_sign_status',
+            'v_kyc_status',
           ],
         },
 
@@ -577,18 +580,38 @@ export class OrdersService {
           !order.v_kyc_customer_completion_date
         ) {
           const now = new Date();
-          order.incident_completion_date = now;
-          order.e_sign_customer_completion_date = now;
-          order.v_kyc_customer_completion_date = now;
+          order.incident_completion_date ??= now;
+          order.e_sign_customer_completion_date ??= now;
+          order.v_kyc_customer_completion_date ??= now;
           await order.save();
         }
       }
 
+      const transformedOrders = orders.map((order) => {
+        const jsonOrder = order.toJSON();
+
+        return {
+          ...jsonOrder,
+          incident_completion_date:
+            (jsonOrder.incident_status as unknown as string) === 'completed'
+              ? jsonOrder.incident_completion_date
+              : 'NA',
+          v_kyc_customer_completion_date:
+            (jsonOrder.v_kyc_status as string) === 'completed'
+              ? jsonOrder.v_kyc_customer_completion_date
+              : 'NA',
+          e_sign_customer_completion_date:
+            (jsonOrder.e_sign_status as string) === 'completed'
+              ? jsonOrder.e_sign_customer_completion_date
+              : 'NA',
+        };
+      });
+
       return {
         message: `Orders assigned to checker ${checkerId}`,
-        totalOrders: orders.length,
+        totalOrders: transformedOrders.length,
         filterApplied: transaction_type,
-        orders,
+        orders: transformedOrders,
       };
     } catch (error) {
       throw new Error(`Failed to fetch orders: ${error.message}`);
