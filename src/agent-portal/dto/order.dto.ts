@@ -340,6 +340,26 @@ export class GetCheckerOrdersDto {
   transaction_type?: string = 'all'; // Match frontend payload
 }
 
+export class GetOrderByPartnerOrderIdDto {
+  @ApiProperty({
+    type: String,
+    description: 'Checker ID (Hashed Key)',
+    example: 'aab26dd990e49d40774ef7e0bm87gffio',
+  })
+  @IsString()
+  @IsNotEmpty({ message: 'checkerId is required' })
+  checkerId: string;
+
+  @ApiProperty({
+    type: String,
+    description: 'Partner Order ID',
+    example: 'BMFORDERID00777',
+  })
+  @IsString()
+  @IsNotEmpty({ message: 'partner_order_id is required' })
+  partner_order_id: string;
+}
+
 export class UpdateOrderDetailsDto {
   @ApiProperty({ example: 'BMFORDERID432', description: 'Order ID' })
   @IsString()

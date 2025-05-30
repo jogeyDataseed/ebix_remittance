@@ -17,6 +17,7 @@ import {
   GetCheckerOrdersDto,
   UpdateOrderDetailsDto,
   GetOrderDetailsDto,
+  GetOrderByPartnerOrderIdDto,
 } from '../../dto/order.dto';
 import { LoggerService } from '../../../shared/services/logger/logger.service'; // Adjust path as needed
 import * as opentracing from 'opentracing';
@@ -68,6 +69,10 @@ export class OrdersService {
     private readonly purposeTypeRepository: typeof Purpose,
     @Inject('TRANSACTION_TYPE_REPOSITORY')
     private readonly transactionTypeRepository: typeof transaction_type,
+    @Inject('E_SIGN_REPOSITORY')
+    private readonly esignRepository: typeof ESign,
+    @Inject('V_KYC_REPOSITORY')
+    private readonly vkycRepository: typeof Vkyc,
     private readonly logger: LoggerService, // ✅ Add this
   ) {}
 
@@ -301,6 +306,8 @@ export class OrdersService {
         order.vkycs?.sort((a, b) => b.attempt_number - a.attempt_number)?.[0] ||
         null;
 
+      console.log('latestVkyc', latestVkyc);
+
       const regeneratedVkycCount = order.is_video_kyc_link_regenerated_details
         ? order.is_video_kyc_link_regenerated_details.length
         : 0;
@@ -522,6 +529,7 @@ export class OrdersService {
       unassignedOrder: orderId,
     };
   }
+
   // Service method with proper logic flow
   async getOrdersByChecker(dto: GetCheckerOrdersDto) {
     const { checkerId, transaction_type = 'all' } = dto;
@@ -589,21 +597,22 @@ export class OrdersService {
 
       const transformedOrders = orders.map((order) => {
         const jsonOrder = order.toJSON();
+        console.log(jsonOrder);
 
         return {
           ...jsonOrder,
           incident_completion_date:
             (jsonOrder.incident_status as unknown as string) === 'completed'
               ? jsonOrder.incident_completion_date
-              : 'NA',
+              : 'N/A',
           v_kyc_customer_completion_date:
             (jsonOrder.v_kyc_status as string) === 'completed'
               ? jsonOrder.v_kyc_customer_completion_date
-              : 'NA',
+              : 'N/A',
           e_sign_customer_completion_date:
             (jsonOrder.e_sign_status as string) === 'completed'
               ? jsonOrder.e_sign_customer_completion_date
-              : 'NA',
+              : 'N/A',
         };
       });
 
@@ -617,6 +626,160 @@ export class OrdersService {
       throw new Error(`Failed to fetch orders: ${error.message}`);
     }
   }
+
+  async getOrderByPartnerOrderId(dto: GetOrderByPartnerOrderIdDto) {
+    const { checkerId, partner_order_id } = dto;
+
+    // Find checker by hashed key
+    const checker = await this.userRepository.findOne({
+      where: { hashed_key: checkerId },
+      attributes: ['id'],
+    });
+
+    if (!checker) {
+      throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
+    }
+
+    // Fetch order by partner_order_id and checker_id
+    const order = await this.orderRepository.findOne({
+      where: {
+        partner_order_id,
+        checker_id: checker.id,
+      },
+      attributes: {
+        include: [
+          'incident_completion_date',
+          'e_sign_customer_completion_date',
+          'v_kyc_customer_completion_date',
+          'incident_status',
+          'e_sign_status',
+          'v_kyc_status',
+        ],
+      },
+
+      include: [
+        {
+          model: this.transactionTypeRepository,
+          as: 'transaction_type_name',
+          required: false,
+          attributes: ['id', 'name'],
+        },
+        {
+          model: this.purposeTypeRepository,
+          as: 'purpose_type_name',
+          required: false,
+          attributes: ['id', 'purpose_name'],
+        },
+        {
+          model: this.esignRepository,
+          as: 'esigns',
+          required: false,
+        },
+        {
+          model: this.vkycRepository,
+          as: 'vkycs',
+          required: false,
+          attributes: [
+            'resources_documents_files',
+            'resources_images_files',
+            'resources_videos_files',
+          ], // Fetch only resources_videos_files
+        },
+        // { association: "esigns" },
+        // { association: "vkycs" },
+      ],
+    });
+
+    if (!order) {
+      throw new NotFoundException(
+        `Order with partner_order_id ${partner_order_id} not found for checker ${checkerId}.`,
+      );
+    }
+
+    // Determine the latest vKYC attempt (highest attempt_number)
+    const latestVkyc =
+      order.vkycs?.sort((a, b) => b.attempt_number - a.attempt_number)?.[0] ||
+      null;
+
+    // console.log("latestVkyc", latestVkyc);
+
+    // Set default dates if null
+    const now = new Date();
+    if (
+      !order.incident_completion_date ||
+      !order.e_sign_customer_completion_date ||
+      !order.v_kyc_customer_completion_date
+    ) {
+      order.incident_completion_date ??= now;
+      order.e_sign_customer_completion_date ??= now;
+      order.v_kyc_customer_completion_date ??= now;
+      await order.save();
+    }
+
+    function flattenResources(
+      resourcesArray: string[] | undefined,
+      type: 'documents' | 'images' | 'videos',
+    ) {
+      if (!Array.isArray(resourcesArray)) return {};
+
+      if (type === 'videos') {
+        // For videos, specific keys agent/customer
+        return {
+          agent: resourcesArray.find((url) => url.includes('agent.mp4')),
+          customer: resourcesArray.find((url) => url.includes('customer.mp4')),
+        };
+      }
+
+      // For documents or images, create numbered keys
+      return resourcesArray.reduce(
+        (acc, url, i) => {
+          const key = type === 'documents' ? `doc_${i + 1}` : `image_${i + 1}`;
+          acc[key] = url;
+          return acc;
+        },
+        {} as Record<string, string>,
+      );
+    }
+
+    const jsonOrder = order.toJSON();
+
+    const transformedOrder = {
+      ...jsonOrder,
+
+      v_kyc_customer_completion_date:
+        jsonOrder.v_kyc_status === 'completed'
+          ? jsonOrder.v_kyc_customer_completion_date
+          : 'N/A',
+
+      e_sign_customer_completion_date:
+        jsonOrder.e_sign_status === 'completed'
+          ? jsonOrder.e_sign_customer_completion_date
+          : 'N/A',
+
+      // Flatten all resource files accordingly
+      resources_documents_files: flattenResources(
+        latestVkyc?.resources_documents_files,
+        'documents',
+      ),
+      resources_images_files: flattenResources(
+        latestVkyc?.resources_images_files,
+        'images',
+      ),
+      resources_videos_files: flattenResources(
+        latestVkyc?.resources_videos_files,
+        'videos',
+      ),
+
+      // Only include attributes: ['resources_documents_files','resources_images_files','resources_videos_files'],
+      vkycs: [],
+    };
+
+    return {
+      message: `Order ${partner_order_id} retrieved for checker ${checkerId}`,
+      order: transformedOrder,
+    };
+  }
+
   // Helper method to build where conditions
   private buildWhereCondition(
     checkerId: string | number,
