@@ -53,10 +53,7 @@ export class VideokycService {
 
   async sendVideokycRequest(orderId: string): Promise<any> {
     // if (!token || typeof token !== "string") {
-    //   console.log("Token Validation Failed:", {
-    //     token,
-    //     message: "Invalid or missing X-API-Key token",
-    //   });
+
     //   throw new HttpException(
     //     "Invalid or missing X-API-Key token",
     //     HttpStatus.BAD_REQUEST
@@ -64,7 +61,6 @@ export class VideokycService {
     // }
 
     this.logger.log(`Processing v-KYC request for order: ${orderId}`);
-    console.log('Event: Starting v-KYC request processing', { orderId });
 
     let orderDetails: any;
     let attemptNumber: number = 1; // Default to first-time attempt
@@ -72,25 +68,19 @@ export class VideokycService {
 
     try {
       const span = opentracing.globalTracer().startSpan('fetch-order-details');
-      console.log('Event: Fetching order details', {
-        orderId,
-        spanId: span.context().toSpanId(),
-      });
+
       orderDetails = await this.orderService.findOne(span, orderId);
       span.finish();
 
       if (!orderDetails) {
-        console.log('Event: Order not found', { orderId });
         throw new HttpException(
           `Order not found: ${orderId}`,
           HttpStatus.NOT_FOUND,
         );
       }
-      //  console.log("order",orderDetails);
 
       // ✅ **Check if v-KYC is required** ✅
       if (!orderDetails.dataValues.is_v_kyc_required) {
-        console.log('Event: v-KYC not required, skipping request', { orderId });
         return {
           success: false,
           message: 'v-KYC is not required for this order.',
@@ -104,13 +94,11 @@ export class VideokycService {
       attemptNumber = previousAttempts + 1; // Increment attempt count
 
       // Log the attempt number
-      console.log('Event: Storing v-KYC attempt', { orderId, attemptNumber });
 
       // Update the currentOrderId with the attempt number (e.g., orderId-1, orderId-2)
       // currentOrderId = `${orderId}-${attemptNumber}`;
       const timestamp = Date.now(); // Get the current timestamp in milliseconds
       currentOrderId = `${orderId}-${timestamp}`; // Append the timestamp to the original orderId
-      console.log('Event: Updated orderId for v-KYC', { currentOrderId });
 
       // Prepare the API request data
       const requestData = {
@@ -143,12 +131,6 @@ export class VideokycService {
         },
       };
 
-      // Log the request data before sending the request
-      console.log(
-        'Event: API Request Data',
-        JSON.stringify(requestData, null, 2),
-      );
-
       // **Step 1: Make v-KYC request first**
       let responseData: any;
       const response = await axios.post(this.REQUEST_API_URL, requestData, {
@@ -159,17 +141,6 @@ export class VideokycService {
         },
       });
       responseData = response.data;
-      console.log('Success Response:', JSON.stringify(responseData, null, 2)); // Log to verify
-      // Log the response after receiving it
-      console.log(
-        'Event: API Response',
-        JSON.stringify(response.data, null, 2),
-      );
-
-      console.log('Event: v-KYC request sent successfully', {
-        orderId,
-        response: response.data,
-      });
 
       // ✅ **Store the successful v-KYC response in the database** ✅
 
@@ -189,10 +160,6 @@ export class VideokycService {
 
       // Save to vkycs table
       await Vkyc.create(vkycData);
-      console.log('Event: v-KYC data stored successfully', {
-        orderId,
-        vkycData,
-      });
 
       // ✅ **Update the 'orders' table with reference_id and profile_id** ✅
 
@@ -228,7 +195,6 @@ export class VideokycService {
         response.data.v_kyc_link_status === 'completed' ? true : false;
 
       try {
-        console.log('Event: Updating order with v-kyc details', { orderId });
         await this.orderService.updateOrder(childSpan, orderId, {
           v_kyc_link: response.data.capture_link || null, // v-KYC link from response
           v_kyc_link_expires: new Date(
@@ -244,17 +210,13 @@ export class VideokycService {
         });
 
         this.logger.log(`updated order ${orderId} with v-kyc details`);
-        console.log('Event: Order updated with v-kyc details', { orderId });
       } catch (error) {
         childSpan.log({ event: 'error', message: error.message });
         this.logger.error(
           `Failed to update order ${orderId} with v-kyc details: ${error.message}`,
           error.stack,
         );
-        console.log('Event: Failed to update order', {
-          orderId,
-          error: error.message,
-        });
+
         throw new HttpException(
           {
             success: false,
@@ -281,10 +243,6 @@ export class VideokycService {
         `Error fetching order details: ${error.message}`,
         error.stack,
       );
-      console.log('Event: Error fetching order details', {
-        orderId,
-        error: error.message,
-      });
 
       if (error.response) {
         console.error('Error Response:', error.response.data);
@@ -413,8 +371,6 @@ export class VideokycService {
     //   }
     // }
 
-    // console.log(profileReportUrlS3)
-
     // Extract images
     const vkycImagesDataSelfie =
       resources.images?.find((img) => img.type === 'selfie') || null;
@@ -455,8 +411,6 @@ export class VideokycService {
         customer: vkycVideosCustomer?.value || null,
       },
     };
-
-    // console.log(JSON.stringify(vkycDataResources, null, 2));
 
     // await this.processAndUploadVKYCFiles(vkycDataResources,`${partner_order_id}/vkyc_documents`);
 
@@ -547,16 +501,7 @@ export class VideokycService {
       status_description: responseData.status_description || null,
       status_detail: responseData.status_detail || null,
     };
-    console.log('vkycdata=>', JSON.stringify(vkycData, null, 2));
-    console.log(
-      JSON.stringify(
-        [uploadedFiles.videos.agent, uploadedFiles.videos.customer].filter(
-          Boolean,
-        ),
-        null,
-        2,
-      ),
-    );
+
     // // Use upsert with partner_order_id as part of the unique constraint
     // await Vkyc.upsert(vkycData, {
     //   fields: Object.keys(vkycData) as (keyof Vkyc)[],
@@ -573,17 +518,9 @@ export class VideokycService {
     if (existingVkyc) {
       // Update existing record
       await existingVkyc.update(vkycData);
-      // console.log('Event: v-KYC data updated successfully', {
-      //   partner_order_id,
-      //   vkycData,
-      // });
     } else {
       // Create new record
       await Vkyc.create(vkycData);
-      // console.log('Event: v-KYC data stored successfully', {
-      //   partner_order_id,
-      //   vkycData,
-      // });
     }
 
     await order.update({
@@ -655,8 +592,6 @@ export class VideokycService {
   }
 
   async processAndUploadVKYCFiles(resources: any, pathString: string) {
-    // console.log(pathString);
-
     // Helper function to download and upload a file from a URL
     const downloadAndUpload = async (
       url: string,
@@ -777,8 +712,6 @@ export class VideokycService {
       },
     };
 
-    console.log('Uploaded Files:', uploadedFiles);
-
     return uploadedFiles;
   }
 
@@ -796,8 +729,6 @@ export class VideokycService {
           // 'X-API-Key': token,
         },
       });
-
-      // console.log('VKYC API Response:', JSON.stringify(response.data, null, 2)); // Log full response
 
       return response.data;
     } catch (error) {

@@ -306,8 +306,6 @@ export class OrdersService {
         order.vkycs?.sort((a, b) => b.attempt_number - a.attempt_number)?.[0] ||
         null;
 
-      console.log('latestVkyc', latestVkyc);
-
       const regeneratedVkycCount = order.is_video_kyc_link_regenerated_details
         ? order.is_video_kyc_link_regenerated_details.length
         : 0;
@@ -597,7 +595,6 @@ export class OrdersService {
 
       const transformedOrders = orders.map((order) => {
         const jsonOrder = order.toJSON();
-        console.log(jsonOrder);
 
         return {
           ...jsonOrder,
@@ -700,8 +697,6 @@ export class OrdersService {
     const latestVkyc =
       order.vkycs?.sort((a, b) => b.attempt_number - a.attempt_number)?.[0] ||
       null;
-
-    // console.log("latestVkyc", latestVkyc);
 
     // Set default dates if null
     const now = new Date();
