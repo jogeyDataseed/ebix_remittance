@@ -5,9 +5,10 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
-// import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
   S3Client,
+  GetObjectCommand,
   PutObjectCommand,
   ObjectCannedACL,
 } from '@aws-sdk/client-s3';
@@ -455,7 +456,7 @@ export class VideokycService {
       },
     };
 
-    console.log(JSON.stringify(vkycDataResources, null, 2));
+    // console.log(JSON.stringify(vkycDataResources, null, 2));
 
     // await this.processAndUploadVKYCFiles(vkycDataResources,`${partner_order_id}/vkyc_documents`);
 
@@ -500,53 +501,6 @@ export class VideokycService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    // const vkycData = {
-    //   reference_id: responseData.reference_id || null,
-    //   profile_id: v_kyc_profile_id,
-    //   partner_order_id: partner_order_id,
-    //   v_kyc_status,
-    //   v_kyc_link_status: "active",
-    //   v_kyc_comments: responseData.status_description?.comments || null,
-    //   v_kyc_doc_completion_date: v_kyc_customer_completion_date,
-    //   v_kyc_completed_by_customer,
-    //   device_info: responseData.device_info || null,
-    //   profile_data: responseData.profile_data || null,
-    //   performed_by: responseData.profile_data?.performed_by || null,
-    //   // resources_documents: responseData.resources?.documents || null,
-    //   // resources_images: responseData.resources?.images || null,
-    //   // resources_videos: responseData.resources?.videos || null,
-    //   resources_documents: uploadedFiles.documents
-    //     ? [uploadedFiles.documents]
-    //     : [],
-    //   resources_images: [
-    //     uploadedFiles.images.selfie,
-    //     uploadedFiles.images.pan,
-    //     ...uploadedFiles.images.others,
-    //   ].filter(Boolean), // Remove null/undefined values
-    //   resources_videos: {
-    //     agent: uploadedFiles.videos.agent,
-    //     customer: uploadedFiles.videos.customer,
-    //   },
-    //   //     resources_documents: uploadedFiles.documents , // S3 URL for document
-    //   // resources_images: {
-    //   //   selfie: uploadedFiles.images.selfie, // S3 URL for selfie
-    //   //   pan: uploadedFiles.images.pan, // S3 URL for PAN
-    //   //   others: uploadedFiles.images.others, // S3 URLs for other images
-    //   // },
-    //   // resources_videos: {
-    //   //   agent: uploadedFiles.videos.agent, // S3 URL for agent video
-    //   //   customer: uploadedFiles.videos.customer, // S3 URL for customer video
-    //   // },
-    //   resources_text: responseData.resources?.text || null,
-    //   location_info:
-    //     responseData.resources?.text?.find((t) => t.attr === "location")
-    //       ?.value || null,
-    //   reviewer_action: responseData.reviewer_action || null,
-    //   tasks: responseData.tasks || null,
-    //   status: responseData.status || null,
-    //   status_description: responseData.status_description || null,
-    //   status_detail: responseData.status_detail || null,
-    // };
 
     const vkycData = {
       reference_id: responseData.reference_id || null,
@@ -593,7 +547,16 @@ export class VideokycService {
       status_description: responseData.status_description || null,
       status_detail: responseData.status_detail || null,
     };
-    console.log(vkycData);
+    console.log('vkycdata=>', JSON.stringify(vkycData, null, 2));
+    console.log(
+      JSON.stringify(
+        [uploadedFiles.videos.agent, uploadedFiles.videos.customer].filter(
+          Boolean,
+        ),
+        null,
+        2,
+      ),
+    );
     // // Use upsert with partner_order_id as part of the unique constraint
     // await Vkyc.upsert(vkycData, {
     //   fields: Object.keys(vkycData) as (keyof Vkyc)[],
@@ -610,17 +573,17 @@ export class VideokycService {
     if (existingVkyc) {
       // Update existing record
       await existingVkyc.update(vkycData);
-      console.log('Event: v-KYC data updated successfully', {
-        partner_order_id,
-        vkycData,
-      });
+      // console.log('Event: v-KYC data updated successfully', {
+      //   partner_order_id,
+      //   vkycData,
+      // });
     } else {
       // Create new record
       await Vkyc.create(vkycData);
-      console.log('Event: v-KYC data stored successfully', {
-        partner_order_id,
-        vkycData,
-      });
+      // console.log('Event: v-KYC data stored successfully', {
+      //   partner_order_id,
+      //   vkycData,
+      // });
     }
 
     await order.update({
@@ -667,8 +630,18 @@ export class VideokycService {
     let attempt = 0;
     while (attempt < maxRetries) {
       try {
+        // await this.s3.send(new PutObjectCommand(uploadParams));
+        // return `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${finalFileName}`;
         await this.s3.send(new PutObjectCommand(uploadParams));
-        return `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${finalFileName}`;
+        const signedUrl = await getSignedUrl(
+          this.s3,
+          new GetObjectCommand({
+            Bucket: process.env.AWS_S3_BUCKET_NAME!,
+            Key: finalFileName,
+          }),
+          { expiresIn: 3600 },
+        ); // 1-hour expiration
+        return signedUrl;
       } catch (error) {
         attempt++;
         console.error(`S3 Upload Attempt ${attempt} Failed:`, error);
@@ -682,7 +655,7 @@ export class VideokycService {
   }
 
   async processAndUploadVKYCFiles(resources: any, pathString: string) {
-    console.log(pathString);
+    // console.log(pathString);
 
     // Helper function to download and upload a file from a URL
     const downloadAndUpload = async (
@@ -702,10 +675,10 @@ export class VideokycService {
           : null;
         const currentTimestamp = Date.now();
 
-        if (expirationTimestamp && expirationTimestamp <= currentTimestamp) {
-          this.logger.warn(`URL expired: ${url}`);
-          return null;
-        }
+        // if (expirationTimestamp && expirationTimestamp <= currentTimestamp) {
+        //   this.logger.warn(`URL expired: ${url}`);
+        //   return null;
+        // }
 
         // Download the file
         const response = await axios.get(url, {
@@ -824,7 +797,7 @@ export class VideokycService {
         },
       });
 
-      console.log('VKYC API Response:', JSON.stringify(response.data, null, 2)); // Log full response
+      // console.log('VKYC API Response:', JSON.stringify(response.data, null, 2)); // Log full response
 
       return response.data;
     } catch (error) {

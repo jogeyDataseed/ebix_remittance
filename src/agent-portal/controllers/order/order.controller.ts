@@ -22,6 +22,7 @@ import {
   GetCheckerOrdersDto,
   UpdateOrderDetailsDto,
   GetOrderDetailsDto,
+  GetOrderByPartnerOrderIdDto,
 } from '../../dto/order.dto';
 import { ApiTags, ApiResponse } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
@@ -148,6 +149,18 @@ export class OrdersController {
     getCheckerOrdersDto: GetCheckerOrdersDto,
   ) {
     return this.ordersService.getOrdersByChecker(getCheckerOrdersDto);
+  }
+
+  @Post('get-checker-orders-by-partner-order-id')
+  @ApiResponse({ status: 200, description: 'Orders retrieved successfully' })
+  @ApiResponse({ status: 404, description: 'Checker ID not found' })
+  async getCheckerOrdersByPartnerOrderId(
+    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false }))
+    GetOrderByPartnerOrderIdDto: GetOrderByPartnerOrderIdDto,
+  ) {
+    return this.ordersService.getOrderByPartnerOrderId(
+      GetOrderByPartnerOrderIdDto,
+    );
   }
 
   @Post('update-order-details')
