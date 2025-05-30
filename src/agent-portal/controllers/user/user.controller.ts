@@ -10,6 +10,7 @@ import {
   Param,
   Query,
   UnauthorizedException,
+  BadRequestException,
 } from '@nestjs/common';
 
 import {
@@ -30,6 +31,9 @@ import {
 import { JwtGuard } from '../../../auth/jwt.guard';
 import { LoginDto } from '../../dto/login.dto';
 import { MailerService } from '../../../shared/services/mailer/mailer.service';
+import { CryptoService } from 'src/shared/services/crypto/crypto.service';
+import { EncryptedPayloadDto } from 'src/shared/services/crypto/encrypted-payload.dto';
+import { decryptAndValidate } from 'src/shared/services/crypto/decrypt-and-validate';
 
 @ApiTags('Users')
 @Controller('users')
@@ -38,6 +42,7 @@ export class UserController {
   constructor(
     private readonly userService: UserService,
     private readonly mailService: MailerService,
+    private readonly cryptoService: CryptoService,
   ) {}
   @UseGuards(JwtGuard)
   @Get()
@@ -143,8 +148,24 @@ export class UserController {
   @ApiOperation({ summary: 'User login' })
   @ApiResponse({ status: 200, description: 'User logged in successfully' })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
-  async login(@Body() loginDto: LoginDto) {
-    return this.userService.login(loginDto);
+  async login(@Body() encryptedBody: EncryptedPayloadDto) {
+    const { encryptedKey, iv } = encryptedBody;
+    const aesKey = this.cryptoService.decryptAESKey(encryptedKey);
+
+    const loginDto = await decryptAndValidate<LoginDto>(
+      encryptedBody,
+      LoginDto,
+      this.cryptoService,
+    );
+
+    let plainResponse = await this.userService.login(loginDto);
+    const encryptedResponse = await this.cryptoService.encryptResponse(
+      plainResponse,
+      aesKey,
+      iv,
+    );
+
+    return { encryptedValue: encryptedResponse, iv: iv };
   }
 
   @UseGuards(JwtGuard)
