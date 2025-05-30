@@ -293,14 +293,22 @@ export class PdfController {
         throw new HttpException('File not found', HttpStatus.NOT_FOUND);
       }
 
-      // Set correct headers for PDF
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `inline; filename=${filename}`);
-
-      // Stream directly from S3 to response
+      // Set appropriate headers
+      res.status(HttpStatus.OK);
+      // ✅ Set headers to force inline PDF rendering
+      res.set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="${filename}"`,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-cache',
+      });
+      // Pipe the S3 file stream to the response
       (s3Response.Body as Readable).pipe(res);
     } catch (error) {
-      throw new HttpException('File not found', HttpStatus.NOT_FOUND);
+      throw new HttpException(
+        'File not found or access denied',
+        HttpStatus.NOT_FOUND,
+      );
     }
   }
 }

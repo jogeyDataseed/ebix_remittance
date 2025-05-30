@@ -404,7 +404,7 @@ export class EkycService {
 
       try {
         await this.orderService.updateOrder(childSpan, orderId, {
-          e_sign_status: 'completed',
+          e_sign_status: 'pending',
           e_sign_link: validEsign.esign_url,
           e_sign_link_status: 'active',
           e_sign_link_expires: validEsign.esign_expiry

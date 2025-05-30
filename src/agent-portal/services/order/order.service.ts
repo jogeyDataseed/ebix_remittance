@@ -145,8 +145,8 @@ export class OrdersService {
         customer_pan: createOrderDto.customer_pan,
         nium_order_id: niumOrderId, // Assigning the generated nium_order_id
         order_status: 'pending', // Default value
-        e_sign_status: 'pending', // Default value
-        v_kyc_status: 'pending', // Default value
+        e_sign_status: createOrderDto.is_e_sign_required ? 'pending' : 'N/A',
+        v_kyc_status: createOrderDto.is_v_kyc_required ? 'pending' : 'N/A',
         created_by: partner?.id,
         updated_by: partner?.id,
       };
@@ -312,7 +312,6 @@ export class OrdersService {
       // const regeneratedEsignCount = order.esigns?.length || 0;
       const regeneratedEsignCount =
         order.esigns?.length > 1 ? order.esigns.length - 1 : 0;
-
       const result: FilteredOrder = {
         partner_order_id: order.partner_order_id,
         nium_order_id: order.nium_order_id,
@@ -320,8 +319,11 @@ export class OrdersService {
         is_esign_required: order.is_esign_required,
         is_v_kyc_required: order.is_v_kyc_required,
         // eSign details
-        e_sign_status:
-          latestEsign?.status == 'completed' ? 'completed' : 'pending',
+        e_sign_status: order.is_esign_required
+          ? latestEsign?.status == 'completed'
+            ? 'completed'
+            : 'pending'
+          : 'N/A',
         e_sign_link:
           latestEsign?.esign_details?.[0]?.esign_url || order.e_sign_link,
         e_sign_link_status: latestEsign?.esign_details?.[0]?.url_status,
