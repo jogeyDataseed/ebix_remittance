@@ -282,7 +282,7 @@ export class PdfController {
     @Param('filename') filename: string,
     @Res() res: Response,
   ) {
-    const bucket = process.env.BUCKET_NAME;
+    const bucket = process.env.AWS_S3_BUCKET_NAME;
     const key = `${folder}/${filename}`;
 
     try {
@@ -293,16 +293,13 @@ export class PdfController {
         throw new HttpException('File not found', HttpStatus.NOT_FOUND);
       }
 
-      // Set appropriate headers
       res.status(HttpStatus.OK);
-      // ✅ Set headers to force inline PDF rendering
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Disposition': `inline; filename="${filename}"`,
         'Accept-Ranges': 'bytes',
         'Cache-Control': 'no-cache',
       });
-      // Pipe the S3 file stream to the response
       (s3Response.Body as Readable).pipe(res);
     } catch (error) {
       throw new HttpException(
