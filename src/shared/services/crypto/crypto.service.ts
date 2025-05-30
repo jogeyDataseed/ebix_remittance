@@ -1,4 +1,3 @@
-// file path src/shared/services/crypto/crypto.service.ts
 import {
   Injectable,
   BadRequestException,
@@ -40,7 +39,7 @@ export class CryptoService {
           key: this.privateKey,
           padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
         },
-        Buffer.from(encryptedKey, 'hex'), // <-- you're sending as hex
+        Buffer.from(encryptedKey, 'hex'),
       );
 
       console.log('aes', aesKey.toString('hex'));
@@ -51,7 +50,6 @@ export class CryptoService {
         Buffer.from(iv, 'hex'),
       );
 
-      // CHANGED from 'base64' to 'hex'
       let decrypted = decipher.update(encryptedData, 'hex', 'utf8');
       decrypted += decipher.final('utf8');
 
@@ -66,6 +64,41 @@ export class CryptoService {
     const iv = Buffer.from(ivHex, 'hex');
     const cipher = crypto.createCipheriv('aes-256-cbc', aesKey, iv);
     let encrypted = cipher.update(JSON.stringify(data), 'utf8', 'hex');
+    encrypted += cipher.final('hex');
+    return encrypted;
+  }
+
+  generateRandomAESKey(): Buffer {
+    return crypto.randomBytes(32);
+  }
+
+  generateRandomIV(): string {
+    let iv = crypto.randomBytes(16);
+    return iv.toString('hex');
+  }
+  decryptAESKeyWithPrivateKey(encryptedKeyHex: string): Buffer {
+    return crypto.privateDecrypt(
+      {
+        key: this.privateKey,
+        padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+      },
+      Buffer.from(encryptedKeyHex, 'hex'),
+    );
+  }
+  decryptAESPayload(
+    encryptedValueHex: string,
+    aesKey: Buffer,
+    iv: Buffer,
+  ): any {
+    const decipher = crypto.createDecipheriv('aes-256-cbc', aesKey, iv);
+    let decrypted = decipher.update(encryptedValueHex, 'hex', 'utf8');
+    decrypted += decipher.final('utf8');
+    return JSON.parse(decrypted);
+  }
+
+  encryptAESPayload(data: string, aesKey: Buffer, iv: Buffer): string {
+    const cipher = crypto.createCipheriv('aes-256-cbc', aesKey, iv);
+    let encrypted = cipher.update(data, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     return encrypted;
   }
