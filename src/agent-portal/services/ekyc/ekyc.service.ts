@@ -404,7 +404,7 @@ export class EkycService {
 
       try {
         await this.orderService.updateOrder(childSpan, orderId, {
-          e_sign_status: 'completed',
+          e_sign_status: 'pending',
           e_sign_link: validEsign.esign_url,
           e_sign_link_status: 'active',
           e_sign_link_expires: validEsign.esign_expiry
@@ -623,21 +623,50 @@ export class EkycService {
       );
     }
 
-    // Determine e_sign_status
+    // Determine e_sign_status with stricter rules
     let eSignStatus: string;
     const { is_active, is_signed, is_expired, is_rejected } = requestDetail;
+    const remoteStatus = responseData.status?.toLowerCase();
 
-    if (is_active && is_signed) {
+    // Log all flags for debugging
+    this.logger.info(
+      `Webhook flags — is_active: ${is_active}, is_signed: ${is_signed}, is_expired: ${is_expired}, is_rejected: ${is_rejected}, status: ${remoteStatus}`,
+    );
+
+    // Use strict logic to avoid premature 'completed'
+    if (
+      remoteStatus === 'completed' &&
+      is_active &&
+      is_signed &&
+      !is_expired &&
+      !is_rejected
+    ) {
       eSignStatus = 'completed';
-    } else if (is_active && !is_expired && !is_rejected && !is_signed) {
-      eSignStatus = 'pending';
-    } else if (is_expired && !is_rejected) {
-      eSignStatus = 'expired';
     } else if (is_rejected || (is_active && is_expired)) {
       eSignStatus = 'rejected';
+    } else if (is_expired) {
+      eSignStatus = 'expired';
+    } else if (is_active && !is_signed && !is_expired && !is_rejected) {
+      eSignStatus = 'pending';
     } else {
-      eSignStatus = 'pending'; // Default case
+      eSignStatus = 'pending'; // Fallback case
     }
+
+    // // Determine e_sign_status
+    // let eSignStatus: string;
+    // const { is_active, is_signed, is_expired, is_rejected } = requestDetail;
+
+    // if (is_active && is_signed) {
+    //   eSignStatus = 'completed';
+    // } else if (is_active && !is_expired && !is_rejected && !is_signed) {
+    //   eSignStatus = 'pending';
+    // } else if (is_expired && !is_rejected) {
+    //   eSignStatus = 'expired';
+    // } else if (is_rejected || (is_active && is_expired)) {
+    //   eSignStatus = 'rejected';
+    // } else {
+    //   eSignStatus = 'pending'; // Default case
+    // }
 
     await esignRecord.update({
       status: responseData.status,
@@ -660,10 +689,16 @@ export class EkycService {
         status: source_output.status,
       },
     });
-
-    await orderData.update({
+    const orderUpdateData: any = {
       e_sign_status: eSignStatus,
-    });
+    };
+
+    // Set completion date when status becomes 'completed'
+    if (eSignStatus === 'completed') {
+      orderUpdateData.e_sign_customer_completion_date = new Date();
+    }
+
+    await orderData.update(orderUpdateData);
 
     this.logger.info(
       `Updated Order record for task_id: ${task_id}, e_sign_status: ${eSignStatus}`,

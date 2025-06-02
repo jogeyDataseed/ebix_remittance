@@ -1,5 +1,6 @@
 // orders.controller.ts
 import {
+  UseGuards,
   Controller,
   Post,
   Get,
@@ -9,6 +10,8 @@ import {
   Param,
   Headers,
   ValidationPipe,
+  Query,
+  Req,
 } from '@nestjs/common';
 import { OrdersService } from '../../services/order/order.service';
 import {
@@ -19,9 +22,12 @@ import {
   GetCheckerOrdersDto,
   UpdateOrderDetailsDto,
   GetOrderDetailsDto,
+  GetOrderByPartnerOrderIdDto,
 } from '../../dto/order.dto';
 import { ApiTags, ApiResponse } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
+import { log } from 'console';
+import { JwtGuard } from 'src/auth/jwt.guard';
 
 @ApiTags('orders')
 @Controller('orders')
@@ -145,6 +151,18 @@ export class OrdersController {
     return this.ordersService.getOrdersByChecker(getCheckerOrdersDto);
   }
 
+  @Post('get-checker-orders-by-partner-order-id')
+  @ApiResponse({ status: 200, description: 'Orders retrieved successfully' })
+  @ApiResponse({ status: 404, description: 'Checker ID not found' })
+  async getCheckerOrdersByPartnerOrderId(
+    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false }))
+    GetOrderByPartnerOrderIdDto: GetOrderByPartnerOrderIdDto,
+  ) {
+    return this.ordersService.getOrderByPartnerOrderId(
+      GetOrderByPartnerOrderIdDto,
+    );
+  }
+
   @Post('update-order-details')
   @ApiResponse({
     status: 200,
@@ -172,9 +190,12 @@ export class OrdersController {
     return this.ordersService.getOrderDetails(getOrderDetailsDto);
   }
 
+  @UseGuards(JwtGuard)
   @Get('order-status-counts')
-  async getOrderStatusCounts() {
-    return await this.ordersService.getOrderStatusCounts();
+  async getOrderStatusCounts(@Req() req: Request) {
+    const checkerId = (req as any).user?.sub;
+
+    return await this.ordersService.getOrderStatusCounts(checkerId);
   }
 
   @Get(':partnerOrderId')

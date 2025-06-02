@@ -92,6 +92,15 @@ export class Vkyc extends Model<Vkyc> {
   @Column({ type: DataType.JSONB, allowNull: true })
   resources_text: any[]; // stores text resources such as location, name, dob
 
+  @Column({ type: DataType.JSONB, allowNull: true, defaultValue: [] })
+  resources_documents_files: string[];
+
+  @Column({ type: DataType.JSONB, allowNull: true, defaultValue: [] })
+  resources_images_files: string[];
+
+  @Column({ type: DataType.JSONB, allowNull: true, defaultValue: [] })
+  resources_videos_files: string[];
+
   @Column({ type: DataType.JSONB, allowNull: true })
   location_info: any; // stores location data like address and coordinates
 

@@ -38,6 +38,7 @@ async function bootstrap() {
     const allowedOrigins = [
       'http://localhost:3000',
       'http://127.0.0.1:3000',
+      'http://localhost:3001',
       'http://localhost:8000',
       'http://127.0.0.1:8000',
       'http://13.201.102.229',
@@ -57,7 +58,10 @@ async function bootstrap() {
       'Access-Control-Allow-Methods',
       'GET, POST, PUT, DELETE, OPTIONS',
     );
-    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.header(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Authorization, partner_id, api_key',
+    );
     res.header('Access-Control-Allow-Credentials', 'true');
 
     if (req.method === 'OPTIONS') {

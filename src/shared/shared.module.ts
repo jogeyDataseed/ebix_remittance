@@ -7,6 +7,7 @@ import { HttpWrapperService } from './services/http-wrapper/http-wrapper.service
 import { TracerService } from './services/tracer/tracer.service';
 import { RequestStorageService } from './services/request-storage/request-storage.service';
 import { MailerService } from './services/mailer/mailer.service';
+import { CryptoService } from './services/crypto/crypto.service';
 @Module({
   imports: [HttpModule],
   controllers: [],
@@ -18,6 +19,7 @@ import { MailerService } from './services/mailer/mailer.service';
     TracerService,
     RequestStorageService,
     MailerService,
+    CryptoService,
   ],
   exports: [
     LoggerService,
@@ -29,6 +31,7 @@ import { MailerService } from './services/mailer/mailer.service';
     HttpModule,
     // RabbitProvider,
     MailerService,
+    CryptoService,
   ],
 })
 export class SharedModule {}

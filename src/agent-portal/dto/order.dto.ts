@@ -292,6 +292,29 @@ export class UnassignCheckerDto {
   checkerId: string;
 }
 
+// export class GetCheckerOrdersDto {
+//   @ApiProperty({
+//     type: String,
+//     description: 'Checker ID (Hashed Key)',
+//     example: 'aab26dd990e49d40774ef7e0bm87gffio',
+//   })
+//   @IsString()
+//   checkerId: string;
+
+//   @ApiProperty({
+//     type: String,
+//     description: 'Filter orders by transaction type (all/completed)',
+//     example: 'all',
+//     required: false,
+//   })
+//   @IsOptional()
+//   @IsIn(['all', 'completed'], {
+//     message: "filter must be either 'all' or 'completed'",
+//   })
+//   transaction_type?: string;
+// }
+
+// DTO with proper validation
 export class GetCheckerOrdersDto {
   @ApiProperty({
     type: String,
@@ -303,15 +326,38 @@ export class GetCheckerOrdersDto {
 
   @ApiProperty({
     type: String,
-    description: 'Filter orders by transaction type (all/completed)',
+    description: 'Filter orders by transaction type',
     example: 'all',
     required: false,
+    enum: ['all', 'completed', 'pending', 'rejected', 'approved'],
+    name: 'transaction_type', // Map from frontend key
   })
   @IsOptional()
-  @IsIn(['all', 'completed'], {
-    message: "filter must be either 'all' or 'completed'",
+  @IsIn(['all', 'completed', 'pending', 'rejected', 'approved'], {
+    message:
+      "transaction_type must be one of: 'all', 'completed', 'pending', 'rejected', 'approved'",
   })
-  transaction_type?: string;
+  transaction_type?: string = 'all'; // Match frontend payload
+}
+
+export class GetOrderByPartnerOrderIdDto {
+  @ApiProperty({
+    type: String,
+    description: 'Checker ID (Hashed Key)',
+    example: 'aab26dd990e49d40774ef7e0bm87gffio',
+  })
+  @IsString()
+  @IsNotEmpty({ message: 'checkerId is required' })
+  checkerId: string;
+
+  @ApiProperty({
+    type: String,
+    description: 'Partner Order ID',
+    example: 'BMFORDERID00777',
+  })
+  @IsString()
+  @IsNotEmpty({ message: 'partner_order_id is required' })
+  partner_order_id: string;
 }
 
 export class UpdateOrderDetailsDto {

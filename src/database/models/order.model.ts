@@ -55,6 +55,7 @@ export class Order extends Model<Order> {
   @BelongsTo(() => transaction_type, {
     foreignKey: 'transaction_type',
     targetKey: 'hashed_key',
+    as: 'transaction_type_name',
   })
   transaction_type_name: transaction_type;
 
@@ -260,6 +261,10 @@ export class Order extends Model<Order> {
     created_at: string;
     documentIds: string[];
   };
+
+  @Default(DataType.NOW)
+  @Column({ type: DataType.DATE, field: 'created_at' })
+  created_at: Date;
 
   // Corrected Relationship (One Order -> Many ESigns)
   @HasMany(() => ESign, { foreignKey: 'order_id', sourceKey: 'id' })
