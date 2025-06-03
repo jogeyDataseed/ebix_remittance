@@ -113,6 +113,7 @@ export class OrdersController {
   }
 
   @Get('unassigned-orders')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'List of orders without a checker' })
   async getUnassignedOrders() {
     return this.ordersService.getUnassignedOrders();
