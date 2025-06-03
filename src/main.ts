@@ -60,7 +60,7 @@ async function bootstrap() {
     );
     res.header(
       'Access-Control-Allow-Headers',
-      'Content-Type, Authorization, partner_id, api_key',
+      'Content-Type, Authorization, partner_id, api_key, x-encrypted-key, x-iv',
     );
     res.header('Access-Control-Allow-Credentials', 'true');
 
