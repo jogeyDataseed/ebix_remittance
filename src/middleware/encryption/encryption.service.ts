@@ -41,10 +41,12 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     } else if (['GET', 'DELETE'].includes(method)) {
       // Get data from headers
       encryptedKey = req.headers['x-encrypted-key'] as string;
-      encryptedValue = req.headers['x-encrypted-value'] as string;
       ivHex = req.headers['x-iv'] as string;
 
-      if (!encryptedKey || !encryptedValue || !ivHex) {
+      console.log('Encrypted Key:', encryptedKey);
+      console.log('IV Hex:', ivHex);
+
+      if (!encryptedKey || !ivHex) {
         throw new BadRequestException(
           'Missing encryption headers for GET/DELETE',
         );
@@ -64,14 +66,16 @@ export class AESEncryptionInterceptor implements NestInterceptor {
 
     // Decrypt request payload
     let decryptedPayload: any;
-    try {
-      decryptedPayload = this.cryptoService.decryptAESPayload(
-        encryptedValue,
-        aesKeyBuffer,
-        Buffer.from(ivHex, 'hex'),
-      );
-    } catch {
-      throw new BadRequestException('Failed to decrypt payload');
+    if (['POST', 'PUT', 'PATCH'].includes(method)) {
+      try {
+        decryptedPayload = this.cryptoService.decryptAESPayload(
+          encryptedValue,
+          aesKeyBuffer,
+          Buffer.from(ivHex, 'hex'),
+        );
+      } catch {
+        throw new BadRequestException('Failed to decrypt payload');
+      }
     }
 
     // Replace body or query
