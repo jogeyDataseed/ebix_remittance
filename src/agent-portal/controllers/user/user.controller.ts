@@ -45,6 +45,7 @@ export class UserController {
   ) {}
   @UseGuards(JwtGuard)
   @Get()
+  @UseInterceptors(AESEncryptionInterceptor)
   async findAll(@Query() params: Record<string, any>): Promise<User[]> {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('find-all-users-request');
@@ -68,6 +69,7 @@ export class UserController {
 
   @UseGuards(JwtGuard)
   @Post()
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Create a new user' })
   @ApiResponse({
     status: 201,
@@ -100,6 +102,7 @@ export class UserController {
 
   @UseGuards(JwtGuard)
   @Put(':id')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Update a user' })
   @ApiResponse({
     status: 200,

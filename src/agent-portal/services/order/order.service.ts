@@ -173,9 +173,6 @@ export class OrdersService {
       .startSpan('find-all-orders', { childOf: span });
 
     try {
-      // const orders = await this.orderRepository.findAll({
-
-      // });
       const orders = await this.orderRepository.findAll({
         include: [
           {
@@ -684,8 +681,6 @@ export class OrdersService {
             'resources_videos_files',
           ], // Fetch only resources_videos_files
         },
-        // { association: "esigns" },
-        // { association: "vkycs" },
       ],
     });
 

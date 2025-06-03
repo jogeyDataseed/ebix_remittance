@@ -292,28 +292,6 @@ export class UnassignCheckerDto {
   checkerId: string;
 }
 
-// export class GetCheckerOrdersDto {
-//   @ApiProperty({
-//     type: String,
-//     description: 'Checker ID (Hashed Key)',
-//     example: 'aab26dd990e49d40774ef7e0bm87gffio',
-//   })
-//   @IsString()
-//   checkerId: string;
-
-//   @ApiProperty({
-//     type: String,
-//     description: 'Filter orders by transaction type (all/completed)',
-//     example: 'all',
-//     required: false,
-//   })
-//   @IsOptional()
-//   @IsIn(['all', 'completed'], {
-//     message: "filter must be either 'all' or 'completed'",
-//   })
-//   transaction_type?: string;
-// }
-
 // DTO with proper validation
 export class GetCheckerOrdersDto {
   @ApiProperty({
