@@ -21,51 +21,65 @@ export class AESEncryptionInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const req = context.switchToHttp().getRequest();
-    const encryptedBody: EncryptedPayloadDto = req.body;
 
-    if (
-      !encryptedBody ||
-      !encryptedBody.encryptedKey ||
-      !encryptedBody.encryptedValue ||
-      !encryptedBody.iv
-    ) {
-      throw new BadRequestException('Missing encrypted payload fields');
+    // Skip decryption for GET or DELETE requests
+    const method = req.method.toUpperCase();
+    const isReadableMethod = ['POST', 'PUT', 'PATCH'].includes(method);
+    let aesKeyBuffer: Buffer | null = null;
+    let ivBuffer: Buffer | null = null;
+    let encryptedKey: string | null = null;
+
+    if (isReadableMethod) {
+      const encryptedBody: EncryptedPayloadDto = req.body;
+
+      if (
+        !encryptedBody ||
+        !encryptedBody.encryptedKey ||
+        !encryptedBody.encryptedValue ||
+        !encryptedBody.iv
+      ) {
+        throw new BadRequestException('Missing encrypted payload fields');
+      }
+
+      encryptedKey = encryptedBody.encryptedKey;
+      ivBuffer = Buffer.from(encryptedBody.iv, 'hex');
+
+      try {
+        aesKeyBuffer =
+          this.cryptoService.decryptAESKeyWithPrivateKey(encryptedKey);
+      } catch (error) {
+        throw new BadRequestException('Failed to decrypt AES key');
+      }
+
+      try {
+        const decryptedPayload = this.cryptoService.decryptAESPayload(
+          encryptedBody.encryptedValue,
+          aesKeyBuffer,
+          ivBuffer,
+        );
+        req.body = decryptedPayload;
+      } catch (error) {
+        throw new BadRequestException('Failed to decrypt payload');
+      }
     }
-
-    let aesKeyBuffer: Buffer;
-    try {
-      aesKeyBuffer = this.cryptoService.decryptAESKeyWithPrivateKey(
-        encryptedBody.encryptedKey,
-      );
-    } catch (error) {
-      throw new BadRequestException('Failed to decrypt AES key');
-    }
-
-    let decryptedPayload: any;
-    try {
-      decryptedPayload = this.cryptoService.decryptAESPayload(
-        encryptedBody.encryptedValue,
-        aesKeyBuffer,
-        Buffer.from(encryptedBody.iv, 'hex'),
-      );
-    } catch (error) {
-      throw new BadRequestException('Failed to decrypt payload');
-    }
-
-    req.body = decryptedPayload;
 
     return next.handle().pipe(
       map((responseData) => {
+        // For non-encrypted methods (e.g. GET), return plain JSON
+        if (!aesKeyBuffer || !ivBuffer || !encryptedKey) {
+          return responseData;
+        }
+
         try {
           const encryptedValue = this.cryptoService.encryptAESPayload(
             JSON.stringify(responseData),
             aesKeyBuffer,
-            Buffer.from(encryptedBody.iv, 'hex'),
+            ivBuffer,
           );
 
           return {
-            encryptedKey: encryptedBody.encryptedKey,
-            iv: encryptedBody.iv,
+            encryptedKey,
+            iv: ivBuffer.toString('hex'),
             encryptedValue,
           };
         } catch (error) {
