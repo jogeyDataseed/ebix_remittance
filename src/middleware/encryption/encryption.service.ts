@@ -4,6 +4,7 @@ import {
   Injectable,
   NestInterceptor,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -17,6 +18,7 @@ interface EncryptedPayloadDto {
 
 @Injectable()
 export class AESEncryptionInterceptor implements NestInterceptor {
+  private readonly logger = new Logger(CryptoService.name);
   constructor(private readonly cryptoService: CryptoService) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
@@ -43,8 +45,8 @@ export class AESEncryptionInterceptor implements NestInterceptor {
       encryptedKey = req.headers['x-encrypted-key'] as string;
       ivHex = req.headers['x-iv'] as string;
 
-      console.log('Encrypted Key:', encryptedKey);
-      console.log('IV Hex:', ivHex);
+      this.logger.log('Encrypted Key:', encryptedKey);
+      this.logger.log('IV Hex:', ivHex);
 
       if (!encryptedKey || !ivHex) {
         throw new BadRequestException(
