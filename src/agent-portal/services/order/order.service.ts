@@ -135,7 +135,7 @@ export class OrdersService {
       const orderData = {
         partner_id: partner?.id,
         partner_order_id: createOrderDto.partner_order_id,
-        transaction_type_id: createOrderDto.transaction_type_id,
+        transaction_type: createOrderDto.transaction_type_id,
         is_esign_required: createOrderDto.is_e_sign_required,
         is_v_kyc_required: createOrderDto.is_v_kyc_required,
         purpose_type: createOrderDto.purpose_type_id,
@@ -199,7 +199,7 @@ export class OrdersService {
             model: transaction_type,
             as: 'transaction_type_name',
             required: false,
-            attributes: ['id', 'name'],
+            attributes: ['id', 'name', 'hashed_key'],
           },
           {
             model: Purpose,
@@ -559,6 +559,7 @@ export class OrdersService {
             'incident_status',
             'e_sign_status',
             'v_kyc_status',
+            'transaction_type',
           ],
         },
 
@@ -567,7 +568,7 @@ export class OrdersService {
             model: this.transactionTypeRepository,
             as: 'transaction_type_name',
             required: false,
-            attributes: ['id', 'name'],
+            attributes: ['id', 'name', 'hashed_key'],
           },
           {
             model: this.purposeTypeRepository,
@@ -595,33 +596,97 @@ export class OrdersService {
       const transformedOrders = orders.map((order) => {
         const jsonOrder = order.toJSON();
 
+        const incidentStatus =
+          typeof jsonOrder.incident_status === 'string'
+            ? (jsonOrder.incident_status as string).toLowerCase()
+            : jsonOrder.incident_status === true
+              ? 'completed'
+              : 'not_completed';
+
+        const vkycStatus =
+          typeof jsonOrder.v_kyc_status === 'string'
+            ? jsonOrder.v_kyc_status.toLowerCase()
+            : jsonOrder.v_kyc_status === true
+              ? 'completed'
+              : 'not_completed';
+
+        const esignStatus =
+          typeof jsonOrder.e_sign_status === 'string'
+            ? jsonOrder.e_sign_status.toLowerCase()
+            : jsonOrder.e_sign_status === true
+              ? 'completed'
+              : 'not_completed';
+
         return {
           ...jsonOrder,
           incident_completion_date:
-            (jsonOrder.incident_status as unknown as string) === 'completed'
+            incidentStatus === 'completed'
               ? jsonOrder.incident_completion_date
               : 'N/A',
           v_kyc_customer_completion_date:
-            (jsonOrder.v_kyc_status as string) === 'completed'
+            vkycStatus === 'completed'
               ? jsonOrder.v_kyc_customer_completion_date
               : 'N/A',
           e_sign_customer_completion_date:
-            (jsonOrder.e_sign_status as string) === 'completed'
+            esignStatus === 'completed'
               ? jsonOrder.e_sign_customer_completion_date
               : 'N/A',
         };
       });
 
+      // ✅ Filter: Only if e-sign completed and vKYC is false or N/A
+      const assignableOrders = transformedOrders.filter((order) => {
+        return (
+          order.e_sign_status === 'completed' &&
+          (order.v_kyc_status === 'false' || order.v_kyc_status === 'N/A')
+        );
+      });
+
       return {
-        message: `Orders assigned to checker ${checkerId}`,
-        totalOrders: transformedOrders.length,
+        message: `Assignable orders for checker ${checkerId}`,
+        totalOrders: assignableOrders.length,
         filterApplied: transaction_type,
-        orders: transformedOrders,
+        orders: assignableOrders,
       };
     } catch (error) {
       throw new Error(`Failed to fetch orders: ${error.message}`);
     }
   }
+
+  // const transformedOrders = orders.map((order) => {
+  //   const jsonOrder = order.toJSON();
+
+  //   return {
+  //     ...jsonOrder,
+  //     incident_completion_date:
+  //      (jsonOrder.incident_status as string)?.toLowerCase() === 'completed'
+  //   ? jsonOrder.incident_completion_date
+  //   : 'N/A',
+
+  //       // (jsonOrder.incident_status as unknown as string) === 'completed'
+  //       //   ? jsonOrder.incident_completion_date
+  //       //   : 'N/A',
+  //     v_kyc_customer_completion_date:
+  //       (jsonOrder.v_kyc_status as string) === 'completed'
+  //         ? jsonOrder.v_kyc_customer_completion_date
+  //         : 'N/A',
+  //     e_sign_customer_completion_date:
+  //       (jsonOrder.e_sign_status as string) === 'completed'
+  //         ? jsonOrder.e_sign_customer_completion_date
+  //         : 'N/A',
+  //   };
+  // });
+
+  //     return {
+  //       message: `Orders assigned to checker ${checkerId}`,
+  //       totalOrders: transformedOrders.length,
+  //       filterApplied: transaction_type,
+  //       orders: transformedOrders,
+  //     };
+  //   } catch (error) {
+  //     throw new Error(`Failed to fetch orders: ${error.message}`);
+  //   }
+  // }
 
   async getOrderByPartnerOrderId(dto: GetOrderByPartnerOrderIdDto) {
     const { checkerId, partner_order_id } = dto;

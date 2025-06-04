@@ -517,7 +517,8 @@ export class VideokycService {
             Bucket: process.env.AWS_S3_BUCKET_NAME!,
             Key: finalFileName,
           }),
-          { expiresIn: 3600 },
+          { expiresIn: 432000 }, // 5 days expiration
+          // { expiresIn: 3600 },
         ); // 1-hour expiration
         return signedUrl;
       } catch (error) {
