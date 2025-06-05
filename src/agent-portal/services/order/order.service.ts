@@ -634,59 +634,25 @@ export class OrdersService {
         };
       });
 
-      // ✅ Filter: Only if e-sign completed and vKYC is false or N/A
-      const assignableOrders = transformedOrders.filter((order) => {
-        return (
-          order.e_sign_status === 'completed' &&
-          (order.v_kyc_status === 'false' || order.v_kyc_status === 'N/A')
+      // Example: log statuses for the first order if exists
+      if (orders.length > 0) {
+        console.log(
+          orders[0].e_sign_status === 'completed',
+          orders[0].v_kyc_status === 'false',
+          orders[0].v_kyc_status === 'N/A',
         );
-      });
+      }
 
       return {
-        message: `Assignable orders for checker ${checkerId}`,
-        totalOrders: assignableOrders.length,
+        message: `Orders assigned to checker ${checkerId}`,
+        totalOrders: transformedOrders.length,
         filterApplied: transaction_type,
-        orders: assignableOrders,
+        orders: transformedOrders,
       };
     } catch (error) {
       throw new Error(`Failed to fetch orders: ${error.message}`);
     }
   }
-
-  // const transformedOrders = orders.map((order) => {
-  //   const jsonOrder = order.toJSON();
-
-  //   return {
-  //     ...jsonOrder,
-  //     incident_completion_date:
-  //      (jsonOrder.incident_status as string)?.toLowerCase() === 'completed'
-  //   ? jsonOrder.incident_completion_date
-  //   : 'N/A',
-
-  //       // (jsonOrder.incident_status as unknown as string) === 'completed'
-  //       //   ? jsonOrder.incident_completion_date
-  //       //   : 'N/A',
-  //     v_kyc_customer_completion_date:
-  //       (jsonOrder.v_kyc_status as string) === 'completed'
-  //         ? jsonOrder.v_kyc_customer_completion_date
-  //         : 'N/A',
-  //     e_sign_customer_completion_date:
-  //       (jsonOrder.e_sign_status as string) === 'completed'
-  //         ? jsonOrder.e_sign_customer_completion_date
-  //         : 'N/A',
-  //   };
-  // });
-
-  //     return {
-  //       message: `Orders assigned to checker ${checkerId}`,
-  //       totalOrders: transformedOrders.length,
-  //       filterApplied: transaction_type,
-  //       orders: transformedOrders,
-  //     };
-  //   } catch (error) {
-  //     throw new Error(`Failed to fetch orders: ${error.message}`);
-  //   }
-  // }
 
   async getOrderByPartnerOrderId(dto: GetOrderByPartnerOrderIdDto) {
     const { checkerId, partner_order_id } = dto;
@@ -972,12 +938,15 @@ export class OrdersService {
 
     return order;
   }
+
   async getUnassignedOrders(): Promise<Order[]> {
     try {
       const orders = await this.orderRepository.findAll({
         where: {
           checker_id: null,
-          v_kyc_status: 'completed',
+          v_kyc_status: {
+            [Op.or]: ['N/A', 'completed'],
+          },
           e_sign_status: 'completed',
         },
         order: [['created_at', 'DESC']],
