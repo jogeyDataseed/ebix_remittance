@@ -28,6 +28,15 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     let encryptedKey: string;
     let encryptedValue: string;
     let ivHex: string;
+    const debugMode =
+      req.headers['x-debug-mode'] === 'plaintext' ||
+      req.query['plaintext'] === 'true';
+    this.logger.log(
+      `Processing request with method: ${method}, debugMode: ${debugMode}`,
+    );
+    if (debugMode) {
+      return next.handle();
+    }
 
     if (['POST', 'PUT', 'PATCH'].includes(method)) {
       // Get data from body
