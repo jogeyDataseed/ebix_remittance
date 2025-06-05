@@ -28,7 +28,7 @@ import {
 import { ApiTags, ApiResponse } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
 import { AESEncryptionInterceptor } from 'src/middleware/encryption/encryption.service';
-import { log } from 'console';
+
 import { JwtGuard } from 'src/auth/jwt.guard';
 
 @ApiTags('orders')
@@ -37,7 +37,7 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Get()
-  @UseInterceptors(AESEncryptionInterceptor)
+  // @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'List of orders' })
   async findAll() {
     const span = opentracing
