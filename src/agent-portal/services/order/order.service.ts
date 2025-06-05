@@ -135,7 +135,7 @@ export class OrdersService {
       const orderData = {
         partner_id: partner?.id,
         partner_order_id: createOrderDto.partner_order_id,
-        transaction_type_id: createOrderDto.transaction_type_id,
+        transaction_type: createOrderDto.transaction_type_id,
         is_esign_required: createOrderDto.is_e_sign_required,
         is_v_kyc_required: createOrderDto.is_v_kyc_required,
         purpose_type: createOrderDto.purpose_type_id,
@@ -173,9 +173,6 @@ export class OrdersService {
       .startSpan('find-all-orders', { childOf: span });
 
     try {
-      // const orders = await this.orderRepository.findAll({
-
-      // });
       const orders = await this.orderRepository.findAll({
         include: [
           {
@@ -202,7 +199,7 @@ export class OrdersService {
             model: transaction_type,
             as: 'transaction_type_name',
             required: false,
-            attributes: ['id', 'name'],
+            attributes: ['id', 'name', 'hashed_key'],
           },
           {
             model: Purpose,
@@ -562,6 +559,7 @@ export class OrdersService {
             'incident_status',
             'e_sign_status',
             'v_kyc_status',
+            'transaction_type',
           ],
         },
 
@@ -570,7 +568,7 @@ export class OrdersService {
             model: this.transactionTypeRepository,
             as: 'transaction_type_name',
             required: false,
-            attributes: ['id', 'name'],
+            attributes: ['id', 'name', 'hashed_key'],
           },
           {
             model: this.purposeTypeRepository,
@@ -598,22 +596,52 @@ export class OrdersService {
       const transformedOrders = orders.map((order) => {
         const jsonOrder = order.toJSON();
 
+        const incidentStatus =
+          typeof jsonOrder.incident_status === 'string'
+            ? (jsonOrder.incident_status as string).toLowerCase()
+            : jsonOrder.incident_status === true
+              ? 'completed'
+              : 'not_completed';
+
+        const vkycStatus =
+          typeof jsonOrder.v_kyc_status === 'string'
+            ? jsonOrder.v_kyc_status.toLowerCase()
+            : jsonOrder.v_kyc_status === true
+              ? 'completed'
+              : 'not_completed';
+
+        const esignStatus =
+          typeof jsonOrder.e_sign_status === 'string'
+            ? jsonOrder.e_sign_status.toLowerCase()
+            : jsonOrder.e_sign_status === true
+              ? 'completed'
+              : 'not_completed';
+
         return {
           ...jsonOrder,
           incident_completion_date:
-            (jsonOrder.incident_status as unknown as string) === 'completed'
+            incidentStatus === 'completed'
               ? jsonOrder.incident_completion_date
               : 'N/A',
           v_kyc_customer_completion_date:
-            (jsonOrder.v_kyc_status as string) === 'completed'
+            vkycStatus === 'completed'
               ? jsonOrder.v_kyc_customer_completion_date
               : 'N/A',
           e_sign_customer_completion_date:
-            (jsonOrder.e_sign_status as string) === 'completed'
+            esignStatus === 'completed'
               ? jsonOrder.e_sign_customer_completion_date
               : 'N/A',
         };
       });
+
+      // Example: log statuses for the first order if exists
+      if (orders.length > 0) {
+        console.log(
+          orders[0].e_sign_status === 'completed',
+          orders[0].v_kyc_status === 'false',
+          orders[0].v_kyc_status === 'N/A',
+        );
+      }
 
       return {
         message: `Orders assigned to checker ${checkerId}`,
@@ -684,8 +712,6 @@ export class OrdersService {
             'resources_videos_files',
           ], // Fetch only resources_videos_files
         },
-        // { association: "esigns" },
-        // { association: "vkycs" },
       ],
     });
 
@@ -912,12 +938,15 @@ export class OrdersService {
 
     return order;
   }
+
   async getUnassignedOrders(): Promise<Order[]> {
     try {
       const orders = await this.orderRepository.findAll({
         where: {
           checker_id: null,
-          v_kyc_status: 'completed',
+          v_kyc_status: {
+            [Op.or]: ['N/A', 'completed'],
+          },
           e_sign_status: 'completed',
         },
         order: [['created_at', 'DESC']],

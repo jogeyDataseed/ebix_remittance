@@ -52,14 +52,6 @@ export class VideokycService {
   }
 
   async sendVideokycRequest(orderId: string): Promise<any> {
-    // if (!token || typeof token !== "string") {
-
-    //   throw new HttpException(
-    //     "Invalid or missing X-API-Key token",
-    //     HttpStatus.BAD_REQUEST
-    //   );
-    // }
-
     this.logger.log(`Processing v-KYC request for order: ${orderId}`);
 
     let orderDetails: any;
@@ -95,8 +87,6 @@ export class VideokycService {
 
       // Log the attempt number
 
-      // Update the currentOrderId with the attempt number (e.g., orderId-1, orderId-2)
-      // currentOrderId = `${orderId}-${attemptNumber}`;
       const timestamp = Date.now(); // Get the current timestamp in milliseconds
       currentOrderId = `${orderId}-${timestamp}`; // Append the timestamp to the original orderId
 
@@ -334,42 +324,11 @@ export class VideokycService {
     }
     const resources = responseData?.resources || {};
 
-    // Extract profile report document
-    // const vkycDocumentsProfileReport =
-    //   resources.documents?.find((doc) => doc.type === "profile_report") || null;
-
     // Extract profile report document URL
     const vkycDocumentsProfileReport =
       resources.documents?.find((doc) => doc.type === 'profile_report') || null;
     const vkycDocuments = vkycDocumentsProfileReport?.value || null;
     const profileReportUrl = vkycDocumentsProfileReport?.value || null;
-
-    // // Check expiration and upload to S3 if not expired
-    // let profileReportUrlS3: string | null = null;
-    // if (profileReportUrl) {
-    //   try {
-    //     const url = new URL(profileReportUrl);
-    //     const expires = url.searchParams.get("Expires");
-    //     const expirationTimestamp = expires ? parseInt(expires, 10) * 1000 : null; // Convert to milliseconds
-    //     const currentTimestamp = Date.now();
-
-    //     if (expirationTimestamp && expirationTimestamp > currentTimestamp) {
-    //       // Download the file
-    //       const fileResponse = await axios.get(profileReportUrl, {
-    //         responseType: "arraybuffer", // Handle binary data
-    //       });
-    //       const fileBuffer = Buffer.from(fileResponse.data);
-
-    //       // Upload to S3
-    //       profileReportUrlS3 = await this.uploadToS3(fileBuffer.toString("base64"), "application/pdf", `${partner_order_id}/vkyc_documents`);
-    //       this.logger.log(`Uploaded profile report to S3: ${profileReportUrlS3}`);
-    //     } else {
-    //       this.logger.warn(`Profile report URL expired: ${profileReportUrl}`);
-    //     }
-    //   } catch (error) {
-    //     this.logger.error(`Failed to process profile report URL: ${error.message}`);
-    //   }
-    // }
 
     // Extract images
     const vkycImagesDataSelfie =
@@ -411,8 +370,6 @@ export class VideokycService {
         customer: vkycVideosCustomer?.value || null,
       },
     };
-
-    // await this.processAndUploadVKYCFiles(vkycDataResources,`${partner_order_id}/vkyc_documents`);
 
     // Upload files and get S3 URLs
     const uploadedFiles = await this.processAndUploadVKYCFiles(
@@ -468,16 +425,6 @@ export class VideokycService {
       device_info: responseData.device_info || null,
       profile_data: responseData.profile_data || null,
       performed_by: responseData.profile_data?.performed_by || null,
-      // resources_documents: uploadedFiles.documents ? [uploadedFiles.documents] : [],
-      // resources_images: [
-      //   uploadedFiles.images.selfie,
-      //   uploadedFiles.images.pan,
-      //   ...uploadedFiles.images.others,
-      // ].filter(Boolean),
-      // resources_videos: [
-      //   uploadedFiles.videos.agent,
-      //   uploadedFiles.videos.customer,
-      // ].filter(Boolean), // Remove null/undefined values
       resources_documents: responseData.resources?.documents || [], // Metadata
       resources_documents_files: uploadedFiles.documents
         ? [uploadedFiles.documents]
@@ -501,12 +448,6 @@ export class VideokycService {
       status_description: responseData.status_description || null,
       status_detail: responseData.status_detail || null,
     };
-
-    // // Use upsert with partner_order_id as part of the unique constraint
-    // await Vkyc.upsert(vkycData, {
-    //   fields: Object.keys(vkycData) as (keyof Vkyc)[],
-    //   conflictFields: ["partner_order_id", "profile_id"],
-    // });
 
     const existingVkyc = await Vkyc.findOne({
       where: {
@@ -576,7 +517,8 @@ export class VideokycService {
             Bucket: process.env.AWS_S3_BUCKET_NAME!,
             Key: finalFileName,
           }),
-          { expiresIn: 3600 },
+          { expiresIn: 432000 }, // 5 days expiration
+          // { expiresIn: 3600 },
         ); // 1-hour expiration
         return signedUrl;
       } catch (error) {
@@ -609,11 +551,6 @@ export class VideokycService {
           ? parseInt(expires, 10) * 1000
           : null;
         const currentTimestamp = Date.now();
-
-        // if (expirationTimestamp && expirationTimestamp <= currentTimestamp) {
-        //   this.logger.warn(`URL expired: ${url}`);
-        //   return null;
-        // }
 
         // Download the file
         const response = await axios.get(url, {

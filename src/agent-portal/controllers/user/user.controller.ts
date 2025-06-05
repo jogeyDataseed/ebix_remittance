@@ -41,15 +41,14 @@ export class UserController {
   constructor(
     private readonly userService: UserService,
     private readonly mailService: MailerService,
-    private readonly cryptoService: CryptoService,
   ) {}
   @UseGuards(JwtGuard)
   @Get()
-  async findAll(@Query() params: Record<string, any>): Promise<User[]> {
+  @UseInterceptors(AESEncryptionInterceptor)
+  async findAll(@Query() params: Record<string, any> = {}): Promise<User[]> {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('find-all-users-request');
 
-    // Extract order parameters
     const {
       sortBy = 'created_at',
       sortOrder = 'DESC',
@@ -58,7 +57,6 @@ export class UserController {
     const whereCondition: WhereOptions<User> =
       whereParams as WhereOptions<User>;
 
-    // Build order array
     const order: any[] = [[sortBy, sortOrder.toUpperCase()]];
 
     const result = await this.userService.findAll(span, whereCondition, order);
@@ -68,6 +66,7 @@ export class UserController {
 
   @UseGuards(JwtGuard)
   @Post()
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Create a new user' })
   @ApiResponse({
     status: 201,
@@ -100,6 +99,7 @@ export class UserController {
 
   @UseGuards(JwtGuard)
   @Put(':id')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Update a user' })
   @ApiResponse({
     status: 200,

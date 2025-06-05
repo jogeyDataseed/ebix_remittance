@@ -32,8 +32,6 @@ export class CryptoService {
 
   decryptPayload(encryptedKey: string, encryptedData: string, iv: string): any {
     try {
-      console.log('iv', iv);
-
       const aesKey = crypto.privateDecrypt(
         {
           key: this.privateKey,
@@ -41,8 +39,6 @@ export class CryptoService {
         },
         Buffer.from(encryptedKey, 'hex'),
       );
-
-      console.log('aes', aesKey.toString('hex'));
 
       const decipher = crypto.createDecipheriv(
         'aes-256-cbc',

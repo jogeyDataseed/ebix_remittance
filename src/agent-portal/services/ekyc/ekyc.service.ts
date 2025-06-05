@@ -652,22 +652,6 @@ export class EkycService {
       eSignStatus = 'pending'; // Fallback case
     }
 
-    // // Determine e_sign_status
-    // let eSignStatus: string;
-    // const { is_active, is_signed, is_expired, is_rejected } = requestDetail;
-
-    // if (is_active && is_signed) {
-    //   eSignStatus = 'completed';
-    // } else if (is_active && !is_expired && !is_rejected && !is_signed) {
-    //   eSignStatus = 'pending';
-    // } else if (is_expired && !is_rejected) {
-    //   eSignStatus = 'expired';
-    // } else if (is_rejected || (is_active && is_expired)) {
-    //   eSignStatus = 'rejected';
-    // } else {
-    //   eSignStatus = 'pending'; // Default case
-    // }
-
     await esignRecord.update({
       status: responseData.status,
       request_id: responseData.request_id,
