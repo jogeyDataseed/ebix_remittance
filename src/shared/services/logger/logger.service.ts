@@ -12,7 +12,7 @@ const S3StreamLogger = require('s3-streamlogger').S3StreamLogger;
 
 @Injectable()
 export class LoggerService {
-  log(checkerId: string, p0: string, p0: string) {
+  log(checkerId: string, p0: string) {
     throw new Error('Method not implemented.');
   }
   public logger: Iwinston;

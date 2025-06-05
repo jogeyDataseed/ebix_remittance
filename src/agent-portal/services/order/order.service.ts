@@ -530,7 +530,7 @@ export class OrdersService {
   // Service method with proper logic flow
   async getOrdersByChecker(dto: GetCheckerOrdersDto) {
     const { checkerId, transaction_type = 'all' } = dto;
-    this.logger.log('checkerId', checkerId, typeof checkerId);
+    this.logger.log(checkerId, typeof checkerId);
     // Find checker by hashed key
     const checker = await this.userRepository.findOne({
       where: { hashed_key: checkerId },
