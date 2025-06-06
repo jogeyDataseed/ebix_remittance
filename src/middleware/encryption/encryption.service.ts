@@ -9,6 +9,7 @@ import {
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CryptoService } from '../../shared/services/crypto/crypto.service';
+import { ConfigService } from '@nestjs/config';
 
 interface EncryptedPayloadDto {
   encryptedKey: string;
@@ -18,8 +19,12 @@ interface EncryptedPayloadDto {
 
 @Injectable()
 export class AESEncryptionInterceptor implements NestInterceptor {
-  private readonly logger = new Logger(CryptoService.name);
-  constructor(private readonly cryptoService: CryptoService) {}
+  private readonly logger = new Logger(AESEncryptionInterceptor.name);
+
+  constructor(
+    private readonly cryptoService: CryptoService,
+    private readonly configService: ConfigService,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const req = context.switchToHttp().getRequest();
@@ -28,12 +33,14 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     let encryptedKey: string;
     let encryptedValue: string;
     let ivHex: string;
-    const debugMode =
-      req.headers['x-debug-mode'] === 'plaintext' ||
-      req.query['plaintext'] === 'true';
-    this.logger.log(
-      `Processing request with method: ${method}, debugMode: ${debugMode}`,
-    );
+    const allowDebugMode =
+      this.configService.get<string>('ALLOW_DEBUG_MODE') === 'true';
+
+    const debugModeHeader = req.headers['x-debug-mode'] === 'plaintext';
+    const debugModeQuery = req.query['plaintext'] === 'true';
+
+    const debugMode = allowDebugMode && (debugModeHeader || debugModeQuery);
+
     if (debugMode) {
       return next.handle();
     }
@@ -50,12 +57,8 @@ export class AESEncryptionInterceptor implements NestInterceptor {
       encryptedValue = body.encryptedValue;
       ivHex = body.iv;
     } else if (['GET', 'DELETE'].includes(method)) {
-      // Get data from headers
       encryptedKey = req.headers['x-encrypted-key'] as string;
       ivHex = req.headers['x-iv'] as string;
-
-      this.logger.log('Encrypted Key:', encryptedKey);
-      this.logger.log('IV Hex:', ivHex);
 
       if (!encryptedKey || !ivHex) {
         throw new BadRequestException(
