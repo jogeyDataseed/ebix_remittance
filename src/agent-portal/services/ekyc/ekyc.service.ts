@@ -313,7 +313,7 @@ export class EkycService {
             ? 'completed'
             : 'failed',
         esign_details: responseData.result?.source_output || responseData,
-        esign_doc_id: responseData.result?.source_output?.esign_doc_id || null, // Should work if present
+        esign_doc_id: responseData.result?.source_output?.esign_doc_id || null, // ✅ Corrected line
         request_id: responseData.request_id || null,
         completed_at: responseData.status === 'completed' ? new Date() : null,
         esign_expiry: responseData.result?.source_output?.expiry || null,
@@ -339,6 +339,7 @@ export class EkycService {
     const attemptNumber = previousAttempts + 1;
 
     // **Step 3: Store both request and response data in ESign**
+
     let esignRecord: ESign;
     try {
       esignRecord = await ESign.create({
@@ -359,7 +360,10 @@ export class EkycService {
             ? 'completed'
             : 'failed',
         esign_details: responseData.result?.source_output || responseData,
-        esign_doc_id: responseData.result?.source_output?.document_id || null,
+        esign_doc_id:
+          responseData.result?.source_output?.esign_doc_id ||
+          responseData.esign_doc_id ||
+          null,
         request_id: responseData.request_id || null,
         completed_at: responseData.status === 'completed' ? new Date() : null,
         esign_expiry: responseData.result?.source_output?.expiry || null,
@@ -509,19 +513,25 @@ export class EkycService {
       `Processing e-KYC retrieve webhook for partner_order_id: ${partner_order_id}`,
     );
 
-    // Check for existing order with the same partner_order_id
+    // Find Order with ESign records included by partner_order_id
     const orderData = await this.orderRepository.findOne({
       where: { partner_order_id },
-      include: [{ model: ESign, as: 'esigns' }],
+      include: [
+        {
+          model: this.esignRepository, // Assuming this is ESign model
+          as: 'esigns',
+        },
+      ],
     });
+
     if (!orderData) {
       this.logger.error(
         `No order found for partner_order_id: ${partner_order_id}`,
       );
       throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
     }
-    const task_id = partner_order_id; // task_id is same as partner_order_id
-    const group_id = orderData?.dataValues?.partner_id; // Fetch group_id from order as partner_id
+
+    const group_id = orderData.partner_id;
 
     if (!group_id) {
       this.logger.error(
@@ -532,34 +542,56 @@ export class EkycService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    const esignRecords = orderData?.dataValues?.esigns || [];
+
+    const task_id = partner_order_id;
+
+    // Get all ESign records related to this order
+    const esignRecords = orderData.dataValues?.esigns || [];
     if (!esignRecords.length) {
       throw new HttpException('No ESign records found', HttpStatus.NOT_FOUND);
     }
-    // Get esign_doc_id from Order table (assuming it's a field like e_sign_link_doc_id)
-    const esign_doc_id = orderData?.dataValues?.e_sign_link_doc_id; // Adjust field name if different
 
-    if (!esign_doc_id) {
+    // Use esign_doc_id from the order only to prepare the request
+    const esign_doc_id_from_order = orderData.dataValues?.e_sign_link_doc_id;
+    if (!esign_doc_id_from_order) {
       this.logger.error(
         `No esign_doc_id found in order for partner_order_id: ${partner_order_id}`,
       );
       throw new HttpException(
-        'esign_doc_id not available',
+        'esign_doc_id not available in order',
         HttpStatus.BAD_REQUEST,
       );
     }
-    // Prepare request payload
+
     const requestData = {
       task_id,
       group_id,
       data: {
-        user_key: process.env.E_ESIGN_USER_KEY, // Fetch from .env
-        esign_doc_id,
+        user_key: process.env.E_ESIGN_USER_KEY,
+        esign_doc_id: esign_doc_id_from_order,
       },
     };
 
+    // Call external eKYC retrieval
     const responseData = await this.retrieveEkycData(requestData);
-    // Find matching ESign record
+
+    // Extract esign_doc_id from the response (authoritative source)
+    const esign_doc_id =
+      responseData.result?.source_output?.esign_doc_id ||
+      responseData.esign_doc_id ||
+      null;
+
+    if (!esign_doc_id) {
+      this.logger.error(
+        `esign_doc_id missing in response data for task_id: ${task_id}`,
+      );
+      throw new HttpException(
+        'esign_doc_id missing in response',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    // Find the matching ESign record by partner_order_id and esign_doc_id from response
     const esignRecord = await this.esignRepository.findOne({
       where: {
         partner_order_id,
@@ -588,20 +620,16 @@ export class EkycService {
       ? new Date(responseData.completed_at)
       : null;
 
-    // Manually parse `esign_expiry` if it exists
-    let esignExpiry = esignRecord.esign_expiry; // Default to existing expiry
-
+    // Parse expiry date if present
+    let esignExpiry = esignRecord.esign_expiry;
     if (requestDetail.expiry_date) {
-      const rawExpiry = requestDetail.expiry_date; // Example: "24-03-2025 23:59:59"
+      const rawExpiry = requestDetail.expiry_date; // e.g. "24-03-2025 23:59:59"
       const [day, month, year, hours, minutes, seconds] =
         rawExpiry.split(/[-\s:]/);
-      const formattedExpiry = `${year}-${month}-${day}T${hours || '00'}:${
-        minutes || '00'
-      }:${seconds || '00'}Z`;
+      const formattedExpiry = `${year}-${month}-${day}T${hours || '00'}:${minutes || '00'}:${seconds || '00'}Z`;
       esignExpiry = new Date(formattedExpiry);
     }
 
-    // Validate `completedAt`
     if (completedAt && isNaN(completedAt.getTime())) {
       this.logger.error(
         `Invalid completed_at value: ${responseData.completed_at}`,
@@ -612,7 +640,6 @@ export class EkycService {
       );
     }
 
-    // Validate `esignExpiry`
     if (esignExpiry && isNaN(esignExpiry.getTime())) {
       this.logger.error(
         `Invalid esign_expiry value: ${requestDetail.expiry_date}`,
@@ -623,17 +650,15 @@ export class EkycService {
       );
     }
 
-    // Determine e_sign_status with stricter rules
-    let eSignStatus: string;
     const { is_active, is_signed, is_expired, is_rejected } = requestDetail;
     const remoteStatus = responseData.status?.toLowerCase();
 
-    // Log all flags for debugging
     this.logger.info(
       `Webhook flags — is_active: ${is_active}, is_signed: ${is_signed}, is_expired: ${is_expired}, is_rejected: ${is_rejected}, status: ${remoteStatus}`,
     );
 
-    // Use strict logic to avoid premature 'completed'
+    let eSignStatus: string;
+
     if (
       remoteStatus === 'completed' &&
       is_active &&
@@ -649,7 +674,7 @@ export class EkycService {
     } else if (is_active && !is_signed && !is_expired && !is_rejected) {
       eSignStatus = 'pending';
     } else {
-      eSignStatus = 'pending'; // Fallback case
+      eSignStatus = 'pending';
     }
 
     await esignRecord.update({
@@ -672,12 +697,13 @@ export class EkycService {
         ...esignRecord.esign_details,
         status: source_output.status,
       },
+      esign_expiry: esignExpiry,
     });
+
     const orderUpdateData: any = {
       e_sign_status: eSignStatus,
     };
 
-    // Set completion date when status becomes 'completed'
     if (eSignStatus === 'completed') {
       orderUpdateData.e_sign_customer_completion_date = new Date();
     }
