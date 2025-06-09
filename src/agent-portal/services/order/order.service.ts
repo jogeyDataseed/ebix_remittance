@@ -576,6 +576,12 @@ export class OrdersService {
             required: false,
             attributes: ['id', 'purpose_name'],
           },
+          {
+            model: this.partnerRepository,
+            as: 'creator', // ✅ Matches @BelongsTo(() => Partner, { foreignKey: 'created_by' })
+            required: false,
+            attributes: ['id'],
+          },
         ],
       });
 
