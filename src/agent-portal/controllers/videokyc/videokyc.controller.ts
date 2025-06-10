@@ -108,9 +108,9 @@ export class VideokycController {
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async retrieveEkycWebhook(@Body() data, @Req() req) {
     try {
-      this.logger.log(
-        `Received video webhook request: ${JSON.stringify(req.body)}`,
-      );
+      // this.logger.log(
+      //   `Received video webhook request: ${JSON.stringify(req.body)}`,
+      // );
       return await this.videokycService.handleEkycRetrieveWebhook(
         req.body?.profile_id,
       );
