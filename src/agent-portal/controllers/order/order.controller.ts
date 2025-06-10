@@ -154,6 +154,8 @@ export class OrdersController {
     @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false }))
     getCheckerOrdersDto: GetCheckerOrdersDto,
   ) {
+    console.log(getCheckerOrdersDto);
+
     return this.ordersService.getOrdersByChecker(getCheckerOrdersDto);
   }
 

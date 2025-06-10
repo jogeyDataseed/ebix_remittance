@@ -41,8 +41,18 @@ export class Order extends Model<Order> {
   @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
+  //  @ForeignKey(() => Partner)
+  // @Column({ type: DataType.UUID, allowNull: false })
+  // partner_id: string;
+
+  // @BelongsTo(() => Partner, { foreignKey: 'partner_id', as: 'partner' })
+  // partner: Partner;
+
   @Column({ type: DataType.STRING, allowNull: false })
   partner_id: string;
+
+  @BelongsTo(() => Partner, { foreignKey: 'partner_id', as: 'partner' })
+  partner: Partner;
 
   @Unique
   @Column({ type: DataType.STRING, allowNull: false })
