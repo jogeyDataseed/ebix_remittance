@@ -9,6 +9,8 @@ import {
   Headers,
   Query,
   ValidationPipe,
+  Req,
+  RawBodyRequest,
 } from '@nestjs/common';
 import { EkycService } from '../../services/ekyc/ekyc.service';
 import {
@@ -119,11 +121,12 @@ export class EkycController {
   @ApiResponse({ status: 200, description: 'Webhook processed successfully' })
   @ApiResponse({ status: 400, description: 'Invalid request data' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async retrieveEkycWebhook(
-    @Query('partner_order_id') partner_order_id: string,
-  ) {
+  async retrieveEkycWebhook(@Body() data, @Req() req) {
     try {
-      return await this.ekycService.handleEkycRetrieveWebhook(partner_order_id);
+      console.log('Received webhook request:', req.body?.documentId);
+      return await this.ekycService.handleEkycRetrieveWebhook(
+        req.body?.documentId,
+      );
     } catch (error) {
       throw new HttpException(
         { success: false, message: error.message },

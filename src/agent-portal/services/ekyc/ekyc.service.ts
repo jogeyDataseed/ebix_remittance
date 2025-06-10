@@ -494,7 +494,7 @@ export class EkycService {
     }
   }
 
-  async handleEkycRetrieveWebhook(partner_order_id: string): Promise<any> {
+  async handleEkycRetrieveWebhook(document_id: string): Promise<any> {
     const token = process.env.API_KEY; // Fetch from .env
     if (!token || typeof token !== 'string') {
       throw new HttpException(
@@ -502,20 +502,20 @@ export class EkycService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    if (!partner_order_id) {
+    if (!document_id) {
       throw new HttpException(
-        'Missing required field: partner_order_id',
+        'Missing required field: document_id',
         HttpStatus.BAD_REQUEST,
       );
     }
 
     this.logger.info(
-      `Processing e-KYC retrieve webhook for partner_order_id: ${partner_order_id}`,
+      `Processing e-KYC retrieve webhook for partner_order_id: ${document_id}`,
     );
 
     // Find Order with ESign records included by partner_order_id
     const orderData = await this.orderRepository.findOne({
-      where: { partner_order_id },
+      where: { e_sign_link_doc_id: document_id },
       include: [
         {
           model: this.esignRepository, // Assuming this is ESign model
@@ -525,17 +525,15 @@ export class EkycService {
     });
 
     if (!orderData) {
-      this.logger.error(
-        `No order found for partner_order_id: ${partner_order_id}`,
-      );
+      this.logger.error(`No order found for partner_order_id: ${document_id}`);
       throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
     }
 
-    const group_id = orderData.partner_id;
+    const group_id = orderData?.dataValues?.partner_id;
 
     if (!group_id) {
       this.logger.error(
-        `No partner_id (group_id) found for partner_order_id: ${partner_order_id}`,
+        `No partner_id (group_id) found for partner_order_id: ${group_id}`,
       );
       throw new HttpException(
         'group_id not available in order',
@@ -543,7 +541,7 @@ export class EkycService {
       );
     }
 
-    const task_id = partner_order_id;
+    const task_id = orderData.dataValues?.partner_order_id;
 
     // Get all ESign records related to this order
     const esignRecords = orderData.dataValues?.esigns || [];
@@ -555,7 +553,7 @@ export class EkycService {
     const esign_doc_id_from_order = orderData.dataValues?.e_sign_link_doc_id;
     if (!esign_doc_id_from_order) {
       this.logger.error(
-        `No esign_doc_id found in order for partner_order_id: ${partner_order_id}`,
+        `No esign_doc_id found in order for partner_order_id: ${task_id}`,
       );
       throw new HttpException(
         'esign_doc_id not available in order',
@@ -594,7 +592,7 @@ export class EkycService {
     // Find the matching ESign record by partner_order_id and esign_doc_id from response
     const esignRecord = await this.esignRepository.findOne({
       where: {
-        partner_order_id,
+        esign_doc_id: document_id,
         [Op.or]: [
           { esign_doc_id },
           Sequelize.where(
@@ -661,9 +659,9 @@ export class EkycService {
 
     if (
       remoteStatus === 'completed' &&
-      is_active &&
+      // is_active &&
       is_signed &&
-      !is_expired &&
+      // !is_expired &&
       !is_rejected
     ) {
       eSignStatus = 'completed';
@@ -703,7 +701,7 @@ export class EkycService {
     const orderUpdateData: any = {
       e_sign_status: eSignStatus,
     };
-
+    console.log('orderUpdateData', orderUpdateData);
     if (eSignStatus === 'completed') {
       orderUpdateData.e_sign_customer_completion_date = new Date();
     }
