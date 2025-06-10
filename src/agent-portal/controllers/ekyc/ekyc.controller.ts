@@ -123,7 +123,8 @@ export class EkycController {
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async retrieveEkycWebhook(@Body() data, @Req() req) {
     try {
-      console.log('Received webhook request:', req.body?.documentId);
+      this.logger.log(`Received webhook request: ${req.body?.documentId}`);
+
       return await this.ekycService.handleEkycRetrieveWebhook(
         req.body?.documentId,
       );

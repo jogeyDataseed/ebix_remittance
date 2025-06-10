@@ -11,6 +11,7 @@ import {
   Query,
   Headers,
   ValidationPipe,
+  Req,
 } from '@nestjs/common';
 import { OrdersService } from '../../services/order/order.service';
 import * as opentracing from 'opentracing';
@@ -105,13 +106,10 @@ export class VideokycController {
   @ApiResponse({ status: 200, description: 'Webhook processed successfully' })
   @ApiResponse({ status: 400, description: 'Invalid request data' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async retrieveEkycWebhook(
-    @Query('partner_order_id') partner_order_id: string,
-  ) {
+  async retrieveEkycWebhook(@Body() data, @Req() req) {
     try {
-      return await this.videokycService.handleEkycRetrieveWebhook(
-        partner_order_id,
-      );
+      this.logger.log(`Received video webhook request: ${req.body}`);
+      return await this.videokycService.handleEkycRetrieveWebhook('12');
     } catch (error) {
       throw new HttpException(
         { success: false, message: error.message },
