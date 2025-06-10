@@ -559,7 +559,7 @@ export class OrdersService {
             'e_sign_status',
             'v_kyc_status',
             'transaction_type',
-            'esign_doc_id',
+            'e_sign_link_doc_id',
           ],
         },
         include: [
