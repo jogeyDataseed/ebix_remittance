@@ -111,7 +111,9 @@ export class VideokycController {
       this.logger.log(
         `Received video webhook request: ${JSON.stringify(req.body)}`,
       );
-      return await this.videokycService.handleEkycRetrieveWebhook('12');
+      return await this.videokycService.handleEkycRetrieveWebhook(
+        req.body?.profile_id,
+      );
     } catch (error) {
       throw new HttpException(
         { success: false, message: error.message },
