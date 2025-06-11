@@ -845,7 +845,9 @@ export class OrdersService {
         return {
           ...baseCondition,
           incident_status: true,
-          v_kyc_status: 'completed',
+          v_kyc_status: {
+            [Op.or]: ['completed', 'N/A'],
+          },
           e_sign_status: 'completed',
         };
 
@@ -853,9 +855,9 @@ export class OrdersService {
         return {
           ...baseCondition,
           [Op.and]: [
-            {
-              incident_status: null,
-            },
+            { incident_status: null },
+            { v_kyc_status: null },
+            { e_sign_status: null },
           ],
         };
 
@@ -874,8 +876,7 @@ export class OrdersService {
         return {
           ...baseCondition,
           [Op.and]: [
-            { order_status: { [Op.ne]: 'completed' } }, // Not fully completed
-
+            { order_status: { [Op.ne]: 'completed' } }, // not completed
             {
               [Op.or]: [
                 { incident_status: true },
@@ -888,7 +889,7 @@ export class OrdersService {
 
       case 'all':
       default:
-        return; // Return all orders for this checker
+        return; // just return all for the checker
     }
   }
 

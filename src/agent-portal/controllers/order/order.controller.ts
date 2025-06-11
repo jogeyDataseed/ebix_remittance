@@ -146,11 +146,13 @@ export class OrdersController {
     return this.ordersService.unassignChecker(unassignCheckerDto);
   }
 
+  @UseGuards(JwtGuard)
   @Post('get-checker-orders')
   // @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'Orders retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Checker ID not found' })
   async getCheckerOrders(
+    @Req() req: Request,
     @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false }))
     getCheckerOrdersDto: GetCheckerOrdersDto,
   ) {

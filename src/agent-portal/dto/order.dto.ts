@@ -14,6 +14,7 @@ import {
   Matches,
   IsPhoneNumber,
   IsIn,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateOrderDto {
@@ -298,9 +299,12 @@ export class GetCheckerOrdersDto {
     type: String,
     description: 'Checker ID (Hashed Key)',
     example: 'aab26dd990e49d40774ef7e0bm87gffio',
+    required: false,
   })
-  @IsString()
-  checkerId: string;
+  @IsOptional()
+  @ValidateIf((o) => o.checkerId !== null)
+  @IsString({ message: 'checkerId must be a string if provided' })
+  checkerId?: string | null;
 
   @ApiProperty({
     type: String,
@@ -308,14 +312,14 @@ export class GetCheckerOrdersDto {
     example: 'all',
     required: false,
     enum: ['all', 'completed', 'pending', 'rejected', 'approved'],
-    name: 'transaction_type', // Map from frontend key
+    name: 'transaction_type',
   })
   @IsOptional()
   @IsIn(['all', 'completed', 'pending', 'rejected', 'approved'], {
     message:
       "transaction_type must be one of: 'all', 'completed', 'pending', 'rejected', 'approved'",
   })
-  transaction_type?: string = 'all'; // Match frontend payload
+  transaction_type?: string = 'all';
 }
 
 export class GetOrderByPartnerOrderIdDto {

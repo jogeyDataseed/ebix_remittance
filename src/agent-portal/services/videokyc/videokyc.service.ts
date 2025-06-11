@@ -261,9 +261,7 @@ export class VideokycService {
       );
     }
 
-    this.logger.log(
-      `Processing VKYC webhook for partner_order_id: ${profile_id}`,
-    );
+    this.logger.log(`Processing VKYC webhook for profile_id: ${profile_id}`);
 
     const order = await this.orderRepository.findOne({
       where: { v_kyc_profile_id: profile_id },
@@ -271,21 +269,19 @@ export class VideokycService {
     });
 
     if (!order) {
-      this.logger.warn(`No order found for partner_order_id: ${profile_id}`);
+      this.logger.warn(`No order found for profile_id: ${profile_id}`);
       throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
     }
 
     if (!order.is_v_kyc_required) {
-      this.logger.log(`VKYC not required for partner_order_id: ${profile_id}`);
+      this.logger.log(`VKYC not required for profile_id: ${profile_id}`);
       return { success: true, message: 'VKYC not required', data: null };
     }
 
     const vkycRecords = order?.dataValues?.vkycs || [];
     // const vkycRecords = order.vkycs || [];
     if (!vkycRecords.length) {
-      this.logger.warn(
-        `No VKYC records found for partner_order_id: ${profile_id}`,
-      );
+      this.logger.warn(`No VKYC records found for profile_id: ${profile_id}`);
       throw new HttpException('No VKYC records found', HttpStatus.NOT_FOUND);
     }
 
@@ -368,6 +364,10 @@ export class VideokycService {
     };
 
     // Upload files and get S3 URLs
+    this.logger.log(
+      'order?.dataValues?.partner_order_id',
+      order?.dataValues?.partner_order_id,
+    );
     const uploadedFiles = await this.processAndUploadVKYCFiles(
       vkycDataResources,
       `${order?.dataValues?.partner_order_id}/vkyc_documents`,
