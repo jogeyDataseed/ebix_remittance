@@ -856,8 +856,8 @@ export class OrdersService {
           ...baseCondition,
           [Op.and]: [
             { incident_status: null },
-            { v_kyc_status: null },
-            { e_sign_status: null },
+            // { is_v_kyc_required: false },
+            // { e_sign_status: null },
           ],
         };
 
