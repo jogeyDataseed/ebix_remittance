@@ -609,22 +609,6 @@ export class EkycService {
       );
     }
 
-    // Log file_details before update
-    console.log(
-      JSON.stringify(
-        {
-          file_details: {
-            audit_file: uploadedFiles.audit_file || audit_file,
-            esign_file: uploadedFiles.esign_files.length
-              ? uploadedFiles.esign_files
-              : esign_file,
-          },
-        },
-        null,
-        2,
-      ),
-    );
-
     const { source_output } = responseData.result;
     const requestDetail = source_output.request_details[0];
     const completedAt = responseData.completed_at
@@ -715,12 +699,28 @@ export class EkycService {
       e_sign_status: eSignStatus,
     };
     console.log('orderUpdateData', orderUpdateData);
+
     if (eSignStatus === 'completed') {
       orderUpdateData.e_sign_customer_completion_date = new Date();
+
+      // Select only the first esign_file
+      const documents = uploadedFiles.esign_files;
+      console.log(documents);
+      console.log(documents.length);
+
+      if (documents.length > 0) {
+        const selectedDoc = documents[0]; // First esign_file
+        orderUpdateData.merged_document = {
+          url: selectedDoc, // Only the first esign_file URL
+          mimeType: 'application/pdf',
+          // size: selectedDoc.size, // Size of the selected file
+          created_at: new Date().toISOString(),
+          // documentIds: [selectedDoc.url.split("/").pop()!], // Only the selected filename
+        };
+      }
     }
 
     await orderData.update(orderUpdateData);
-
     this.logger.info(
       `Updated Order record for task_id: ${task_id}, e_sign_status: ${eSignStatus}`,
     );
