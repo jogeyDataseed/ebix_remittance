@@ -8,6 +8,15 @@ import { OrdersService } from '../order/order.service';
 import { Order } from '../../../database/models/order.model';
 import { ESign } from '../../../database/models/esign.model';
 import { Op, Sequelize } from 'sequelize';
+
+import { v4 as uuidv4 } from 'uuid';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import {
+  S3Client,
+  GetObjectCommand,
+  PutObjectCommand,
+  ObjectCannedACL,
+} from '@aws-sdk/client-s3';
 // Define interfaces for the API response structure
 
 interface EkycApiResponse {
@@ -46,6 +55,7 @@ export class EkycService {
   private readonly API_KEY = process.env.API_KEY;
   private readonly ACCOUNT_ID = process.env.ACCOUNT_ID;
   private readonly PROFILE_ID = process.env.E_ESIGN_PROFILE_ID; // Add this
+  private readonly s3: S3Client;
 
   constructor(
     @Inject('ORDER_REPOSITORY')
@@ -55,7 +65,15 @@ export class EkycService {
     private readonly pdfService: PdfService,
     private readonly orderService: OrdersService,
     private readonly logger: LoggerService,
-  ) {}
+  ) {
+    this.s3 = new S3Client({
+      region: process.env.AWS_REGION,
+      credentials: {
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+      },
+    });
+  }
 
   async getMergedPdfBase64(
     orderId: string,
@@ -611,6 +629,82 @@ export class EkycService {
       throw new HttpException('ESign record not found', HttpStatus.NOT_FOUND);
     }
 
+    // Process file_details and upload to S3
+    const fileDetails = responseData.result?.source_output?.file_details || {};
+    const { audit_file, esign_file } = fileDetails;
+    const folder = `${task_id}/ekyc`; // S3 folder structure
+
+    const uploadedFiles = {
+      audit_file: null,
+      esign_files: [],
+    };
+
+    // Helper function to download, decode base64, and upload to S3
+    const downloadAndUpload = async (
+      url: string,
+      fileName: string,
+    ): Promise<string | null> => {
+      if (!url || typeof url !== 'string') return null;
+      try {
+        const urlObj = new URL(url);
+        const expires = urlObj.searchParams.get('Expires');
+        const expirationTimestamp = expires
+          ? parseInt(expires, 10) * 1000
+          : null;
+        if (expirationTimestamp && expirationTimestamp < Date.now()) {
+          this.logger.error(`URL expired for ${url}`);
+          return null;
+        }
+
+        // Download the .txt file containing base64 data
+        const response = await axios.get(url, { responseType: 'text' });
+        const base64Data = response.data; // Base64 string from .txt file
+        return await this.uploadToS3(
+          base64Data,
+          'application/pdf',
+          folder,
+          fileName,
+        );
+      } catch (error) {
+        this.logger.error(`Failed to process URL ${url}: ${error.message}`);
+        return null;
+      }
+    };
+
+    // Upload audit_file
+    if (audit_file) {
+      uploadedFiles.audit_file = await downloadAndUpload(
+        audit_file,
+        `audit_${task_id}.pdf`,
+      );
+    }
+
+    // Upload esign_file(s)
+    if (esign_file && Array.isArray(esign_file)) {
+      uploadedFiles.esign_files = await Promise.all(
+        esign_file.map(
+          async (url, index) =>
+            await downloadAndUpload(url, `esign_file_${task_id}_${index}.pdf`),
+        ),
+      );
+    }
+
+    // Log file_details before update
+    console.log(
+      JSON.stringify(
+        {
+          file_details: {
+            audit_file: uploadedFiles.audit_file || audit_file,
+            esign_file: uploadedFiles.esign_files.length
+              ? uploadedFiles.esign_files
+              : esign_file,
+          },
+        },
+        null,
+        2,
+      ),
+    );
+
     const { source_output } = responseData.result;
     const requestDetail = source_output.request_details[0];
 
@@ -624,7 +718,9 @@ export class EkycService {
       const rawExpiry = requestDetail.expiry_date; // e.g. "24-03-2025 23:59:59"
       const [day, month, year, hours, minutes, seconds] =
         rawExpiry.split(/[-\s:]/);
-      const formattedExpiry = `${year}-${month}-${day}T${hours || '00'}:${minutes || '00'}:${seconds || '00'}Z`;
+      const formattedExpiry = `${year}-${month}-${day}T${hours || '00'}:${
+        minutes || '00'
+      }:${seconds || '00'}Z`;
       esignExpiry = new Date(formattedExpiry);
     }
 
@@ -675,6 +771,22 @@ export class EkycService {
       eSignStatus = 'pending';
     }
 
+    // Log file_details before update
+    console.log(
+      JSON.stringify(
+        {
+          file_details: {
+            ...source_output.file_details,
+            audit_file: uploadedFiles.audit_file || audit_file,
+            esign_file: uploadedFiles.esign_files.length
+              ? uploadedFiles.esign_files
+              : esign_file,
+          },
+        },
+        null,
+        2,
+      ),
+    );
     await esignRecord.update({
       status: responseData.status,
       request_id: responseData.request_id,
@@ -946,5 +1058,110 @@ export class EkycService {
           : HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
+  }
+
+  async uploadToS3(
+    base64Data: string,
+    fileType: string,
+    folder: string,
+    fileName?: string, // Make filename optional
+  ): Promise<string | null> {
+    if (!base64Data) return null; // Skip if no data
+
+    const buffer = Buffer.from(base64Data, 'base64');
+    const fileExtension = fileType.split('/')[1];
+
+    // Use provided filename or generate a UUID-based name
+    const finalFileName = fileName
+      ? `${folder}/${fileName}`
+      : `${folder}/${uuidv4()}.${fileExtension}`;
+
+    const uploadParams = {
+      Bucket: process.env.AWS_S3_BUCKET_NAME!,
+      Key: finalFileName,
+      Body: buffer,
+      ContentType: fileType,
+    };
+
+    const maxRetries = 3;
+    let attempt = 0;
+    while (attempt < maxRetries) {
+      try {
+        // await this.s3.send(new PutObjectCommand(uploadParams));
+        // return `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${finalFileName}`;
+        await this.s3.send(new PutObjectCommand(uploadParams));
+        const signedUrl = await getSignedUrl(
+          this.s3,
+          new GetObjectCommand({
+            Bucket: process.env.AWS_S3_BUCKET_NAME!,
+            Key: finalFileName,
+          }),
+          { expiresIn: 432000 }, // 5 days expiration
+          // { expiresIn: 3600 },
+        ); // 1-hour expiration
+        return signedUrl;
+      } catch (error) {
+        attempt++;
+        console.error(`S3 Upload Attempt ${attempt} Failed:`, error);
+        if (attempt === maxRetries) {
+          console.error('S3 Upload Failed after retries:', error);
+          return null;
+        }
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1000)); // Exponential backoff
+      }
+    }
+  }
+
+  async processAndUploadVKYCFiles(resources: any, pathString: string) {
+    // Helper function to download and upload a file from a URL
+    const downloadAndUpload = async (
+      url: string,
+      fileType: string,
+      folder: string,
+      fileName: string,
+    ): Promise<string | null> => {
+      if (!url || typeof url !== 'string') return null;
+
+      try {
+        // Check expiration
+        const urlObj = new URL(url);
+        const expires = urlObj.searchParams.get('Expires');
+        const expirationTimestamp = expires
+          ? parseInt(expires, 10) * 1000
+          : null;
+        const currentTimestamp = Date.now();
+
+        // Download the file
+        const response = await axios.get(url, {
+          responseType: 'arraybuffer',
+        });
+        const fileBuffer = Buffer.from(response.data);
+        const base64Data = fileBuffer.toString('base64');
+
+        // Upload to S3 with specified filename
+        return await this.uploadToS3(base64Data, fileType, folder, fileName);
+      } catch (error) {
+        this.logger.error(`Failed to process URL ${url}: ${error.message}`);
+        return null;
+      }
+    };
+
+    // Extract and process documents
+    const vkycDocuments =
+      typeof resources.documents === 'string' ? resources.documents : null;
+
+    // Upload files to S3 with specific filenames
+    const uploadedFiles = {
+      documents: vkycDocuments
+        ? await downloadAndUpload(
+            vkycDocuments,
+            'application/pdf',
+            `${pathString}/documents`,
+            'e_signed_merged_document.pdf',
+          )
+        : null,
+    };
+
+    return uploadedFiles;
   }
 }
