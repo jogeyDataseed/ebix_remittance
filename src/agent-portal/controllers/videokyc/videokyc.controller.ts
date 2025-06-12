@@ -106,14 +106,22 @@ export class VideokycController {
   @ApiResponse({ status: 200, description: 'Webhook processed successfully' })
   @ApiResponse({ status: 400, description: 'Invalid request data' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async retrieveEkycWebhook(@Body() data, @Req() req) {
+  async retrieveEkycWebhook(@Body() data: any) {
     try {
-      // this.logger.log(
-      //   `Received video webhook request: ${JSON.stringify(req.body)}`,
-      // );
-      return await this.videokycService.handleEkycRetrieveWebhook(
-        req.body?.profile_id,
+      this.logger.log(
+        `Received video webhook request: ${JSON.stringify(data)}`,
       );
+
+      const profileId = data?.profile_id;
+      if (!profileId) {
+        this.logger.error('Missing profile_id in webhook payload');
+        throw new HttpException(
+          { success: false, message: 'Missing required field: profile_id' },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      return await this.videokycService.handleEkycRetrieveWebhook(profileId);
     } catch (error) {
       throw new HttpException(
         { success: false, message: error.message },
