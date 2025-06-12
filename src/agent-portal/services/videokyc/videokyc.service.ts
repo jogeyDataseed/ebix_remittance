@@ -249,47 +249,39 @@ export class VideokycService {
     }
   }
 
-  async handleEkycRetrieveWebhook(partner_order_id: string): Promise<any> {
+  async handleEkycRetrieveWebhook(profile_id: string): Promise<any> {
     const token = process.env.API_KEY;
     if (!token) {
       throw new HttpException('Missing API key', HttpStatus.BAD_REQUEST);
     }
-    if (!partner_order_id) {
+    if (!profile_id) {
       throw new HttpException(
-        'Missing required field: partner_order_id',
+        'Missing required field: profile_id',
         HttpStatus.BAD_REQUEST,
       );
     }
 
-    this.logger.log(
-      `Processing VKYC webhook for partner_order_id: ${partner_order_id}`,
-    );
+    this.logger.log(`Processing VKYC webhook for profile_id: ${profile_id}`);
 
     const order = await this.orderRepository.findOne({
-      where: { partner_order_id },
+      where: { v_kyc_profile_id: profile_id },
       include: [{ model: Vkyc, as: 'vkycs' }],
     });
 
     if (!order) {
-      this.logger.warn(
-        `No order found for partner_order_id: ${partner_order_id}`,
-      );
+      this.logger.warn(`No order found for profile_id: ${profile_id}`);
       throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
     }
 
     if (!order.is_v_kyc_required) {
-      this.logger.log(
-        `VKYC not required for partner_order_id: ${partner_order_id}`,
-      );
+      this.logger.log(`VKYC not required for profile_id: ${profile_id}`);
       return { success: true, message: 'VKYC not required', data: null };
     }
 
     const vkycRecords = order?.dataValues?.vkycs || [];
     // const vkycRecords = order.vkycs || [];
     if (!vkycRecords.length) {
-      this.logger.warn(
-        `No VKYC records found for partner_order_id: ${partner_order_id}`,
-      );
+      this.logger.warn(`No VKYC records found for profile_id: ${profile_id}`);
       throw new HttpException('No VKYC records found', HttpStatus.NOT_FOUND);
     }
 
@@ -358,7 +350,7 @@ export class VideokycService {
 
     // Consolidating extracted data into an object
     const vkycDataResources = {
-      partner_order_id: partner_order_id,
+      partner_order_id: order?.dataValues?.partner_order_id,
       documents: vkycDocuments,
       images: {
         selfie: vkycImagesDataSelfie?.value || null,
@@ -372,9 +364,13 @@ export class VideokycService {
     };
 
     // Upload files and get S3 URLs
+    this.logger.log(
+      'order?.dataValues?.partner_order_id',
+      order?.dataValues?.partner_order_id,
+    );
     const uploadedFiles = await this.processAndUploadVKYCFiles(
       vkycDataResources,
-      `${partner_order_id}/vkyc_documents`,
+      `${order?.dataValues?.partner_order_id}/vkyc_documents`,
     );
 
     const isCompleted = responseData.status == 'completed';
@@ -416,7 +412,7 @@ export class VideokycService {
     const vkycData = {
       reference_id: responseData.reference_id || null,
       profile_id: v_kyc_profile_id,
-      partner_order_id: partner_order_id,
+      partner_order_id: order?.dataValues?.partner_order_id,
       v_kyc_status,
       v_kyc_link_status: 'active',
       v_kyc_comments: responseData.status_description?.comments || null,
@@ -471,7 +467,7 @@ export class VideokycService {
     });
 
     this.logger.log(
-      `Updated Order for partner_order_id: ${partner_order_id} with VKYC status: ${v_kyc_status}`,
+      `Updated Order for partner_order_id: ${order?.dataValues?.partner_order_id} with VKYC status: ${v_kyc_status}`,
     );
 
     return {

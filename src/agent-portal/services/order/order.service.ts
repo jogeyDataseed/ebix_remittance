@@ -530,10 +530,10 @@ export class OrdersService {
   // Service method with proper logic flow
   async getOrdersByChecker(dto: GetCheckerOrdersDto) {
     const { checkerId, transaction_type = 'all' } = dto;
-    //  this.logger.log(`${checkerId}`, `type: ${typeof checkerId}`);
+
     // Find checker by hashed key
     const checker = await this.userRepository.findOne({
-      where: { hashed_key: checkerId },
+      where: { id: checkerId },
       attributes: ['id'],
     });
 
@@ -541,7 +541,6 @@ export class OrdersService {
       throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
     }
 
-    // Build where condition based on transaction type
     const whereCondition = this.buildWhereCondition(
       checker.id,
       transaction_type,
@@ -560,9 +559,9 @@ export class OrdersService {
             'e_sign_status',
             'v_kyc_status',
             'transaction_type',
+            'e_sign_link_doc_id',
           ],
         },
-
         include: [
           {
             model: this.transactionTypeRepository,
@@ -577,14 +576,15 @@ export class OrdersService {
             attributes: ['id', 'purpose_name'],
           },
           {
-            model: this.partnerRepository,
-            as: 'creator', // ✅ Matches @BelongsTo(() => Partner, { foreignKey: 'created_by' })
+            model: this.esignRepository,
+            as: 'esigns', // Make sure your association alias is correct
             required: false,
-            attributes: ['id'],
+            attributes: ['esign_doc_id', 'status'], // You can include more if needed
           },
         ],
       });
 
+      // Fill missing completion dates if not present
       for (const order of orders) {
         if (
           !order.incident_completion_date ||
@@ -599,29 +599,20 @@ export class OrdersService {
         }
       }
 
+      // Normalize and map orders
       const transformedOrders = orders.map((order) => {
-        const jsonOrder = order.toJSON();
+        const jsonOrder = order.toJSON() as any;
 
-        const incidentStatus =
-          typeof jsonOrder.incident_status === 'string'
-            ? (jsonOrder.incident_status as string).toLowerCase()
-            : jsonOrder.incident_status === true
-              ? 'completed'
-              : 'not_completed';
+        const normalizeStatus = (status: any) => {
+          if (typeof status === 'string') return status.toLowerCase();
+          if (typeof status === 'boolean')
+            return status ? 'completed' : 'not_completed';
+          return 'not_completed';
+        };
 
-        const vkycStatus =
-          typeof jsonOrder.v_kyc_status === 'string'
-            ? jsonOrder.v_kyc_status.toLowerCase()
-            : jsonOrder.v_kyc_status === true
-              ? 'completed'
-              : 'not_completed';
-
-        const esignStatus =
-          typeof jsonOrder.e_sign_status === 'string'
-            ? jsonOrder.e_sign_status.toLowerCase()
-            : jsonOrder.e_sign_status === true
-              ? 'completed'
-              : 'not_completed';
+        const incidentStatus = normalizeStatus(jsonOrder.incident_status);
+        const vkycStatus = normalizeStatus(jsonOrder.v_kyc_status);
+        const esignStatus = normalizeStatus(jsonOrder.e_sign_status);
 
         return {
           ...jsonOrder,
@@ -637,17 +628,9 @@ export class OrdersService {
             esignStatus === 'completed'
               ? jsonOrder.e_sign_customer_completion_date
               : 'N/A',
+          esign_doc_id: jsonOrder.esign_doc_id,
         };
       });
-
-      // Example: log statuses for the first order if exists
-      if (orders.length > 0) {
-        console.log(
-          orders[0].e_sign_status === 'completed',
-          orders[0].v_kyc_status === 'false',
-          orders[0].v_kyc_status === 'N/A',
-        );
-      }
 
       return {
         message: `Orders assigned to checker ${checkerId}`,
@@ -821,7 +804,9 @@ export class OrdersService {
         return {
           ...baseCondition,
           incident_status: true,
-          v_kyc_status: 'completed',
+          v_kyc_status: {
+            [Op.or]: ['completed', 'N/A'],
+          },
           e_sign_status: 'completed',
         };
 
@@ -829,9 +814,9 @@ export class OrdersService {
         return {
           ...baseCondition,
           [Op.and]: [
-            {
-              incident_status: null,
-            },
+            { incident_status: null },
+            // { is_v_kyc_required: false },
+            // { e_sign_status: null },
           ],
         };
 
@@ -850,8 +835,7 @@ export class OrdersService {
         return {
           ...baseCondition,
           [Op.and]: [
-            { order_status: { [Op.ne]: 'completed' } }, // Not fully completed
-
+            { order_status: { [Op.ne]: 'completed' } }, // not completed
             {
               [Op.or]: [
                 { incident_status: true },
@@ -864,7 +848,7 @@ export class OrdersService {
 
       case 'all':
       default:
-        return; // Return all orders for this checker
+        return; // just return all for the checker
     }
   }
 

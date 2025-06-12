@@ -8,6 +8,15 @@ import { OrdersService } from '../order/order.service';
 import { Order } from '../../../database/models/order.model';
 import { ESign } from '../../../database/models/esign.model';
 import { Op, Sequelize } from 'sequelize';
+
+import { v4 as uuidv4 } from 'uuid';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import {
+  S3Client,
+  GetObjectCommand,
+  PutObjectCommand,
+  ObjectCannedACL,
+} from '@aws-sdk/client-s3';
 // Define interfaces for the API response structure
 
 interface EkycApiResponse {
@@ -46,6 +55,7 @@ export class EkycService {
   private readonly API_KEY = process.env.API_KEY;
   private readonly ACCOUNT_ID = process.env.ACCOUNT_ID;
   private readonly PROFILE_ID = process.env.E_ESIGN_PROFILE_ID; // Add this
+  private readonly s3: S3Client;
 
   constructor(
     @Inject('ORDER_REPOSITORY')
@@ -55,7 +65,15 @@ export class EkycService {
     private readonly pdfService: PdfService,
     private readonly orderService: OrdersService,
     private readonly logger: LoggerService,
-  ) {}
+  ) {
+    this.s3 = new S3Client({
+      region: process.env.AWS_REGION,
+      credentials: {
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+      },
+    });
+  }
 
   async getMergedPdfBase64(
     orderId: string,
@@ -99,56 +117,6 @@ export class EkycService {
         base64: pdfBuffer.toString('base64'), // Base64 encoding
         signedUrl: mergedFile.signed_url, // Include signed URL
       };
-    } catch (error) {
-      this.logger.error(
-        `Failed to process PDFs: ${error.message}`,
-        error.stack,
-      );
-      throw new HttpException(
-        {
-          success: false,
-          message: error.message,
-          details: `Failed to process PDFs for order: ${orderId}`,
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  async getMergedPdfBase64W(orderId: string): Promise<string> {
-    this.logger.info(`Processing e-KYC request for order: ${orderId}`);
-
-    try {
-      const fileList = await this.pdfService.listFilesByFolder(orderId);
-      const files =
-        fileList.files?.filter((file) => file.name.endsWith('.pdf')) || [];
-
-      if (files.length === 0) {
-        throw new HttpException(
-          `No valid PDFs found in folder: ${orderId}`,
-          HttpStatus.BAD_REQUEST,
-        );
-      }
-
-      // Fetch only the merged document
-      const mergedFile = files.find((file) => file.name.startsWith('merge_'));
-
-      if (!mergedFile) {
-        throw new HttpException(
-          `No merged document found for order: ${orderId}`,
-          HttpStatus.BAD_REQUEST,
-        );
-      }
-
-      this.logger.info(`Found merged document: ${mergedFile.name}`);
-      this.logger.info(`Found merged document: ${mergedFile.signed_url}`);
-
-      const response = await axios.get(mergedFile.signed_url, {
-        responseType: 'arraybuffer',
-      });
-
-      const pdfBuffer = Buffer.from(response.data);
-      return pdfBuffer.toString('base64'); // Ensure this is the only encoding step
     } catch (error) {
       this.logger.error(
         `Failed to process PDFs: ${error.message}`,
@@ -313,7 +281,7 @@ export class EkycService {
             ? 'completed'
             : 'failed',
         esign_details: responseData.result?.source_output || responseData,
-        esign_doc_id: responseData.result?.source_output?.esign_doc_id || null, // Should work if present
+        esign_doc_id: responseData.result?.source_output?.esign_doc_id || null, // ✅ Corrected line
         request_id: responseData.request_id || null,
         completed_at: responseData.status === 'completed' ? new Date() : null,
         esign_expiry: responseData.result?.source_output?.expiry || null,
@@ -339,6 +307,7 @@ export class EkycService {
     const attemptNumber = previousAttempts + 1;
 
     // **Step 3: Store both request and response data in ESign**
+
     let esignRecord: ESign;
     try {
       esignRecord = await ESign.create({
@@ -359,7 +328,10 @@ export class EkycService {
             ? 'completed'
             : 'failed',
         esign_details: responseData.result?.source_output || responseData,
-        esign_doc_id: responseData.result?.source_output?.document_id || null,
+        esign_doc_id:
+          responseData.result?.source_output?.esign_doc_id ||
+          responseData.esign_doc_id ||
+          null,
         request_id: responseData.request_id || null,
         completed_at: responseData.status === 'completed' ? new Date() : null,
         esign_expiry: responseData.result?.source_output?.expiry || null,
@@ -490,79 +462,76 @@ export class EkycService {
     }
   }
 
-  async handleEkycRetrieveWebhook(partner_order_id: string): Promise<any> {
-    const token = process.env.API_KEY; // Fetch from .env
+  async handleEkycRetrieveWebhook(document_id: string): Promise<any> {
+    const token = process.env.API_KEY;
     if (!token || typeof token !== 'string') {
       throw new HttpException(
-        'Invalid or missing API key in configuration',
+        'Invalid or missing API key',
         HttpStatus.BAD_REQUEST,
       );
     }
-    if (!partner_order_id) {
-      throw new HttpException(
-        'Missing required field: partner_order_id',
-        HttpStatus.BAD_REQUEST,
-      );
+    if (!document_id) {
+      throw new HttpException('Missing document_id', HttpStatus.BAD_REQUEST);
     }
 
     this.logger.info(
-      `Processing e-KYC retrieve webhook for partner_order_id: ${partner_order_id}`,
+      `Processing e-KYC retrieve webhook for document_id: ${document_id}`,
     );
 
-    // Check for existing order with the same partner_order_id
     const orderData = await this.orderRepository.findOne({
-      where: { partner_order_id },
-      include: [{ model: ESign, as: 'esigns' }],
+      where: { e_sign_link_doc_id: document_id },
+      include: [{ model: this.esignRepository, as: 'esigns' }],
     });
+
     if (!orderData) {
-      this.logger.error(
-        `No order found for partner_order_id: ${partner_order_id}`,
-      );
+      this.logger.error(`No order found for document_id: ${document_id}`);
       throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
     }
-    const task_id = partner_order_id; // task_id is same as partner_order_id
-    const group_id = orderData?.dataValues?.partner_id; // Fetch group_id from order as partner_id
 
+    const group_id = orderData.dataValues?.partner_id;
     if (!group_id) {
-      this.logger.error(
-        `No partner_id (group_id) found for partner_order_id: ${partner_order_id}`,
-      );
-      throw new HttpException(
-        'group_id not available in order',
-        HttpStatus.BAD_REQUEST,
-      );
+      this.logger.error(`No partner_id found for document_id: ${document_id}`);
+      throw new HttpException('group_id not available', HttpStatus.BAD_REQUEST);
     }
-    const esignRecords = orderData?.dataValues?.esigns || [];
+
+    const task_id = orderData.dataValues?.partner_order_id;
+    const esignRecords = orderData.dataValues?.esigns || [];
     if (!esignRecords.length) {
       throw new HttpException('No ESign records found', HttpStatus.NOT_FOUND);
     }
-    // Get esign_doc_id from Order table (assuming it's a field like e_sign_link_doc_id)
-    const esign_doc_id = orderData?.dataValues?.e_sign_link_doc_id; // Adjust field name if different
 
-    if (!esign_doc_id) {
-      this.logger.error(
-        `No esign_doc_id found in order for partner_order_id: ${partner_order_id}`,
-      );
+    const esign_doc_id_from_order = orderData.dataValues?.e_sign_link_doc_id;
+    if (!esign_doc_id_from_order) {
+      this.logger.error(`No esign_doc_id found for document_id: ${task_id}`);
       throw new HttpException(
         'esign_doc_id not available',
         HttpStatus.BAD_REQUEST,
       );
     }
-    // Prepare request payload
+
     const requestData = {
       task_id,
       group_id,
       data: {
-        user_key: process.env.E_ESIGN_USER_KEY, // Fetch from .env
-        esign_doc_id,
+        user_key: process.env.E_ESIGN_USER_KEY,
+        esign_doc_id: esign_doc_id_from_order,
       },
     };
 
     const responseData = await this.retrieveEkycData(requestData);
-    // Find matching ESign record
+    const esign_doc_id =
+      responseData.result?.source_output?.esign_doc_id ||
+      responseData.esign_doc_id ||
+      null;
+
+    if (!esign_doc_id) {
+      this.logger.error(`esign_doc_id missing for task_id: ${task_id}`);
+      throw new HttpException('esign_doc_id missing', HttpStatus.BAD_REQUEST);
+    }
+
     const esignRecord = await this.esignRepository.findOne({
       where: {
-        partner_order_id,
+        esign_doc_id: document_id,
         [Op.or]: [
           { esign_doc_id },
           Sequelize.where(
@@ -576,23 +545,79 @@ export class EkycService {
 
     if (!esignRecord) {
       this.logger.error(
-        `No ESign record found for task_id: ${task_id} and esign_doc_id: ${esign_doc_id}`,
+        `No ESign record found for task_id: ${task_id}, esign_doc_id: ${esign_doc_id}`,
       );
       throw new HttpException('ESign record not found', HttpStatus.NOT_FOUND);
     }
 
+    // Process file_details and upload to S3
+    const fileDetails = responseData.result?.source_output?.file_details || {};
+    const { audit_file, esign_file } = fileDetails;
+    const folder = `${task_id}`; // S3 folder structure
+
+    const uploadedFiles = {
+      audit_file: null,
+      esign_files: [],
+    };
+
+    // Helper function to download, decode base64, and upload to S3
+    const downloadAndUpload = async (
+      url: string,
+      fileName: string,
+    ): Promise<string | null> => {
+      if (!url || typeof url !== 'string') return null;
+      try {
+        const urlObj = new URL(url);
+        const expires = urlObj.searchParams.get('Expires');
+        const expirationTimestamp = expires
+          ? parseInt(expires, 10) * 1000
+          : null;
+        if (expirationTimestamp && expirationTimestamp < Date.now()) {
+          this.logger.error(`URL expired for ${url}`);
+          return null;
+        }
+
+        const response = await axios.get(url, { responseType: 'text' });
+        const base64Data = response.data; // Base64 string from .txt file
+        return await this.uploadToS3(
+          base64Data,
+          'application/pdf',
+          folder,
+          fileName,
+        );
+      } catch (error) {
+        this.logger.error(`Failed to process URL ${url}: ${error.message}`);
+        return null;
+      }
+    };
+
+    // Upload audit_file
+    if (audit_file) {
+      uploadedFiles.audit_file = await downloadAndUpload(
+        audit_file,
+        `audit_${task_id}.pdf`,
+      );
+    }
+
+    // Upload esign_file(s)
+    if (esign_file && Array.isArray(esign_file)) {
+      uploadedFiles.esign_files = await Promise.all(
+        esign_file.map(
+          async (url, index) =>
+            await downloadAndUpload(url, `esign_file_${task_id}_${index}.pdf`),
+        ),
+      );
+    }
+
     const { source_output } = responseData.result;
     const requestDetail = source_output.request_details[0];
-
     const completedAt = responseData.completed_at
       ? new Date(responseData.completed_at)
       : null;
 
-    // Manually parse `esign_expiry` if it exists
-    let esignExpiry = esignRecord.esign_expiry; // Default to existing expiry
-
+    let esignExpiry = esignRecord.esign_expiry;
     if (requestDetail.expiry_date) {
-      const rawExpiry = requestDetail.expiry_date; // Example: "24-03-2025 23:59:59"
+      const rawExpiry = requestDetail.expiry_date;
       const [day, month, year, hours, minutes, seconds] =
         rawExpiry.split(/[-\s:]/);
       const formattedExpiry = `${year}-${month}-${day}T${hours || '00'}:${
@@ -601,7 +626,6 @@ export class EkycService {
       esignExpiry = new Date(formattedExpiry);
     }
 
-    // Validate `completedAt`
     if (completedAt && isNaN(completedAt.getTime())) {
       this.logger.error(
         `Invalid completed_at value: ${responseData.completed_at}`,
@@ -612,7 +636,6 @@ export class EkycService {
       );
     }
 
-    // Validate `esignExpiry`
     if (esignExpiry && isNaN(esignExpiry.getTime())) {
       this.logger.error(
         `Invalid esign_expiry value: ${requestDetail.expiry_date}`,
@@ -623,24 +646,15 @@ export class EkycService {
       );
     }
 
-    // Determine e_sign_status with stricter rules
-    let eSignStatus: string;
     const { is_active, is_signed, is_expired, is_rejected } = requestDetail;
     const remoteStatus = responseData.status?.toLowerCase();
 
-    // Log all flags for debugging
     this.logger.info(
       `Webhook flags — is_active: ${is_active}, is_signed: ${is_signed}, is_expired: ${is_expired}, is_rejected: ${is_rejected}, status: ${remoteStatus}`,
     );
 
-    // Use strict logic to avoid premature 'completed'
-    if (
-      remoteStatus === 'completed' &&
-      is_active &&
-      is_signed &&
-      !is_expired &&
-      !is_rejected
-    ) {
+    let eSignStatus: string;
+    if (remoteStatus === 'completed' && is_signed && !is_rejected) {
       eSignStatus = 'completed';
     } else if (is_rejected || (is_active && is_expired)) {
       eSignStatus = 'rejected';
@@ -649,7 +663,7 @@ export class EkycService {
     } else if (is_active && !is_signed && !is_expired && !is_rejected) {
       eSignStatus = 'pending';
     } else {
-      eSignStatus = 'pending'; // Fallback case
+      eSignStatus = 'pending';
     }
 
     await esignRecord.update({
@@ -666,24 +680,47 @@ export class EkycService {
       esign_folder: source_output.esign_folder,
       esign_irn: source_output.esign_irn,
       esigners: source_output.esigners,
-      file_details: source_output.file_details,
+      file_details: {
+        ...source_output.file_details,
+        audit_file: uploadedFiles.audit_file || audit_file,
+        esign_file: uploadedFiles.esign_files.length
+          ? uploadedFiles.esign_files
+          : esign_file,
+      },
       request_details: source_output.request_details,
       esign_details: {
         ...esignRecord.esign_details,
         status: source_output.status,
       },
+      esign_expiry: esignExpiry,
     });
+
     const orderUpdateData: any = {
       e_sign_status: eSignStatus,
     };
+    console.log('orderUpdateData', orderUpdateData);
 
-    // Set completion date when status becomes 'completed'
     if (eSignStatus === 'completed') {
       orderUpdateData.e_sign_customer_completion_date = new Date();
+
+      // Select only the first esign_file
+      const documents = uploadedFiles.esign_files;
+      console.log(documents);
+      console.log(documents.length);
+
+      if (documents.length > 0) {
+        const selectedDoc = documents[0]; // First esign_file
+        orderUpdateData.merged_document = {
+          url: selectedDoc, // Only the first esign_file URL
+          mimeType: 'application/pdf',
+          // size: selectedDoc.size, // Size of the selected file
+          created_at: new Date().toISOString(),
+          // documentIds: [selectedDoc.url.split("/").pop()!], // Only the selected filename
+        };
+      }
     }
 
     await orderData.update(orderUpdateData);
-
     this.logger.info(
       `Updated Order record for task_id: ${task_id}, e_sign_status: ${eSignStatus}`,
     );
@@ -921,6 +958,56 @@ export class EkycService {
           ? HttpStatus.SERVICE_UNAVAILABLE
           : HttpStatus.INTERNAL_SERVER_ERROR,
       );
+    }
+  }
+
+  async uploadToS3(
+    base64Data: string,
+    fileType: string,
+    folder: string,
+    fileName?: string,
+  ): Promise<string | null> {
+    if (!base64Data) return null;
+
+    const buffer = Buffer.from(base64Data, 'base64');
+    const fileExtension = fileType.split('/')[1];
+    const finalFileName = fileName
+      ? `${folder}/${fileName}`
+      : `${folder}/${uuidv4()}.${fileExtension}`;
+
+    const uploadParams = {
+      Bucket: process.env.AWS_S3_BUCKET_NAME!,
+      Key: finalFileName,
+      Body: buffer,
+      ContentType: fileType,
+    };
+
+    const maxRetries = 3;
+    let attempt = 0;
+    while (attempt < maxRetries) {
+      try {
+        await this.s3.send(new PutObjectCommand(uploadParams));
+        const signedUrl = await getSignedUrl(
+          this.s3,
+          new GetObjectCommand({
+            Bucket: process.env.AWS_S3_BUCKET_NAME!,
+            Key: finalFileName,
+          }),
+          { expiresIn: 432000 }, // 5 days expiration
+        );
+        // Mask the signed URL
+        const maskedUrl = `${process.env.API_BASE_URL}/api/v1/documents/esign/${finalFileName}`;
+        console.log('maskedUrl', maskedUrl);
+        return maskedUrl;
+      } catch (error) {
+        attempt++;
+        console.error(`S3 Upload Attempt ${attempt} Failed:`, error);
+        if (attempt === maxRetries) {
+          console.error('S3 Upload Failed after retries:', error);
+          return null;
+        }
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+      }
     }
   }
 }
