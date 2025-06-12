@@ -156,11 +156,11 @@ export class OrdersController {
     @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false }))
     getCheckerOrdersDto: GetCheckerOrdersDto,
   ) {
-    console.log(getCheckerOrdersDto);
-
+    const checkerId = (req as any).user?.sub;
+    console.log('checkerId', checkerId);
+    getCheckerOrdersDto.checkerId = checkerId; // Ensure checkerId is set from the request
     return this.ordersService.getOrdersByChecker(getCheckerOrdersDto);
   }
-
   @Post('get-checker-orders-by-partner-order-id')
   @ApiResponse({ status: 200, description: 'Orders retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Checker ID not found' })
