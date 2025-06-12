@@ -22,7 +22,7 @@ import {
 interface EkycApiResponse {
   action: string;
   completed_at: string;
-  // created_at: string;
+
   group_id: string;
   request_id: string;
   status: 'completed' | 'failed';
@@ -698,24 +698,20 @@ export class EkycService {
     const orderUpdateData: any = {
       e_sign_status: eSignStatus,
     };
-    console.log('orderUpdateData', orderUpdateData);
 
     if (eSignStatus === 'completed') {
       orderUpdateData.e_sign_customer_completion_date = new Date();
 
       // Select only the first esign_file
       const documents = uploadedFiles.esign_files;
-      console.log(documents);
-      console.log(documents.length);
 
       if (documents.length > 0) {
         const selectedDoc = documents[0]; // First esign_file
         orderUpdateData.merged_document = {
           url: selectedDoc, // Only the first esign_file URL
           mimeType: 'application/pdf',
-          // size: selectedDoc.size, // Size of the selected file
+
           created_at: new Date().toISOString(),
-          // documentIds: [selectedDoc.url.split("/").pop()!], // Only the selected filename
         };
       }
     }
@@ -997,7 +993,7 @@ export class EkycService {
         );
         // Mask the signed URL
         const maskedUrl = `${process.env.API_BASE_URL}/api/v1/documents/esign/${finalFileName}`;
-        console.log('maskedUrl', maskedUrl);
+
         return maskedUrl;
       } catch (error) {
         attempt++;

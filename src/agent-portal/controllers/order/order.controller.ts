@@ -157,7 +157,7 @@ export class OrdersController {
     getCheckerOrdersDto: GetCheckerOrdersDto,
   ) {
     const checkerId = (req as any).user?.sub;
-    console.log('checkerId', checkerId);
+
     getCheckerOrdersDto.checkerId = checkerId; // Ensure checkerId is set from the request
     return this.ordersService.getOrdersByChecker(getCheckerOrdersDto);
   }

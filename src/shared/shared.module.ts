@@ -14,7 +14,7 @@ import { CryptoService } from './services/crypto/crypto.service';
   providers: [
     LoggerService,
     ConfigService,
-    // RedisService,
+    RedisService,
     HttpWrapperService,
     TracerService,
     RequestStorageService,
@@ -23,7 +23,7 @@ import { CryptoService } from './services/crypto/crypto.service';
   ],
   exports: [
     LoggerService,
-    // RedisService,
+    RedisService,
     HttpWrapperService,
     // RabbitProducerService,
     TracerService,

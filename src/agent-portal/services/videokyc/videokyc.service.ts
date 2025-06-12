@@ -299,7 +299,6 @@ export class VideokycService {
     let responseData;
     try {
       responseData = await this.retrieveVideokycData(requestData); // Call the function to retrieve data
-      // responseData = await this.retrieveVideokycData({ request_id: v_kyc_profile_id });
     } catch (error) {
       this.logger.error(`Failed to retrieve VKYC data: ${error.message}`);
       throw new HttpException(

@@ -76,7 +76,6 @@ export class EkycController {
       .globalTracer()
       .startSpan('find-one-order-controller');
     try {
-      // return this.ekycService.sendEkycRequest(partner_order_id);
       await this.ordersService.validatePartnerHeaders(partner_id, api_key);
       // Call the service method
       const response = await this.ekycService.sendEkycRequest(
@@ -115,26 +114,6 @@ export class EkycController {
       span.finish();
     }
   }
-
-  // @Post('retrieve-webhook')
-  // @ApiOperation({ summary: 'Retrieve e-KYC data via webhook' })
-  // @ApiResponse({ status: 200, description: 'Webhook processed successfully' })
-  // @ApiResponse({ status: 400, description: 'Invalid request data' })
-  // @ApiResponse({ status: 500, description: 'Internal server error' })
-  // async retrieveEkycWebhook(@Body() data, @Req() req) {
-  //   try {
-  //     this.logger.log(`Received webhook request: ${req.body?.documentId}`);
-
-  //     return await this.ekycService.handleEkycRetrieveWebhook(
-  //       req.body?.documentId,
-  //     );
-  //   } catch (error) {
-  //     throw new HttpException(
-  //       { success: false, message: error.message },
-  //       error.status || HttpStatus.INTERNAL_SERVER_ERROR,
-  //     );
-  //   }
-  // }
 
   @Post('retrieve-webhook')
   @ApiOperation({ summary: 'Retrieve e-KYC data via webhook' })
