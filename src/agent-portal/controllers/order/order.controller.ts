@@ -156,9 +156,8 @@ export class OrdersController {
     @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false }))
     getCheckerOrdersDto: GetCheckerOrdersDto,
   ) {
-    const checkerId = (req as any).user?.sub;
-    console.log('checkerId', checkerId);
-    getCheckerOrdersDto.checkerId = checkerId; // Ensure checkerId is set from the request
+    console.log(getCheckerOrdersDto);
+
     return this.ordersService.getOrdersByChecker(getCheckerOrdersDto);
   }
 

@@ -548,8 +548,13 @@ export class OrdersService {
 
     try {
       const orders = await this.orderRepository.findAll({
-        where: whereCondition,
-        order: [['created_at', 'DESC']],
+        where: {
+          checker_id: checkerId,
+          // v_kyc_status: {
+          //   [Op.or]: ['N/A', 'completed', 'not required'],
+          // },
+          e_sign_status: 'completed',
+        },
         attributes: {
           include: [
             'incident_completion_date',
@@ -577,13 +582,13 @@ export class OrdersService {
           },
           {
             model: this.esignRepository,
-            as: 'esigns', // Make sure your association alias is correct
+            as: 'esigns',
             required: false,
-            attributes: ['esign_doc_id', 'status'], // You can include more if needed
+            attributes: ['esign_doc_id', 'status'],
           },
         ],
       });
-
+      // return orders
       // Fill missing completion dates if not present
       for (const order of orders) {
         if (
@@ -599,20 +604,46 @@ export class OrdersService {
         }
       }
 
-      // Normalize and map orders
+      // Normalize and transform
       const transformedOrders = orders.map((order) => {
         const jsonOrder = order.toJSON() as any;
 
+        // ✅ Declare only once, at the top of the map function
         const normalizeStatus = (status: any) => {
-          if (typeof status === 'string') return status.toLowerCase();
-          if (typeof status === 'boolean')
+          if (typeof status === 'string') {
+            const s = status.toLowerCase();
+            if (s === 'n/a') return 'not_required'; // ✅ fix here
+            return s;
+          }
+          if (typeof status === 'boolean') {
             return status ? 'completed' : 'not_completed';
+          }
           return 'not_completed';
         };
 
+        // ✅ Log debug info
+        console.log({
+          orderId: jsonOrder.id,
+          vkycStatusRaw: jsonOrder.v_kyc_status,
+          typeofVkycStatusRaw: typeof jsonOrder.v_kyc_status,
+          normalizedVkycStatus: normalizeStatus(jsonOrder.v_kyc_status),
+          esignStatus: normalizeStatus(jsonOrder.e_sign_status),
+        });
+
         const incidentStatus = normalizeStatus(jsonOrder.incident_status);
-        const vkycStatus = normalizeStatus(jsonOrder.v_kyc_status);
         const esignStatus = normalizeStatus(jsonOrder.e_sign_status);
+        const rawVkycStatus = jsonOrder.v_kyc_status;
+        const vkycStatus = normalizeStatus(rawVkycStatus);
+
+        // ✅ Ensure all vkyc cases (string or boolean) are handled
+        const vkycStatusRawNormalized =
+          typeof rawVkycStatus === 'string'
+            ? rawVkycStatus.toLowerCase()
+            : rawVkycStatus;
+
+        const isTransactionCompleted =
+          esignStatus === 'completed' &&
+          (vkycStatus === 'completed' || vkycStatus === 'not_required');
 
         return {
           ...jsonOrder,
@@ -628,15 +659,25 @@ export class OrdersService {
             esignStatus === 'completed'
               ? jsonOrder.e_sign_customer_completion_date
               : 'N/A',
-          esign_doc_id: jsonOrder.esign_doc_id,
+          esign_doc_id: jsonOrder.e_sign_link_doc_id,
+          transaction_status: isTransactionCompleted
+            ? 'completed'
+            : 'not_completed',
         };
       });
 
+      const finalOrders =
+        transaction_type === 'completed'
+          ? transformedOrders.filter(
+              (order) => order.transaction_status === 'completed',
+            )
+          : transformedOrders;
+
       return {
         message: `Orders assigned to checker ${checkerId}`,
-        totalOrders: transformedOrders.length,
+        totalOrders: finalOrders.length,
         filterApplied: transaction_type,
-        orders: transformedOrders,
+        orders: finalOrders,
       };
     } catch (error) {
       throw new Error(`Failed to fetch orders: ${error.message}`);
