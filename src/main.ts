@@ -38,43 +38,6 @@ async function bootstrap() {
     credentials: true, // Allow cookies and credentials
   });
 
-  // app.use((req: Request, res: Response, next: NextFunction) => {
-  //   const allowedOrigins = [
-  //     'http://localhost:3000',
-  //     'http://127.0.0.1:3000',
-  //     'http://localhost:3001',
-  //     'http://localhost:8000',
-  //     'http://127.0.0.1:8000',
-  //     'http://13.201.102.229',
-  //     'https://13.201.102.229',
-  //     'http://nium.thestorywallcafe.com',
-  //     'https://nium.thestorywallcafe.com',
-  //     'https://nium-forex-agent-portal.vercel.app',
-  //     'https://sandbox-backoffice.instarem.com',
-  //   ];
-
-  //   const origin = req.headers.origin;
-  //   if (allowedOrigins.includes(origin)) {
-  //     res.header('Access-Control-Allow-Origin', origin);
-  //   }
-
-  //   res.header(
-  //     'Access-Control-Allow-Methods',
-  //     'GET, POST, PUT, DELETE, OPTIONS',
-  //   );
-  //   res.header(
-  //     'Access-Control-Allow-Headers',
-  //     'Content-Type, Authorization, partner_id, api_key, x-encrypted-key, x-iv',
-  //   );
-  //   res.header('Access-Control-Allow-Credentials', 'true');
-
-  //   if (req.method === 'OPTIONS') {
-  //     return res.sendStatus(200);
-  //   }
-
-  //   next();
-  // });
-
   app.use(helmet());
   // Increase the JSON body size limit to 1MB (or adjust as needed)
   app.use(json({ limit: '5mb' })); // 5mb = 5120 * 1024 bytes
@@ -110,8 +73,6 @@ async function bootstrap() {
   // Apply proxy middleware for '/captures' route
   app.use('/sign/*', createProxyMiddleware(proxyOptionsEsign));
 
-  // listen for kill signal
-  // app.enableShutdownHooks();
   // Global Unhandled Promise Catcher
   process.on('unhandledRejection', (reason, promise) => {
     logger.error('Unhandled Promise Rejection');

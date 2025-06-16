@@ -37,7 +37,7 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Get()
-  // @UseInterceptors(AESEncryptionInterceptor)
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'List of orders' })
   async findAll() {
     const span = opentracing
@@ -53,7 +53,7 @@ export class OrdersController {
   }
 
   @Post('generate-order')
-  // @UseInterceptors(AESEncryptionInterceptor)
+  @UseInterceptors(AESEncryptionInterceptor)
   async createOrder(
     @Headers('api_key') api_key: string,
     @Headers('partner_id') partner_id: string,
@@ -113,7 +113,7 @@ export class OrdersController {
   }
 
   @Get('unassigned-orders')
-  // @UseInterceptors(AESEncryptionInterceptor)
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'List of orders without a checker' })
   async getUnassignedOrders() {
     return this.ordersService.getUnassignedOrders();
@@ -148,7 +148,7 @@ export class OrdersController {
 
   @UseGuards(JwtGuard)
   @Post('get-checker-orders')
-  // @UseInterceptors(AESEncryptionInterceptor)
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'Orders retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Checker ID not found' })
   async getCheckerOrders(

@@ -549,7 +549,7 @@ export class OrdersService {
     try {
       const orders = await this.orderRepository.findAll({
         where: whereCondition,
-        order: [['created_at', 'DESC']],
+        order: [['created_at', 'ASC']],
         attributes: {
           include: [
             'incident_completion_date',
@@ -782,7 +782,6 @@ export class OrdersService {
         'videos',
       ),
 
-      // Only include attributes: ['resources_documents_files','resources_images_files','resources_videos_files'],
       vkycs: [],
     };
 
@@ -813,11 +812,7 @@ export class OrdersService {
       case 'pending':
         return {
           ...baseCondition,
-          [Op.and]: [
-            { incident_status: null },
-            // { is_v_kyc_required: false },
-            // { e_sign_status: null },
-          ],
+          [Op.and]: [{ incident_status: null }],
         };
 
       case 'rejected':
