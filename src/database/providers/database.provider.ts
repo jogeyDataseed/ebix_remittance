@@ -32,13 +32,12 @@ export const databaseProviders = [
           nest: true,
         },
         dialectOptions: {
+          ssl: {
+            require: true,
+            rejectUnauthorized: false, // Set to true if you have a valid cert
+          },
           connectTimeout: 3000,
           application_name: config.get('SERVICE_NAME'),
-        },
-        pool: {
-          max: parseInt(config.get('PGMAX'), 10) || 5,
-          min: 1,
-          idle: config.get('PGIDLETIMEOUT'),
         },
       });
       await sequelize.addModels(models);
