@@ -17,6 +17,7 @@ import {
   GetCheckerOrdersDto,
   UpdateOrderDetailsDto,
   GetOrderDetailsDto,
+  GetOrderByPartnerOrderIdDto,
 } from '../../dto/order.dto';
 import { LoggerService } from '../../../shared/services/logger/logger.service'; // Adjust path as needed
 import * as opentracing from 'opentracing';
@@ -68,6 +69,10 @@ export class OrdersService {
     private readonly purposeTypeRepository: typeof Purpose,
     @Inject('TRANSACTION_TYPE_REPOSITORY')
     private readonly transactionTypeRepository: typeof transaction_type,
+    @Inject('E_SIGN_REPOSITORY')
+    private readonly esignRepository: typeof ESign,
+    @Inject('V_KYC_REPOSITORY')
+    private readonly vkycRepository: typeof Vkyc,
     private readonly logger: LoggerService, // ✅ Add this
   ) {}
 
@@ -130,7 +135,7 @@ export class OrdersService {
       const orderData = {
         partner_id: partner?.id,
         partner_order_id: createOrderDto.partner_order_id,
-        transaction_type_id: createOrderDto.transaction_type_id,
+        transaction_type: createOrderDto.transaction_type_id,
         is_esign_required: createOrderDto.is_e_sign_required,
         is_v_kyc_required: createOrderDto.is_v_kyc_required,
         purpose_type: createOrderDto.purpose_type_id,
@@ -140,8 +145,8 @@ export class OrdersService {
         customer_pan: createOrderDto.customer_pan,
         nium_order_id: niumOrderId, // Assigning the generated nium_order_id
         order_status: 'pending', // Default value
-        e_sign_status: 'pending', // Default value
-        v_kyc_status: 'pending', // Default value
+        e_sign_status: createOrderDto.is_e_sign_required ? 'pending' : 'N/A',
+        v_kyc_status: createOrderDto.is_v_kyc_required ? 'pending' : 'N/A',
         created_by: partner?.id,
         updated_by: partner?.id,
       };
@@ -168,9 +173,6 @@ export class OrdersService {
       .startSpan('find-all-orders', { childOf: span });
 
     try {
-      // const orders = await this.orderRepository.findAll({
-
-      // });
       const orders = await this.orderRepository.findAll({
         include: [
           {
@@ -192,6 +194,18 @@ export class OrdersService {
               Op.eq,
               Sequelize.col('Order.id'),
             ),
+          },
+          {
+            model: transaction_type,
+            as: 'transaction_type_name',
+            required: false,
+            attributes: ['id', 'name', 'hashed_key'],
+          },
+          {
+            model: Purpose,
+            as: 'purpose_type_name',
+            required: false,
+            attributes: ['id', 'purpose_name'],
           },
         ],
       });
@@ -295,7 +309,6 @@ export class OrdersService {
       // const regeneratedEsignCount = order.esigns?.length || 0;
       const regeneratedEsignCount =
         order.esigns?.length > 1 ? order.esigns.length - 1 : 0;
-
       const result: FilteredOrder = {
         partner_order_id: order.partner_order_id,
         nium_order_id: order.nium_order_id,
@@ -303,8 +316,11 @@ export class OrdersService {
         is_esign_required: order.is_esign_required,
         is_v_kyc_required: order.is_v_kyc_required,
         // eSign details
-        e_sign_status:
-          latestEsign?.status == 'completed' ? 'completed' : 'pending',
+        e_sign_status: order.is_esign_required
+          ? latestEsign?.status == 'completed'
+            ? 'completed'
+            : 'pending'
+          : 'N/A',
         e_sign_link:
           latestEsign?.esign_details?.[0]?.esign_url || order.e_sign_link,
         e_sign_link_status: latestEsign?.esign_details?.[0]?.url_status,
@@ -511,9 +527,126 @@ export class OrdersService {
     };
   }
 
+  // Service method with proper logic flow
   async getOrdersByChecker(dto: GetCheckerOrdersDto) {
-    const { checkerId } = dto;
+    const { checkerId, transaction_type = 'all' } = dto;
 
+    // Find checker by hashed key
+    const checker = await this.userRepository.findOne({
+      where: { id: checkerId },
+      attributes: ['id'],
+    });
+
+    if (!checker) {
+      throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
+    }
+
+    const whereCondition = this.buildWhereCondition(
+      checker.id,
+      transaction_type,
+    );
+
+    try {
+      const orders = await this.orderRepository.findAll({
+        where: whereCondition,
+        order: [['created_at', 'ASC']],
+        attributes: {
+          include: [
+            'incident_completion_date',
+            'e_sign_customer_completion_date',
+            'v_kyc_customer_completion_date',
+            'incident_status',
+            'e_sign_status',
+            'v_kyc_status',
+            'transaction_type',
+            'e_sign_link_doc_id',
+          ],
+        },
+        include: [
+          {
+            model: this.transactionTypeRepository,
+            as: 'transaction_type_name',
+            required: false,
+            attributes: ['id', 'name', 'hashed_key'],
+          },
+          {
+            model: this.purposeTypeRepository,
+            as: 'purpose_type_name',
+            required: false,
+            attributes: ['id', 'purpose_name'],
+          },
+          {
+            model: this.esignRepository,
+            as: 'esigns', // Make sure your association alias is correct
+            required: false,
+            attributes: ['esign_doc_id', 'status'], // You can include more if needed
+          },
+        ],
+      });
+
+      // Fill missing completion dates if not present
+      for (const order of orders) {
+        if (
+          !order.incident_completion_date ||
+          !order.e_sign_customer_completion_date ||
+          !order.v_kyc_customer_completion_date
+        ) {
+          const now = new Date();
+          order.incident_completion_date ??= now;
+          order.e_sign_customer_completion_date ??= now;
+          order.v_kyc_customer_completion_date ??= now;
+          await order.save();
+        }
+      }
+
+      // Normalize and map orders
+      const transformedOrders = orders.map((order) => {
+        const jsonOrder = order.toJSON() as any;
+
+        const normalizeStatus = (status: any) => {
+          if (typeof status === 'string') return status.toLowerCase();
+          if (typeof status === 'boolean')
+            return status ? 'completed' : 'not_completed';
+          return 'not_completed';
+        };
+
+        const incidentStatus = normalizeStatus(jsonOrder.incident_status);
+        const vkycStatus = normalizeStatus(jsonOrder.v_kyc_status);
+        const esignStatus = normalizeStatus(jsonOrder.e_sign_status);
+
+        return {
+          ...jsonOrder,
+          incident_completion_date:
+            incidentStatus === 'completed'
+              ? jsonOrder.incident_completion_date
+              : 'N/A',
+          v_kyc_customer_completion_date:
+            vkycStatus === 'completed'
+              ? jsonOrder.v_kyc_customer_completion_date
+              : 'N/A',
+          e_sign_customer_completion_date:
+            esignStatus === 'completed'
+              ? jsonOrder.e_sign_customer_completion_date
+              : 'N/A',
+          esign_doc_id: jsonOrder.esign_doc_id,
+        };
+      });
+
+      return {
+        message: `Orders assigned to checker ${checkerId}`,
+        totalOrders: transformedOrders.length,
+        filterApplied: transaction_type,
+        orders: transformedOrders,
+      };
+    } catch (error) {
+      throw new Error(`Failed to fetch orders: ${error.message}`);
+    }
+  }
+
+  async getOrderByPartnerOrderId(dto: GetOrderByPartnerOrderIdDto) {
+    const { checkerId, partner_order_id } = dto;
+
+    // Find checker by hashed key
     const checker = await this.userRepository.findOne({
       where: { hashed_key: checkerId },
       attributes: ['id'],
@@ -523,43 +656,195 @@ export class OrdersService {
       throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
     }
 
-    const whereCondition: any = { checker_id: checker.id };
-    const transactiontype = dto.transaction_type;
-    if (transactiontype === 'all') {
-      whereCondition.order_status != 'Completed';
-    } else if (transactiontype === 'completed') {
-      whereCondition.order_status = 'Completed';
-    } else {
-      whereCondition.order_status = {
-        [Op.or]: ['Pending', null],
-      };
-    }
+    // Fetch order by partner_order_id and checker_id
+    const order = await this.orderRepository.findOne({
+      where: {
+        partner_order_id,
+        checker_id: checker.id,
+      },
+      attributes: {
+        include: [
+          'incident_completion_date',
+          'e_sign_customer_completion_date',
+          'v_kyc_customer_completion_date',
+          'incident_status',
+          'e_sign_status',
+          'v_kyc_status',
+        ],
+      },
 
-    const orders = await this.orderRepository.findAll({
-      where: whereCondition,
-      order: [['created_at', 'DESC']],
       include: [
         {
-          model: transaction_type,
+          model: this.transactionTypeRepository,
           as: 'transaction_type_name',
           required: false,
           attributes: ['id', 'name'],
         },
         {
-          model: Purpose,
+          model: this.purposeTypeRepository,
           as: 'purpose_type_name',
           required: false,
           attributes: ['id', 'purpose_name'],
         },
+        {
+          model: this.esignRepository,
+          as: 'esigns',
+          required: false,
+        },
+        {
+          model: this.vkycRepository,
+          as: 'vkycs',
+          required: false,
+          attributes: [
+            'resources_documents_files',
+            'resources_images_files',
+            'resources_videos_files',
+          ], // Fetch only resources_videos_files
+        },
       ],
     });
 
-    return {
-      message: `Orders assigned to checker ${checkerId}`,
-      totalOrders: orders.length,
-      filterApplied: transaction_type || 'all',
-      orders,
+    if (!order) {
+      throw new NotFoundException(
+        `Order with partner_order_id ${partner_order_id} not found for checker ${checkerId}.`,
+      );
+    }
+
+    // Determine the latest vKYC attempt (highest attempt_number)
+    const latestVkyc =
+      order.vkycs?.sort((a, b) => b.attempt_number - a.attempt_number)?.[0] ||
+      null;
+
+    // Set default dates if null
+    const now = new Date();
+    if (
+      !order.incident_completion_date ||
+      !order.e_sign_customer_completion_date ||
+      !order.v_kyc_customer_completion_date
+    ) {
+      order.incident_completion_date ??= now;
+      order.e_sign_customer_completion_date ??= now;
+      order.v_kyc_customer_completion_date ??= now;
+      await order.save();
+    }
+
+    function flattenResources(
+      resourcesArray: string[] | undefined,
+      type: 'documents' | 'images' | 'videos',
+    ) {
+      if (!Array.isArray(resourcesArray)) return {};
+
+      if (type === 'videos') {
+        // For videos, specific keys agent/customer
+        return {
+          agent: resourcesArray.find((url) => url.includes('agent.mp4')),
+          customer: resourcesArray.find((url) => url.includes('customer.mp4')),
+        };
+      }
+
+      // For documents or images, create numbered keys
+      return resourcesArray.reduce(
+        (acc, url, i) => {
+          const key = type === 'documents' ? `doc_${i + 1}` : `image_${i + 1}`;
+          acc[key] = url;
+          return acc;
+        },
+        {} as Record<string, string>,
+      );
+    }
+
+    const jsonOrder = order.toJSON();
+
+    const transformedOrder = {
+      ...jsonOrder,
+
+      v_kyc_customer_completion_date:
+        jsonOrder.v_kyc_status === 'completed'
+          ? jsonOrder.v_kyc_customer_completion_date
+          : 'N/A',
+
+      e_sign_customer_completion_date:
+        jsonOrder.e_sign_status === 'completed'
+          ? jsonOrder.e_sign_customer_completion_date
+          : 'N/A',
+
+      // Flatten all resource files accordingly
+      resources_documents_files: flattenResources(
+        latestVkyc?.resources_documents_files,
+        'documents',
+      ),
+      resources_images_files: flattenResources(
+        latestVkyc?.resources_images_files,
+        'images',
+      ),
+      resources_videos_files: flattenResources(
+        latestVkyc?.resources_videos_files,
+        'videos',
+      ),
+
+      vkycs: [],
     };
+
+    return {
+      message: `Order ${partner_order_id} retrieved for checker ${checkerId}`,
+      order: transformedOrder,
+    };
+  }
+
+  // Helper method to build where conditions
+  private buildWhereCondition(
+    checkerId: string | number,
+    transaction_type: string,
+  ) {
+    const baseCondition = { checker_id: checkerId };
+
+    switch (transaction_type) {
+      case 'completed':
+        return {
+          ...baseCondition,
+          incident_status: true,
+          v_kyc_status: {
+            [Op.or]: ['completed', 'N/A'],
+          },
+          e_sign_status: 'completed',
+        };
+
+      case 'pending':
+        return {
+          ...baseCondition,
+          [Op.and]: [{ incident_status: null }],
+        };
+
+      case 'rejected':
+        return {
+          ...baseCondition,
+          [Op.or]: [
+            { order_status: 'rejected' },
+            { incident_status: false },
+            { v_kyc_status: 'rejected' },
+            { e_sign_status: 'rejected' },
+          ],
+        };
+
+      case 'approved':
+        return {
+          ...baseCondition,
+          [Op.and]: [
+            { order_status: { [Op.ne]: 'completed' } }, // not completed
+            {
+              [Op.or]: [
+                { incident_status: true },
+                { v_kyc_status: 'completed' },
+                { e_sign_status: 'completed' },
+              ],
+            },
+          ],
+        };
+
+      case 'all':
+      default:
+        return; // just return all for the checker
+    }
   }
 
   async updateOrderDetails(dto: UpdateOrderDetailsDto) {
@@ -593,6 +878,12 @@ export class OrdersService {
     order.nium_invoice_number = nium_invoice_number;
     order.incident_status = incident_status;
     order.incident_checker_comments = incident_checker_comments;
+
+    // Set incident completion date when incident_status becomes true (completed/approved)
+    if (incident_status === true) {
+      order.incident_completion_date = new Date();
+    }
+
     await order.save();
 
     return {
@@ -634,54 +925,40 @@ export class OrdersService {
   }
 
   async getUnassignedOrders(): Promise<Order[]> {
-    const orders = await this.orderRepository.findAll({
-      where: { checker_id: null },
-      raw: true,
-    });
+    try {
+      const orders = await this.orderRepository.findAll({
+        where: {
+          checker_id: null,
+          v_kyc_status: {
+            [Op.or]: ['N/A', 'completed'],
+          },
+          e_sign_status: 'completed',
+        },
+        order: [['created_at', 'DESC']],
+        include: [
+          {
+            model: this.transactionTypeRepository,
+            as: 'transaction_type_name',
+            required: false,
+            attributes: ['id', 'name', 'hashed_key'],
+          },
+          {
+            model: this.purposeTypeRepository,
+            as: 'purpose_type_name',
+            required: false,
+            attributes: ['id', 'purpose_name', 'hashed_key'],
+          },
+        ],
+      });
 
-    const transactionTypes = await this.transactionTypeRepository.findAll({
-      attributes: ['hashed_key', 'name'],
-      // attributes: ['hashed_key', 'transaction_type'],
-
-      raw: true,
-    });
-
-    const transactionTypeMap = transactionTypes.reduce(
-      (acc, type) => {
-        acc[type.hashed_key] = type.name;
-        return acc;
-      },
-      {} as Record<string, string>,
-    );
-
-    // sequelizeOrderInstance.purpose_type =
-    //   purposeTypeMap[order.purpose_type] || null;
-
-    const purposeTypes = await this.purposeTypeRepository.findAll({
-      attributes: ['hashed_key', 'purposeName'],
-      raw: true,
-    });
-
-    const purposeTypeMap = purposeTypes.reduce(
-      (acc, type) => {
-        acc[type.hashed_key] = type.purposeName;
-        // acc[type.hashed_key] = type.purpose_name;
-        return acc;
-      },
-      {} as Record<string, string>,
-    );
-
-    return orders.map((order) => {
-      const sequelizeOrderInstance = this.orderRepository.build(order); // Convert plain object to Sequelize instance
-      sequelizeOrderInstance.transaction_type =
-        transactionTypeMap[order.transaction_type] || null;
-      sequelizeOrderInstance.purpose_type =
-        purposeTypeMap[order.purpose_type] || null;
-      return sequelizeOrderInstance;
-    });
+      return orders.length > 0 ? orders : [];
+    } catch (error) {
+      this.logger.error('Error fetching unassigned orders:', error);
+      throw new Error('Failed to fetch unassigned orders.');
+    }
   }
 
-  async getOrderStatusCounts() {
+  async getOrderStatusCounts(checkerId: string) {
     try {
       const orderCounts = await this.orderRepository.findAll({
         attributes: [
@@ -774,6 +1051,9 @@ export class OrdersService {
             'esignRejected',
           ],
         ],
+        where: {
+          checker_id: checkerId, // 👈 Filter by checker_id
+        },
         raw: true,
       });
 

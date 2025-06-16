@@ -95,7 +95,7 @@ export class PdfService {
               Bucket: process.env.AWS_S3_BUCKET_NAME,
               Key: file.Key,
             }),
-            { expiresIn: 3600 },
+            { expiresIn: 432000 }, // 5 days in seconds
           );
           return {
             name: file.Key.replace(prefix, ''),
@@ -179,7 +179,7 @@ export class PdfService {
         Bucket: process.env.AWS_S3_BUCKET_NAME,
         Key: s3Key,
       }),
-      { expiresIn: 3600 },
+      { expiresIn: 432000 }, // 5 days in seconds
     );
 
     const response = await axios.get(signedUrl, {
@@ -238,7 +238,7 @@ export class PdfService {
           Bucket: process.env.AWS_S3_BUCKET_NAME,
           Key: newFileKey,
         }),
-        { expiresIn: 3600 },
+        { expiresIn: 432000 }, // 5 days in seconds
       );
       return {
         message: 'File updated successfully.',
@@ -390,7 +390,7 @@ export class PdfService {
         Bucket: process.env.AWS_S3_BUCKET_NAME,
         Key: individualKey,
       }),
-      { expiresIn: 3600 },
+      { expiresIn: 432000 }, // 5 days in seconds
     );
     const individualMaskedUrl = individualSignedUrl;
 
@@ -742,7 +742,7 @@ export class PdfService {
     newFileMimeType?: string,
   ) {
     const prefix = `${folderName}/`;
-    const MAX_SIZE_BYTES = 1 * 1024 * 1024; // 1MB
+    const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
     const listParams = {
       Bucket: process.env.AWS_S3_BUCKET_NAME,
@@ -766,7 +766,7 @@ export class PdfService {
           Bucket: process.env.AWS_S3_BUCKET_NAME,
           Key: file.Key,
         }),
-        { expiresIn: 3600 },
+        { expiresIn: 7 * 24 * 60 * 60 }, // 7 days in seconds
       );
       const response = await axios.get(signedUrl, {
         responseType: 'arraybuffer',
@@ -843,18 +843,9 @@ export class PdfService {
     );
     // ACL: "public-read", // ✅ Ensures permanent public access
 
-    const mergedSignedUrl = await getSignedUrl(
-      this.s3,
-      new GetObjectCommand({
-        Bucket: process.env.AWS_S3_BUCKET_NAME,
-        Key: mergedKey,
-      }),
-      { expiresIn: 3600 },
-    );
-
     // ✅ Construct permanent public URL instead of using signed URL
     const mergedPublicUrl = `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${mergedKey}`;
-    const maskedUrl = `${process.env.API_BASE_URL}/v1/api/documents/esign/${mergedKey}`;
+    const maskedUrl = `${process.env.API_BASE_URL}/api/v1/documents/esign/${mergedKey}`;
 
     return {
       files: [

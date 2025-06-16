@@ -33,6 +33,7 @@ export class JwtGuard implements CanActivate {
       }
 
       (request as any).user = decoded;
+
       return true;
     } catch (error) {
       throw new UnauthorizedException('Invalid or expired token');

@@ -5,36 +5,21 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import {
+  S3Client,
+  GetObjectCommand,
+  PutObjectCommand,
+  ObjectCannedACL,
+} from '@aws-sdk/client-s3';
+
+import { v4 as uuidv4 } from 'uuid';
+
 import axios, { AxiosError } from 'axios';
 import * as opentracing from 'opentracing';
-import { Vkyc } from '../../../database/models/vkyc.model';
+import { Vkyc } from 'src/database/models/vkyc.model';
 import { OrdersService } from '../order/order.service';
-import { Order } from '../../../database/models/order.model';
-
-// Define interfaces for request and response payloads
-interface VideoKycRequestPayload {
-  reference_id: string;
-  config: {
-    id: string;
-    overrides: Record<string, any>;
-  };
-  data: {
-    addresses: any[];
-  };
-}
-
-interface VideoKycResponse {
-  success: boolean; // Add this field
-  status: string;
-  message: string;
-  data: any;
-}
-
-interface VideoKycResponseOld {
-  // Define the expected structure of the response data
-  status: string;
-  data: any;
-}
+import { Order } from 'src/database/models/order.model';
 
 @Injectable()
 export class VideokycService {
@@ -43,14 +28,12 @@ export class VideokycService {
   private readonly RETRIEVE_API_URL =
     'https://eve.idfy.com/v3/tasks/sync/generate/esign_retrieve';
 
-  // private readonly API_URL = process.env.VKYC_REQUEST_API_URL;  // Get from .env
-  // private readonly API_KEY=process.env.VKYC_REQUEST_API_KEY
-  // private readonly ACCOUNT_ID = process.env.VKYC_ACCOUNT_ID; // Get from .env
   private readonly CONFIG_ID = process.env.VKYC_CONFIG_ID; // Get from .env
   private readonly API_KEY = 'fbb65739-9015-4d88-b2f5-5057e1b1f07e';
   private readonly ACCOUNT_ID =
     'e1628d9a6e50/7afd3aae-730e-41ff-aa4c-0914ef4dbbe0';
   private readonly logger = new Logger(VideokycService.name);
+  private readonly s3: S3Client;
 
   constructor(
     @Inject('ORDER_REPOSITORY')
@@ -58,9 +41,16 @@ export class VideokycService {
     @Inject('V_KYC_REPOSITORY')
     private readonly vkycRepository: typeof Vkyc,
     private readonly orderService: OrdersService,
-  ) {}
+  ) {
+    this.s3 = new S3Client({
+      region: process.env.AWS_REGION,
+      credentials: {
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+      },
+    });
+  }
 
-  // Send Video KYC request
   async sendVideokycRequest(orderId: string): Promise<any> {
     this.logger.log(`Processing v-KYC request for order: ${orderId}`);
 
@@ -70,6 +60,7 @@ export class VideokycService {
 
     try {
       const span = opentracing.globalTracer().startSpan('fetch-order-details');
+
       orderDetails = await this.orderService.findOne(span, orderId);
       span.finish();
 
@@ -79,6 +70,7 @@ export class VideokycService {
           HttpStatus.NOT_FOUND,
         );
       }
+
       // ✅ **Check if v-KYC is required** ✅
       if (!orderDetails.dataValues.is_v_kyc_required) {
         return {
@@ -92,6 +84,9 @@ export class VideokycService {
         where: { partner_order_id: orderId },
       });
       attemptNumber = previousAttempts + 1; // Increment attempt count
+
+      // Log the attempt number
+
       const timestamp = Date.now(); // Get the current timestamp in milliseconds
       currentOrderId = `${orderId}-${timestamp}`; // Append the timestamp to the original orderId
 
@@ -138,6 +133,7 @@ export class VideokycService {
       responseData = response.data;
 
       // ✅ **Store the successful v-KYC response in the database** ✅
+
       const vkycData = {
         partner_order_id: orderId, // The partner's order ID
         reference_id: currentOrderId, // Updated order ID
@@ -154,6 +150,7 @@ export class VideokycService {
 
       // Save to vkycs table
       await Vkyc.create(vkycData);
+
       // ✅ **Update the 'orders' table with reference_id and profile_id** ✅
 
       let is_video_kyc_link_regenerated = false;
@@ -189,7 +186,7 @@ export class VideokycService {
 
       try {
         await this.orderService.updateOrder(childSpan, orderId, {
-          v_kyc_link: response.data.capture_link, // v-KYC link from response
+          v_kyc_link: response.data.capture_link || null, // v-KYC link from response
           v_kyc_link_expires: new Date(
             response.data.capture_expires_at,
           ).toISOString(), // Convert expiration time to Date
@@ -238,7 +235,7 @@ export class VideokycService {
       );
 
       if (error.response) {
-        this.logger.error('Error Response:', error.response.data);
+        console.error('Error Response:', error.response.data);
       }
 
       throw new HttpException(
@@ -251,50 +248,46 @@ export class VideokycService {
       );
     }
   }
-  async handleEkycRetrieveWebhook(partner_order_id: string): Promise<any> {
-    const token = process.env.API_KEY; // Fetch from .env
-    if (!token || typeof token !== 'string') {
-      throw new HttpException(
-        'Invalid or missing API key in configuration',
-        HttpStatus.BAD_REQUEST,
-      );
+
+  async handleEkycRetrieveWebhook(profile_id: string): Promise<any> {
+    const token = process.env.API_KEY;
+    if (!token) {
+      throw new HttpException('Missing API key', HttpStatus.BAD_REQUEST);
     }
-    if (!partner_order_id) {
+    if (!profile_id) {
       throw new HttpException(
-        'Missing required field: partner_order_id',
+        'Missing required field: profile_id',
         HttpStatus.BAD_REQUEST,
       );
     }
 
-    this.logger.log(
-      `Processing e-KYC retrieve webhook for partner_order_id: ${partner_order_id}`,
-    );
-    // Fetch order details including partner_id and esign_doc_id
+    this.logger.log(`Processing VKYC webhook for profile_id: ${profile_id}`);
+
     const order = await this.orderRepository.findOne({
-      where: { partner_order_id },
+      where: { v_kyc_profile_id: profile_id },
       include: [{ model: Vkyc, as: 'vkycs' }],
     });
 
     if (!order) {
-      this.logger.warn(
-        `No order found for partner_order_id: ${partner_order_id}`,
-      );
+      this.logger.warn(`No order found for profile_id: ${profile_id}`);
       throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
     }
 
-    const vkycRecords = order?.dataValues?.vkycs || [];
-
-    if (!vkycRecords.length) {
-      this.logger.warn(
-        `No ESign records found for partner_order_id: ${partner_order_id}`,
-      );
-      throw new HttpException('No vkyc Records found', HttpStatus.NOT_FOUND);
+    if (!order.is_v_kyc_required) {
+      this.logger.log(`VKYC not required for profile_id: ${profile_id}`);
+      return { success: true, message: 'VKYC not required', data: null };
     }
+
+    const vkycRecords = order?.dataValues?.vkycs || [];
+    // const vkycRecords = order.vkycs || [];
+    if (!vkycRecords.length) {
+      this.logger.warn(`No VKYC records found for profile_id: ${profile_id}`);
+      throw new HttpException('No VKYC records found', HttpStatus.NOT_FOUND);
+    }
+
     const v_kyc_profile_id = order?.dataValues?.v_kyc_profile_id; // Adjust field name if different
+
     if (!v_kyc_profile_id) {
-      this.logger.warn(
-        `No v_kyc_profile_id found in order for partner_order_id: ${partner_order_id}`,
-      );
       throw new HttpException(
         'v_kyc_profile_id not available',
         HttpStatus.BAD_REQUEST,
@@ -302,67 +295,179 @@ export class VideokycService {
     }
     // Prepare request payload
     const requestData = { request_id: v_kyc_profile_id }; // Creating requestData object with profile_id
-    const responseData = await this.retrieveVideokycData(requestData); // Call the function to retrieve data
 
-    if (!responseData) {
+    let responseData;
+    try {
+      responseData = await this.retrieveVideokycData(requestData); // Call the function to retrieve data
+    } catch (error) {
+      this.logger.error(`Failed to retrieve VKYC data: ${error.message}`);
       throw new HttpException(
         'Failed to retrieve VKYC data',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
-    // Extract eSign URL from resources.documents if available (post-VKYC)
-    const v_kyc_link_status =
-      responseData.status === 'completed' ? 'completed' : 'pending';
-    const v_kyc_completed_by_customer =
-      v_kyc_link_status === 'completed' ? 'completed' : 'pending';
-    const esignDoc = responseData.resources?.documents?.find(
-      (doc) => doc.type === 'profile_report',
+
+    if (!responseData) {
+      throw new HttpException(
+        'VKYC data retrieval returned empty response',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+    const resources = responseData?.resources || {};
+
+    // Extract profile report document URL
+    const vkycDocumentsProfileReport =
+      resources.documents?.find((doc) => doc.type === 'profile_report') || null;
+    const vkycDocuments = vkycDocumentsProfileReport?.value || null;
+    const profileReportUrl = vkycDocumentsProfileReport?.value || null;
+
+    // Extract images
+    const vkycImagesDataSelfie =
+      resources.images?.find((img) => img.type === 'selfie') || null;
+    const vkycImagesDataPan =
+      resources.images?.find((img) => img.type === 'ind_pan') || null;
+    const vkycImagesDataOthers =
+      resources.images?.filter((img) => img.type === 'others') || [];
+
+    // Extract videos
+    const vkycVideosAgent =
+      resources.videos?.find((video) => video.attr === 'agent') || null;
+    const vkycVideosCustomer =
+      resources.videos?.find((video) => video.attr === 'customer') || null;
+
+    // Ensure resources.text is always an array before calling find()
+    const textResources = Array.isArray(resources.text) ? resources.text : [];
+
+    // Extract location, name, and DOB
+    const vkycLocation =
+      textResources.find((txt) => txt.attr === 'location')?.value || null;
+    const vkycName =
+      textResources.find((txt) => txt.attr === 'name')?.value?.first_name ||
+      null;
+    const vkycDob =
+      textResources.find((txt) => txt.attr === 'dob')?.value || null;
+
+    // Consolidating extracted data into an object
+    const vkycDataResources = {
+      partner_order_id: order?.dataValues?.partner_order_id,
+      documents: vkycDocuments,
+      images: {
+        selfie: vkycImagesDataSelfie?.value || null,
+        pan: vkycImagesDataPan?.value || null,
+        others: vkycImagesDataOthers.map((img) => img.value) || [],
+      },
+      videos: {
+        agent: vkycVideosAgent?.value || null,
+        customer: vkycVideosCustomer?.value || null,
+      },
+    };
+
+    // Upload files and get S3 URLs
+    this.logger.log(
+      'order?.dataValues?.partner_order_id',
+      order?.dataValues?.partner_order_id,
+    );
+    const uploadedFiles = await this.processAndUploadVKYCFiles(
+      vkycDataResources,
+      `${order?.dataValues?.partner_order_id}/vkyc_documents`,
     );
 
-    // Map response data to vkycData, setting null for unavailable fields
+    const isCompleted = responseData.status == 'completed';
+    const isRejected = responseData.reviewer_action == 'rejected';
+    const isInProgress =
+      responseData.status == 'in_progress' &&
+      responseData.reviewer_action == null;
+
+    let v_kyc_status: string;
+    if (responseData.reviewer_action == 'rejected') {
+      v_kyc_status = 'rejected';
+    } else if (isCompleted && responseData.reviewer_action == 'approved') {
+      v_kyc_status = 'completed';
+    } else if (isInProgress) {
+      v_kyc_status = 'in_progress'; // Or "pending" if that's your preference
+    } else {
+      v_kyc_status = 'pending'; // Default case
+    }
+    // "reviewer_action": "rejected",
+    const v_kyc_completed_by_customer = isCompleted;
+    const v_kyc_customer_completion_date = responseData.profile_data
+      ?.completed_at
+      ? new Date(responseData.profile_data.completed_at)
+      : null;
+
+    if (
+      v_kyc_customer_completion_date &&
+      isNaN(v_kyc_customer_completion_date.getTime())
+    ) {
+      this.logger.error(
+        `Invalid completed_at value: ${responseData.profile_data.completed_at}`,
+      );
+      throw new HttpException(
+        'Invalid completed_at timestamp',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
     const vkycData = {
       reference_id: responseData.reference_id || null,
       profile_id: v_kyc_profile_id,
-      v_kyc_status: v_kyc_completed_by_customer,
-      v_kyc_link_status,
+      partner_order_id: order?.dataValues?.partner_order_id,
+      v_kyc_status,
+      v_kyc_link_status: 'active',
       v_kyc_comments: responseData.status_description?.comments || null,
-      v_kyc_doc_completion_date: responseData.profile_data?.completed_at
-        ? new Date(responseData.profile_data.completed_at)
-        : null,
+      v_kyc_doc_completion_date: v_kyc_customer_completion_date,
+      v_kyc_completed_by_customer,
       device_info: responseData.device_info || null,
       profile_data: responseData.profile_data || null,
       performed_by: responseData.profile_data?.performed_by || null,
-      resources_documents: responseData.resources?.documents || null,
-      resources_images: responseData.resources?.images || null,
-      resources_videos: responseData.resources?.videos || null,
+      resources_documents: responseData.resources?.documents || [], // Metadata
+      resources_documents_files: uploadedFiles.documents
+        ? [uploadedFiles.documents]
+        : [], // File URLs
+      resources_images: responseData.resources?.images || [], // Metadata
+      resources_images_files: [
+        uploadedFiles.images.selfie,
+        uploadedFiles.images.pan,
+        ...uploadedFiles.images.others,
+      ].filter(Boolean), // File URLs
+      resources_videos: responseData.resources?.videos || [], // Metadata
+      resources_videos_files: [
+        uploadedFiles.videos.agent,
+        uploadedFiles.videos.customer,
+      ].filter(Boolean), // File URLs
       resources_text: responseData.resources?.text || null,
-      location_info:
-        responseData.resources?.text?.find((t) => t.attr === 'location')
-          ?.value || null,
+      location_info: vkycLocation || null,
       reviewer_action: responseData.reviewer_action || null,
       tasks: responseData.tasks || null,
       status: responseData.status || null,
       status_description: responseData.status_description || null,
       status_detail: responseData.status_detail || null,
-      v_kyc_completed_by_customer,
     };
 
-    // Check if Vkyc already exists for the same profile_id
-    const vkycRecord = await Vkyc.findOne({
-      where: { profile_id: v_kyc_profile_id },
+    const existingVkyc = await Vkyc.findOne({
+      where: {
+        partner_order_id: vkycData.partner_order_id,
+        profile_id: vkycData.profile_id,
+      },
     });
 
-    if (vkycRecord) {
-      await vkycRecord.update(vkycData);
-      this.logger.log(
-        `Updated Vkyc record for profile_id: ${v_kyc_profile_id}`,
-      );
+    if (existingVkyc) {
+      // Update existing record
+      await existingVkyc.update(vkycData);
     } else {
+      // Create new record
       await Vkyc.create(vkycData);
-      this.logger.log(
-        `Created new Vkyc record for profile_id: ${v_kyc_profile_id}`,
-      );
     }
+
+    await order.update({
+      v_kyc_status,
+      v_kyc_customer_completion_date,
+      v_kyc_completed_by_customer,
+    });
+
+    this.logger.log(
+      `Updated Order for partner_order_id: ${order?.dataValues?.partner_order_id} with VKYC status: ${v_kyc_status}`,
+    );
 
     return {
       success: true,
@@ -370,7 +475,176 @@ export class VideokycService {
       data: responseData,
     };
   }
-  // Retrieve Video KYC data
+
+  async uploadToS3(
+    base64Data: string,
+    fileType: string,
+    folder: string,
+    fileName?: string, // Make filename optional
+  ): Promise<string | null> {
+    if (!base64Data) return null; // Skip if no data
+
+    const buffer = Buffer.from(base64Data, 'base64');
+    const fileExtension = fileType.split('/')[1];
+
+    // Use provided filename or generate a UUID-based name
+    const finalFileName = fileName
+      ? `${folder}/${fileName}`
+      : `${folder}/${uuidv4()}.${fileExtension}`;
+
+    const uploadParams = {
+      Bucket: process.env.AWS_S3_BUCKET_NAME!,
+      Key: finalFileName,
+      Body: buffer,
+      ContentType: fileType,
+    };
+
+    const maxRetries = 3;
+    let attempt = 0;
+    while (attempt < maxRetries) {
+      try {
+        // await this.s3.send(new PutObjectCommand(uploadParams));
+        // return `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${finalFileName}`;
+        await this.s3.send(new PutObjectCommand(uploadParams));
+        const signedUrl = await getSignedUrl(
+          this.s3,
+          new GetObjectCommand({
+            Bucket: process.env.AWS_S3_BUCKET_NAME!,
+            Key: finalFileName,
+          }),
+          { expiresIn: 432000 }, // 5 days expiration
+          // { expiresIn: 3600 },
+        ); // 1-hour expiration
+        return signedUrl;
+      } catch (error) {
+        attempt++;
+        console.error(`S3 Upload Attempt ${attempt} Failed:`, error);
+        if (attempt === maxRetries) {
+          console.error('S3 Upload Failed after retries:', error);
+          return null;
+        }
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1000)); // Exponential backoff
+      }
+    }
+  }
+  async downloadAndUpload(
+    url: string,
+    fileType: string,
+    folder: string,
+    fileName: string,
+  ): Promise<string | null> {
+    if (!url || typeof url !== 'string') return null;
+
+    try {
+      // Check expiration
+      const urlObj = new URL(url);
+      const expires = urlObj.searchParams.get('Expires');
+      const expirationTimestamp = expires ? parseInt(expires, 10) * 1000 : null;
+      const currentTimestamp = Date.now();
+
+      // Download the file
+      const response = await axios.get(url, {
+        responseType: 'arraybuffer',
+      });
+      const fileBuffer = Buffer.from(response.data);
+      const base64Data = fileBuffer.toString('base64');
+
+      // Upload to S3 with specified filename
+      return await this.uploadToS3(base64Data, fileType, folder, fileName);
+    } catch (error) {
+      this.logger.error(`Failed to process URL ${url}: ${error.message}`);
+      return null;
+    }
+  }
+
+  async processAndUploadVKYCFiles(resources: any, pathString: string) {
+    // Helper function to download and upload a file from a URL
+
+    // Extract and process documents
+    const vkycDocuments =
+      typeof resources.documents === 'string' ? resources.documents : null;
+
+    // Extract images
+    const vkycImagesDataSelfie = resources.images?.selfie || null;
+    const vkycImagesDataPan = resources.images?.pan || null;
+    const vkycImagesDataOthers = Array.isArray(resources.images?.others)
+      ? resources.images.others
+      : [];
+
+    // Extract videos
+    const vkycVideosAgent = resources.videos?.agent || null;
+    const vkycVideosCustomer = resources.videos?.customer || null;
+
+    // Upload files to S3 with specific filenames
+    const uploadedFiles = {
+      documents: vkycDocuments
+        ? await this.downloadAndUpload(
+            vkycDocuments,
+            'application/pdf',
+            `${pathString}/documents`,
+            'profile_report.pdf',
+          )
+        : null,
+      images: {
+        selfie: vkycImagesDataSelfie
+          ? await this.downloadAndUpload(
+              vkycImagesDataSelfie,
+              'image/jpeg',
+              `${pathString}/images`,
+              'selfie.jpg',
+            )
+          : null,
+        pan: vkycImagesDataPan
+          ? await this.downloadAndUpload(
+              vkycImagesDataPan,
+              'image/jpeg',
+              `${pathString}/images`,
+              'ind_pan.jpg',
+            )
+          : null,
+        others: await Promise.all(
+          vkycImagesDataOthers.map(async (url: string, index: number) => {
+            try {
+              return url
+                ? await this.downloadAndUpload(
+                    url,
+                    'image/jpeg',
+                    `${pathString}/images`,
+                    `others_${index + 1}.jpg`,
+                  )
+                : null;
+            } catch (error) {
+              this.logger.error(
+                `Error uploading other image: ${error.message}`,
+              );
+              return null;
+            }
+          }),
+        ),
+      },
+      videos: {
+        agent: vkycVideosAgent
+          ? await this.downloadAndUpload(
+              vkycVideosAgent,
+              'video/mp4',
+              `${pathString}/videos`,
+              'agent.mp4',
+            )
+          : null,
+        customer: vkycVideosCustomer
+          ? await this.downloadAndUpload(
+              vkycVideosCustomer,
+              'video/mp4',
+              `${pathString}/videos`,
+              'customer.mp4',
+            )
+          : null,
+      },
+    };
+
+    return uploadedFiles;
+  }
+
   async retrieveVideokycData(requestData: any) {
     try {
       // Construct the URL with the request_id
@@ -385,41 +659,6 @@ export class VideokycService {
           // 'X-API-Key': token,
         },
       });
-
-      return response.data;
-    } catch (error) {
-      this.handleError(error);
-    }
-  }
-
-  async sendVideokycRequestOld(
-    token: string,
-    referenceId: string,
-  ): Promise<any> {
-    try {
-      const requestData: VideoKycRequestPayload = {
-        reference_id: referenceId,
-        config: {
-          id: this.CONFIG_ID,
-          overrides: {},
-        },
-        data: {
-          addresses: [],
-        },
-      };
-
-      const response = await axios.post<VideoKycResponseOld>(
-        this.REQUEST_API_URL,
-        requestData,
-        {
-          headers: {
-            'api-key': this.API_KEY,
-            'account-id': this.ACCOUNT_ID,
-            'Content-Type': 'application/json',
-            'X-API-Key': token,
-          },
-        },
-      );
 
       return response.data;
     } catch (error) {

@@ -9,6 +9,8 @@ import {
   Headers,
   Query,
   ValidationPipe,
+  Req,
+  RawBodyRequest,
 } from '@nestjs/common';
 import { EkycService } from '../../services/ekyc/ekyc.service';
 import {
@@ -74,7 +76,6 @@ export class EkycController {
       .globalTracer()
       .startSpan('find-one-order-controller');
     try {
-      // return this.ekycService.sendEkycRequest(partner_order_id);
       await this.ordersService.validatePartnerHeaders(partner_id, api_key);
       // Call the service method
       const response = await this.ekycService.sendEkycRequest(
@@ -116,17 +117,63 @@ export class EkycController {
 
   @Post('retrieve-webhook')
   @ApiOperation({ summary: 'Retrieve e-KYC data via webhook' })
-  @ApiResponse({ status: 200, description: 'Webhook processed successfully' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        documentId: {
+          type: 'string',
+          example: 'abc123',
+          description: 'The document ID to retrieve eKYC info',
+        },
+      },
+      required: ['documentId'],
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Webhook processed successfully',
+    schema: {
+      example: {
+        success: true,
+        message: 'Webhook processed successfully',
+        data: {},
+      },
+    },
+  })
   @ApiResponse({ status: 400, description: 'Invalid request data' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async retrieveEkycWebhook(
-    @Query('partner_order_id') partner_order_id: string,
+    @Body('documentId') documentId: string,
+    @Req() req,
   ) {
     try {
-      return await this.ekycService.handleEkycRetrieveWebhook(partner_order_id);
+      this.logger.log(
+        `Received webhook request with documentId: ${documentId}`,
+      );
+
+      if (!documentId) {
+        throw new HttpException(
+          { success: false, message: 'Missing documentId in request body' },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      const result =
+        await this.ekycService.handleEkycRetrieveWebhook(documentId);
+
+      return {
+        success: true,
+        message: 'Webhook processed successfully',
+        data: result,
+      };
     } catch (error) {
+      this.logger.error(`Webhook processing failed: ${error.message}`);
       throw new HttpException(
-        { success: false, message: error.message },
+        {
+          success: false,
+          message: error.message || 'Internal Server Error',
+        },
         error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }

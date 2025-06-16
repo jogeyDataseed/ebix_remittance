@@ -10,6 +10,8 @@ import {
   Param,
   Query,
   UnauthorizedException,
+  BadRequestException,
+  UseInterceptors,
 } from '@nestjs/common';
 
 import {
@@ -30,7 +32,8 @@ import {
 import { JwtGuard } from '../../../auth/jwt.guard';
 import { LoginDto } from '../../dto/login.dto';
 import { MailerService } from '../../../shared/services/mailer/mailer.service';
-
+import { CryptoService } from 'src/shared/services/crypto/crypto.service';
+import { AESEncryptionInterceptor } from 'src/middleware/encryption/encryption.service';
 @ApiTags('Users')
 @Controller('users')
 @ApiBearerAuth('access_token') // 🔹 Must match the name used in Swagger setup
@@ -39,20 +42,31 @@ export class UserController {
     private readonly userService: UserService,
     private readonly mailService: MailerService,
   ) {}
-
   @UseGuards(JwtGuard)
   @Get()
-  async findAll(@Query() params: Record<string, any>): Promise<User[]> {
+  @UseInterceptors(AESEncryptionInterceptor)
+  async findAll(@Query() params: Record<string, any> = {}): Promise<User[]> {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('find-all-users-request');
-    const whereCondition: WhereOptions<User> = params as WhereOptions<User>;
-    const result = await this.userService.findAll(span, whereCondition);
+
+    const {
+      sortBy = 'created_at',
+      sortOrder = 'DESC',
+      ...whereParams
+    } = params;
+    const whereCondition: WhereOptions<User> =
+      whereParams as WhereOptions<User>;
+
+    const order: any[] = [[sortBy, sortOrder.toUpperCase()]];
+
+    const result = await this.userService.findAll(span, whereCondition, order);
     span.finish();
     return result;
   }
 
   @UseGuards(JwtGuard)
   @Post()
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Create a new user' })
   @ApiResponse({
     status: 201,
@@ -70,7 +84,7 @@ export class UserController {
     // Ensure the return type matches the custom response
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('create-user-request');
-    const token = authHeader?.replace('Bearer ', ''); // Remove 'Bearer ' prefix from token
+    const token = authHeader?.replace('Bearer ', '');
     if (!token) {
       throw new UnauthorizedException(
         'Authorization token is missing or invalid',
@@ -85,6 +99,7 @@ export class UserController {
 
   @UseGuards(JwtGuard)
   @Put(':id')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Update a user' })
   @ApiResponse({
     status: 200,
@@ -128,10 +143,11 @@ export class UserController {
     }
   }
 
-  @Post('login') // ✅ Login Route
+  @Post('login')
   @ApiOperation({ summary: 'User login' })
   @ApiResponse({ status: 200, description: 'User logged in successfully' })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
+  @UseInterceptors(AESEncryptionInterceptor)
   async login(@Body() loginDto: LoginDto) {
     return this.userService.login(loginDto);
   }

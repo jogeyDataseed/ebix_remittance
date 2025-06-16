@@ -282,7 +282,7 @@ export class PdfController {
     @Param('filename') filename: string,
     @Res() res: Response,
   ) {
-    const bucket = process.env.BUCKET_NAME;
+    const bucket = process.env.AWS_S3_BUCKET_NAME;
     const key = `${folder}/${filename}`;
 
     try {
@@ -293,14 +293,19 @@ export class PdfController {
         throw new HttpException('File not found', HttpStatus.NOT_FOUND);
       }
 
-      // Set correct headers for PDF
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `inline; filename=${filename}`);
-
-      // Stream directly from S3 to response
+      res.status(HttpStatus.OK);
+      res.set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="${filename}"`,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-cache',
+      });
       (s3Response.Body as Readable).pipe(res);
     } catch (error) {
-      throw new HttpException('File not found', HttpStatus.NOT_FOUND);
+      throw new HttpException(
+        'File not found or access denied',
+        HttpStatus.NOT_FOUND,
+      );
     }
   }
 }

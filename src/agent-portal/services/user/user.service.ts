@@ -109,7 +109,6 @@ export class UserService {
       uuid,
     );
   }
-
   async updateUser(
     span: opentracing.Span,
     id: string,
@@ -130,6 +129,11 @@ export class UserService {
         if (existingUser) {
           throw new UnauthorizedException('Email is already in use');
         }
+      }
+
+      // Hash password if it's being updated
+      if (updateUserDto.password) {
+        updateUserDto.password = await bcrypt.hash(updateUserDto.password, 10);
       }
 
       await user.update(updateUserDto);
@@ -161,6 +165,7 @@ export class UserService {
     refresh_token: string;
   }> {
     const { email, password } = loginDto;
+
     // Fetch the user and include role in the query
     const user = await this.userRepository.findOne({
       where: { email },
@@ -213,16 +218,17 @@ export class UserService {
       }),
     };
   }
-
   async findAll(
     span: opentracing.Span,
     params: WhereOptions<User>,
+    order: any[] = [['created_at', 'DESC']], // Default order by created_at DESC
   ): Promise<User[]> {
     const childSpan = span.tracer().startSpan('db-query', { childOf: span });
 
     try {
       return await this.userRepository.findAll({
         where: params,
+        order: order,
         attributes: { exclude: ['password'] },
         include: [
           { model: Role, as: 'role', attributes: ['id', 'name'] },
@@ -310,7 +316,6 @@ export class UserService {
       );
     }
   }
-
   async resetPassword(
     token: string,
     newPassword: string,
@@ -338,7 +343,9 @@ export class UserService {
       throw new NotFoundException('User not found');
     }
 
-    await user.save();
+    // Hash the new password and update the user
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await user.update({ password: hashedPassword });
 
     return { message: 'Password reset successfully.' };
   }

@@ -14,6 +14,7 @@ import {
   Matches,
   IsPhoneNumber,
   IsIn,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateOrderDto {
@@ -292,26 +293,53 @@ export class UnassignCheckerDto {
   checkerId: string;
 }
 
+// DTO with proper validation
 export class GetCheckerOrdersDto {
+  @ApiProperty({
+    type: String,
+    description: 'Checker ID (Hashed Key)',
+    example: 'aab26dd990e49d40774ef7e0bm87gffio',
+    required: false,
+  })
+  @IsOptional()
+  @ValidateIf((o) => o.checkerId !== null)
+  @IsString({ message: 'checkerId must be a string if provided' })
+  checkerId?: string | null;
+
+  @ApiProperty({
+    type: String,
+    description: 'Filter orders by transaction type',
+    example: 'all',
+    required: false,
+    enum: ['all', 'completed', 'pending', 'rejected', 'approved'],
+    name: 'transaction_type',
+  })
+  @IsOptional()
+  @IsIn(['all', 'completed', 'pending', 'rejected', 'approved'], {
+    message:
+      "transaction_type must be one of: 'all', 'completed', 'pending', 'rejected', 'approved'",
+  })
+  transaction_type?: string = 'all';
+}
+
+export class GetOrderByPartnerOrderIdDto {
   @ApiProperty({
     type: String,
     description: 'Checker ID (Hashed Key)',
     example: 'aab26dd990e49d40774ef7e0bm87gffio',
   })
   @IsString()
+  @IsNotEmpty({ message: 'checkerId is required' })
   checkerId: string;
 
   @ApiProperty({
     type: String,
-    description: 'Filter orders by transaction type (all/completed)',
-    example: 'all',
-    required: false,
+    description: 'Partner Order ID',
+    example: 'BMFORDERID00777',
   })
-  @IsOptional()
-  @IsIn(['all', 'completed'], {
-    message: "filter must be either 'all' or 'completed'",
-  })
-  transaction_type?: string;
+  @IsString()
+  @IsNotEmpty({ message: 'partner_order_id is required' })
+  partner_order_id: string;
 }
 
 export class UpdateOrderDetailsDto {

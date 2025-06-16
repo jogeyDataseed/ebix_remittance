@@ -1,5 +1,6 @@
 // orders.controller.ts
 import {
+  UseGuards,
   Controller,
   Post,
   Get,
@@ -9,6 +10,9 @@ import {
   Param,
   Headers,
   ValidationPipe,
+  Query,
+  Req,
+  UseInterceptors,
 } from '@nestjs/common';
 import { OrdersService } from '../../services/order/order.service';
 import {
@@ -19,9 +23,13 @@ import {
   GetCheckerOrdersDto,
   UpdateOrderDetailsDto,
   GetOrderDetailsDto,
+  GetOrderByPartnerOrderIdDto,
 } from '../../dto/order.dto';
 import { ApiTags, ApiResponse } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
+import { AESEncryptionInterceptor } from 'src/middleware/encryption/encryption.service';
+
+import { JwtGuard } from 'src/auth/jwt.guard';
 
 @ApiTags('orders')
 @Controller('orders')
@@ -29,6 +37,7 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Get()
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'List of orders' })
   async findAll() {
     const span = opentracing
@@ -44,6 +53,7 @@ export class OrdersController {
   }
 
   @Post('generate-order')
+  @UseInterceptors(AESEncryptionInterceptor)
   async createOrder(
     @Headers('api_key') api_key: string,
     @Headers('partner_id') partner_id: string,
@@ -103,6 +113,7 @@ export class OrdersController {
   }
 
   @Get('unassigned-orders')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'List of orders without a checker' })
   async getUnassignedOrders() {
     return this.ordersService.getUnassignedOrders();
@@ -135,14 +146,31 @@ export class OrdersController {
     return this.ordersService.unassignChecker(unassignCheckerDto);
   }
 
+  @UseGuards(JwtGuard)
   @Post('get-checker-orders')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'Orders retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Checker ID not found' })
   async getCheckerOrders(
+    @Req() req: Request,
     @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false }))
     getCheckerOrdersDto: GetCheckerOrdersDto,
   ) {
+    const checkerId = (req as any).user?.sub;
+
+    getCheckerOrdersDto.checkerId = checkerId; // Ensure checkerId is set from the request
     return this.ordersService.getOrdersByChecker(getCheckerOrdersDto);
+  }
+  @Post('get-checker-orders-by-partner-order-id')
+  @ApiResponse({ status: 200, description: 'Orders retrieved successfully' })
+  @ApiResponse({ status: 404, description: 'Checker ID not found' })
+  async getCheckerOrdersByPartnerOrderId(
+    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false }))
+    GetOrderByPartnerOrderIdDto: GetOrderByPartnerOrderIdDto,
+  ) {
+    return this.ordersService.getOrderByPartnerOrderId(
+      GetOrderByPartnerOrderIdDto,
+    );
   }
 
   @Post('update-order-details')
@@ -172,9 +200,12 @@ export class OrdersController {
     return this.ordersService.getOrderDetails(getOrderDetailsDto);
   }
 
+  @UseGuards(JwtGuard)
   @Get('order-status-counts')
-  async getOrderStatusCounts() {
-    return await this.ordersService.getOrderStatusCounts();
+  async getOrderStatusCounts(@Req() req: Request) {
+    const checkerId = (req as any).user?.sub;
+
+    return await this.ordersService.getOrderStatusCounts(checkerId);
   }
 
   @Get(':partnerOrderId')
