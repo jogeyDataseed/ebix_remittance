@@ -465,6 +465,7 @@ export class EkycService {
   async downloadAndUpload(
     url: string,
     fileName: string,
+    folder: string,
   ): Promise<string | null> {
     if (!url || typeof url !== 'string') return null;
     try {
@@ -594,6 +595,7 @@ export class EkycService {
       uploadedFiles.audit_file = await this.downloadAndUpload(
         audit_file,
         `audit_${task_id}.pdf`,
+        folder,
       );
     }
 
@@ -605,6 +607,7 @@ export class EkycService {
             await this.downloadAndUpload(
               url,
               `esign_file_${task_id}_${index}.pdf`,
+              folder,
             ),
         ),
       );
