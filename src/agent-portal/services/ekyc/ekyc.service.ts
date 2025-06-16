@@ -993,6 +993,7 @@ export class EkycService {
         );
         // Mask the signed URL
         const maskedUrl = `${process.env.API_BASE_URL}/api/v1/documents/esign/${finalFileName}`;
+        console.log('1111111111111', maskedUrl);
 
         return maskedUrl;
       } catch (error) {

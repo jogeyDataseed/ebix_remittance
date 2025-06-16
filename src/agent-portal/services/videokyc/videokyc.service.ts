@@ -527,40 +527,38 @@ export class VideokycService {
       }
     }
   }
+  downloadAndUpload = async (
+    url: string,
+    fileType: string,
+    folder: string,
+    fileName: string,
+  ): Promise<string | null> => {
+    if (!url || typeof url !== 'string') return null;
+
+    try {
+      // Check expiration
+      const urlObj = new URL(url);
+      const expires = urlObj.searchParams.get('Expires');
+      const expirationTimestamp = expires ? parseInt(expires, 10) * 1000 : null;
+      const currentTimestamp = Date.now();
+
+      // Download the file
+      const response = await axios.get(url, {
+        responseType: 'arraybuffer',
+      });
+      const fileBuffer = Buffer.from(response.data);
+      const base64Data = fileBuffer.toString('base64');
+
+      // Upload to S3 with specified filename
+      return await this.uploadToS3(base64Data, fileType, folder, fileName);
+    } catch (error) {
+      this.logger.error(`Failed to process URL ${url}: ${error.message}`);
+      return null;
+    }
+  };
 
   async processAndUploadVKYCFiles(resources: any, pathString: string) {
     // Helper function to download and upload a file from a URL
-    const downloadAndUpload = async (
-      url: string,
-      fileType: string,
-      folder: string,
-      fileName: string,
-    ): Promise<string | null> => {
-      if (!url || typeof url !== 'string') return null;
-
-      try {
-        // Check expiration
-        const urlObj = new URL(url);
-        const expires = urlObj.searchParams.get('Expires');
-        const expirationTimestamp = expires
-          ? parseInt(expires, 10) * 1000
-          : null;
-        const currentTimestamp = Date.now();
-
-        // Download the file
-        const response = await axios.get(url, {
-          responseType: 'arraybuffer',
-        });
-        const fileBuffer = Buffer.from(response.data);
-        const base64Data = fileBuffer.toString('base64');
-
-        // Upload to S3 with specified filename
-        return await this.uploadToS3(base64Data, fileType, folder, fileName);
-      } catch (error) {
-        this.logger.error(`Failed to process URL ${url}: ${error.message}`);
-        return null;
-      }
-    };
 
     // Extract and process documents
     const vkycDocuments =
@@ -580,7 +578,7 @@ export class VideokycService {
     // Upload files to S3 with specific filenames
     const uploadedFiles = {
       documents: vkycDocuments
-        ? await downloadAndUpload(
+        ? await this.downloadAndUpload(
             vkycDocuments,
             'application/pdf',
             `${pathString}/documents`,
@@ -589,7 +587,7 @@ export class VideokycService {
         : null,
       images: {
         selfie: vkycImagesDataSelfie
-          ? await downloadAndUpload(
+          ? await this.downloadAndUpload(
               vkycImagesDataSelfie,
               'image/jpeg',
               `${pathString}/images`,
@@ -597,7 +595,7 @@ export class VideokycService {
             )
           : null,
         pan: vkycImagesDataPan
-          ? await downloadAndUpload(
+          ? await this.downloadAndUpload(
               vkycImagesDataPan,
               'image/jpeg',
               `${pathString}/images`,
@@ -608,7 +606,7 @@ export class VideokycService {
           vkycImagesDataOthers.map(async (url: string, index: number) => {
             try {
               return url
-                ? await downloadAndUpload(
+                ? await this.downloadAndUpload(
                     url,
                     'image/jpeg',
                     `${pathString}/images`,
@@ -626,7 +624,7 @@ export class VideokycService {
       },
       videos: {
         agent: vkycVideosAgent
-          ? await downloadAndUpload(
+          ? await this.downloadAndUpload(
               vkycVideosAgent,
               'video/mp4',
               `${pathString}/videos`,
@@ -634,7 +632,7 @@ export class VideokycService {
             )
           : null,
         customer: vkycVideosCustomer
-          ? await downloadAndUpload(
+          ? await this.downloadAndUpload(
               vkycVideosCustomer,
               'video/mp4',
               `${pathString}/videos`,
