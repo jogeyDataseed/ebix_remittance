@@ -527,12 +527,12 @@ export class VideokycService {
       }
     }
   }
-  downloadAndUpload = async (
+  async downloadAndUpload(
     url: string,
     fileType: string,
     folder: string,
     fileName: string,
-  ): Promise<string | null> => {
+  ): Promise<string | null> {
     if (!url || typeof url !== 'string') return null;
 
     try {
@@ -555,7 +555,7 @@ export class VideokycService {
       this.logger.error(`Failed to process URL ${url}: ${error.message}`);
       return null;
     }
-  };
+  }
 
   async processAndUploadVKYCFiles(resources: any, pathString: string) {
     // Helper function to download and upload a file from a URL

@@ -462,6 +462,33 @@ export class EkycService {
     }
   }
 
+  async downloadAndUpload(
+    url: string,
+    fileName: string,
+  ): Promise<string | null> {
+    if (!url || typeof url !== 'string') return null;
+    try {
+      const urlObj = new URL(url);
+      const expires = urlObj.searchParams.get('Expires');
+      const expirationTimestamp = expires ? parseInt(expires, 10) * 1000 : null;
+      if (expirationTimestamp && expirationTimestamp < Date.now()) {
+        this.logger.error(`URL expired for ${url}`);
+        return null;
+      }
+
+      const response = await axios.get(url, { responseType: 'text' });
+      const base64Data = response.data; // Base64 string from .txt file
+      return await this.uploadToS3(
+        base64Data,
+        'application/pdf',
+        folder,
+        fileName,
+      );
+    } catch (error) {
+      this.logger.error(`Failed to process URL ${url}: ${error.message}`);
+      return null;
+    }
+  }
   async handleEkycRetrieveWebhook(document_id: string): Promise<any> {
     const token = process.env.API_KEY;
     if (!token || typeof token !== 'string') {
@@ -561,39 +588,10 @@ export class EkycService {
     };
 
     // Helper function to download, decode base64, and upload to S3
-    const downloadAndUpload = async (
-      url: string,
-      fileName: string,
-    ): Promise<string | null> => {
-      if (!url || typeof url !== 'string') return null;
-      try {
-        const urlObj = new URL(url);
-        const expires = urlObj.searchParams.get('Expires');
-        const expirationTimestamp = expires
-          ? parseInt(expires, 10) * 1000
-          : null;
-        if (expirationTimestamp && expirationTimestamp < Date.now()) {
-          this.logger.error(`URL expired for ${url}`);
-          return null;
-        }
-
-        const response = await axios.get(url, { responseType: 'text' });
-        const base64Data = response.data; // Base64 string from .txt file
-        return await this.uploadToS3(
-          base64Data,
-          'application/pdf',
-          folder,
-          fileName,
-        );
-      } catch (error) {
-        this.logger.error(`Failed to process URL ${url}: ${error.message}`);
-        return null;
-      }
-    };
 
     // Upload audit_file
     if (audit_file) {
-      uploadedFiles.audit_file = await downloadAndUpload(
+      uploadedFiles.audit_file = await this.downloadAndUpload(
         audit_file,
         `audit_${task_id}.pdf`,
       );
@@ -604,7 +602,10 @@ export class EkycService {
       uploadedFiles.esign_files = await Promise.all(
         esign_file.map(
           async (url, index) =>
-            await downloadAndUpload(url, `esign_file_${task_id}_${index}.pdf`),
+            await this.downloadAndUpload(
+              url,
+              `esign_file_${task_id}_${index}.pdf`,
+            ),
         ),
       );
     }
