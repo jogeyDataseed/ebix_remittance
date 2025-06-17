@@ -100,6 +100,7 @@ export class OrdersController {
   }
 
   @Delete(':orderId')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 204, description: 'Order deleted successfully' })
   async deleteOrder(@Param('orderId') orderId: string) {
     const span = opentracing
