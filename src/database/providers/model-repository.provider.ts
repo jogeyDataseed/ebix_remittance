@@ -13,6 +13,7 @@ import { DocumentType } from '../models/documentType.model';
 import { transaction_type } from '../models/transaction_type.model';
 import { ESign } from '../models/esign.model';
 import { Vkyc } from '../models/vkyc.model';
+import { PartnerEnvironment } from '../models/partner_environments.model';
 
 export const repositoryProviders = [
   {
@@ -74,5 +75,9 @@ export const repositoryProviders = [
   {
     provide: 'V_KYC_REPOSITORY',
     useValue: Vkyc,
+  },
+  {
+    provide: 'PARTNER_ENV_REPOSITORY',
+    useValue: PartnerEnvironment,
   },
 ];

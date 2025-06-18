@@ -31,6 +31,8 @@ import { DocumentTypeService } from '../agent-portal/services/document/document-
 import { TransactionTypeController } from './controllers/transaction-type/transaction-type.controller';
 import { TransactionTypeService } from '../agent-portal/services/transaction/transaction-type.service';
 import { ConfigController } from './controllers/config/config.controller';
+import { PartnerEnvController } from './controllers/partner/partner-env.controller';
+import { PartnerEnvService } from './services/partner/partner-env';
 
 @Module({
   imports: [
@@ -45,6 +47,7 @@ import { ConfigController } from './controllers/config/config.controller';
     ProductController,
     UserController,
     PartnerController,
+    PartnerEnvController,
     OrdersController,
     PdfController,
     EkycController,
@@ -57,6 +60,7 @@ import { ConfigController } from './controllers/config/config.controller';
   ],
   providers: [
     PartnerService,
+    PartnerEnvService,
     UserService,
     RoleService,
     BankAccountService,
@@ -73,6 +77,7 @@ import { ConfigController } from './controllers/config/config.controller';
   ],
   exports: [
     PartnerService,
+    PartnerEnvService,
     UserService,
     RoleService,
     BankAccountService,

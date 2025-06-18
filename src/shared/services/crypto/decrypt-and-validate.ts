@@ -9,7 +9,7 @@ export async function decryptAndValidate<T>(
   dtoClass: new () => T,
   cryptoService: CryptoService,
 ): Promise<T> {
-  const decrypted = cryptoService.decryptPayload(
+  const decrypted = cryptoService.decryptAESPayload(
     encryptedPayload.encryptedKey,
     encryptedPayload.encryptedValue,
     encryptedPayload.iv,
