@@ -25,7 +25,11 @@ export class CryptoService {
     );
   }
 
-  decryptAESPayload(encryptedValueHex: string, aesKey: any, iv: any): any {
+  decryptAESPayload(
+    encryptedValueHex: string,
+    aesKey: Buffer,
+    iv: Buffer,
+  ): any {
     const decipher = crypto.createDecipheriv('aes-256-cbc', aesKey, iv);
     let decrypted = decipher.update(encryptedValueHex, 'hex', 'utf8');
     decrypted += decipher.final('utf8');

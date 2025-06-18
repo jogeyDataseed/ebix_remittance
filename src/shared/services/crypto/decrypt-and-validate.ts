@@ -10,9 +10,9 @@ export async function decryptAndValidate<T>(
   cryptoService: CryptoService,
 ): Promise<T> {
   const decrypted = cryptoService.decryptAESPayload(
-    encryptedPayload.encryptedKey,
     encryptedPayload.encryptedValue,
-    encryptedPayload.iv,
+    Buffer.from(encryptedPayload.encryptedKey, 'hex'), // only if that's your key format
+    Buffer.from(encryptedPayload.iv, 'hex'),
   );
 
   const dto: any = plainToInstance(dtoClass, decrypted);

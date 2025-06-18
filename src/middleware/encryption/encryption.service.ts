@@ -35,7 +35,6 @@ export class AESEncryptionInterceptor implements NestInterceptor {
 
     const partnerId = req.headers['x-partner-id'] as string;
     const env = req.headers['x-env'] as string;
-    console.log('Partner ID:', partnerId, 'Environment', env);
 
     if (!partnerId || !env) {
       throw new BadRequestException('Missing x-partner-id or x-env headers');
@@ -44,12 +43,15 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     const span: opentracing.Span =
       req.span || opentracing.globalTracer().startSpan('aes-interceptor');
 
-    // ✅ Correct usage: Pass span and condition object
     const contextData = await this.partnerContext.loadContext(span, {
       partner_id: partnerId,
       env: env,
     });
-    console.log('contextData', contextData);
+
+    if (!contextData?.pemContent) {
+      throw new BadRequestException('Failed to load PEM content for partner');
+    }
+
     const pemContent = contextData.pemContent;
 
     let encryptedKey: string;
@@ -57,13 +59,33 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     let ivHex: string;
 
     if (['POST', 'PUT', 'PATCH'].includes(method)) {
-      const body = req.body;
-      encryptedKey = body.encryptedKey;
-      encryptedValue = body.encryptedValue;
-      ivHex = body.iv;
+      if (!req.body?.encryptedKey || !req.body?.iv) {
+        throw new BadRequestException(
+          'Missing encryptedKey or iv in request body',
+        );
+      }
+      encryptedKey = req.body.encryptedKey;
+      encryptedValue = req.body.encryptedValue;
+      ivHex = req.body.iv;
     } else {
-      encryptedKey = req.headers['x-encrypted-key'];
-      ivHex = req.headers['x-iv'];
+      encryptedKey = req.headers['x-encrypted-key'] as string;
+      ivHex = req.headers['x-iv'] as string;
+
+      if (!encryptedKey || !ivHex) {
+        throw new BadRequestException(
+          'Missing x-encrypted-key or x-iv headers',
+        );
+      }
+
+      // For GET requests, the encrypted value might be in query params
+      encryptedValue = req.query?.encryptedValue || req.params?.encryptedValue;
+      if (!encryptedValue) {
+        throw new BadRequestException('Missing encrypted value in request');
+      }
+    }
+
+    if (!encryptedKey) {
+      throw new BadRequestException('Encryption key is required');
     }
 
     const aesKeyBuffer = await this.cryptoService.decryptAESKeyWithS3Pem(
@@ -71,18 +93,16 @@ export class AESEncryptionInterceptor implements NestInterceptor {
       pemContent,
     );
 
+    const decryptedData = this.cryptoService.decryptAESPayload(
+      encryptedValue,
+      aesKeyBuffer,
+      Buffer.from(ivHex, 'hex'),
+    );
+
     if (['POST', 'PUT', 'PATCH'].includes(method)) {
-      req.body = this.cryptoService.decryptAESPayload(
-        encryptedValue,
-        aesKeyBuffer,
-        Buffer.from(ivHex, 'hex'),
-      );
+      req.body = decryptedData;
     } else {
-      req.query = this.cryptoService.decryptAESPayload(
-        encryptedValue,
-        aesKeyBuffer,
-        Buffer.from(ivHex, 'hex'),
-      );
+      req.query = decryptedData;
     }
 
     return next.handle().pipe(
