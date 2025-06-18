@@ -16,7 +16,7 @@ import { PartnerEnvironment } from 'src/database/models/partner_environments.mod
   providers: [
     LoggerService,
     ConfigService,
-    // RedisService,
+    RedisService,
     HttpWrapperService,
     TracerService,
     RequestStorageService,
@@ -26,7 +26,7 @@ import { PartnerEnvironment } from 'src/database/models/partner_environments.mod
   ],
   exports: [
     LoggerService,
-    // RedisService,
+    RedisService,
     HttpWrapperService,
     // RabbitProducerService,
     TracerService,
