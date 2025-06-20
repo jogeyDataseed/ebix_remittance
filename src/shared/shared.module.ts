@@ -9,7 +9,6 @@ import { RequestStorageService } from './services/request-storage/request-storag
 import { MailerService } from './services/mailer/mailer.service';
 import { CryptoService } from './services/crypto/crypto.service';
 import { S3Service } from './services/s3service/s3.service';
-import { PartnerEnvironment } from 'src/database/models/partner_environments.model';
 @Module({
   imports: [HttpModule],
   controllers: [],
