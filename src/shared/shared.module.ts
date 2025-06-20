@@ -15,7 +15,7 @@ import { S3Service } from './services/s3service/s3.service';
   providers: [
     LoggerService,
     ConfigService,
-    RedisService,
+    // RedisService,
     HttpWrapperService,
     TracerService,
     RequestStorageService,
@@ -25,7 +25,7 @@ import { S3Service } from './services/s3service/s3.service';
   ],
   exports: [
     LoggerService,
-    RedisService,
+    // RedisService,
     HttpWrapperService,
     // RabbitProducerService,
     TracerService,
