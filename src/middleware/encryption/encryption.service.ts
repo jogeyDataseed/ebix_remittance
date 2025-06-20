@@ -11,7 +11,7 @@ import { map } from 'rxjs/operators';
 import { CryptoService } from '../../shared/services/crypto/crypto.service';
 import { ConfigService } from '@nestjs/config';
 import * as opentracing from 'opentracing';
-import { PartnerConfService } from 'src/agent-portal/services/partner/partner-conf-service';
+import { PartnerConfService } from '../../agent-portal/services/partner/partner-conf-service';
 
 interface EncryptedPayloadDto {
   encryptedKey: string;
