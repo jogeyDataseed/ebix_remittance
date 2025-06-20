@@ -11,12 +11,14 @@ import {
   BelongsTo,
   BelongsToMany,
   BeforeCreate,
+  HasMany,
 } from 'sequelize-typescript';
 import { Role } from './role.model';
 import { Products } from './products.model';
 import { User } from './user.model';
 import { PartnerProducts } from './partner_products.model';
 import * as crypto from 'crypto'; // Import Node.js crypto module
+import { PartnerConfiguration } from './partner_configurations.model';
 
 @Table({
   tableName: 'partners',
@@ -92,4 +94,7 @@ export class Partner extends Model<Partner> {
 
   @BelongsToMany(() => Products, () => PartnerProducts)
   products: Products[];
+
+  @HasMany(() => PartnerConfiguration)
+  environments: PartnerConfiguration[];
 }

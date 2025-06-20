@@ -78,6 +78,7 @@ export class OrdersController {
   }
 
   @Put(':orderId')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'Order updated successfully' })
   async updateOrder(
     @Param('orderId') orderId: string,
@@ -99,6 +100,7 @@ export class OrdersController {
   }
 
   @Delete(':orderId')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 204, description: 'Order deleted successfully' })
   async deleteOrder(@Param('orderId') orderId: string) {
     const span = opentracing
@@ -162,6 +164,7 @@ export class OrdersController {
     return this.ordersService.getOrdersByChecker(getCheckerOrdersDto);
   }
   @Post('get-checker-orders-by-partner-order-id')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({ status: 200, description: 'Orders retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Checker ID not found' })
   async getCheckerOrdersByPartnerOrderId(
@@ -174,6 +177,7 @@ export class OrdersController {
   }
 
   @Post('update-order-details')
+  @UseInterceptors(AESEncryptionInterceptor)
   @ApiResponse({
     status: 200,
     description: 'Invoice number & status updated successfully',
