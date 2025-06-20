@@ -110,7 +110,7 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     } else {
       req.query = decryptedData;
     }
-    console.log('Decrypted Data:', decryptedData, req.query);
+
     return next.handle().pipe(
       switchMap(async (responseData) => {
         const encryptedResponse = this.cryptoService.encryptAESPayload(
