@@ -17,9 +17,9 @@ import { v4 as uuidv4 } from 'uuid';
 
 import axios, { AxiosError } from 'axios';
 import * as opentracing from 'opentracing';
-import { Vkyc } from 'src/database/models/vkyc.model';
+import { Vkyc } from '../../../database/models/vkyc.model';
 import { OrdersService } from '../order/order.service';
-import { Order } from 'src/database/models/order.model';
+import { Order } from '../../../database/models/order.model';
 
 @Injectable()
 export class VideokycService {
