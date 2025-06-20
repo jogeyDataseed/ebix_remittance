@@ -9,7 +9,7 @@ import {
 import * as opentracing from 'opentracing';
 import { WhereOptions } from 'sequelize';
 import { PartnerConfiguration } from '../../../database/models/partner_configurations.model';
-import { CreatePartnerConfigurationDto } from '../../dto/partner-env.dto';
+import { CreatePartnerConfigurationDto } from '../../dto/partner-conf.dto';
 import { S3Service } from '../../../shared/services/s3service/s3.service';
 
 @Injectable()

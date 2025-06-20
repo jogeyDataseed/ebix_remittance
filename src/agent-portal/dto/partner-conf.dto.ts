@@ -4,9 +4,6 @@ export class CreatePartnerConfigurationDto {
   @IsUUID()
   partner_id: string;
 
-  @IsIn(['dev', 'uat', 'prod'])
-  env: string;
-
   @IsString()
   pem_s3_key: string;
 

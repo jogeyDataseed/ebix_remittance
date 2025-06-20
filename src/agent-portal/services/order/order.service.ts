@@ -167,20 +167,29 @@ export class OrdersService {
     }
   }
 
-  async findAll(span: opentracing.Span): Promise<Order[] | null> {
+  // order.service.ts
+  async findAll(
+    span: opentracing.Span,
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<{ data: Order[]; total: number; page: number; limit: number }> {
     const childSpan = span
       .tracer()
-      .startSpan('find-all-orders', { childOf: span });
+      .startSpan('find-all-orders-paginated', { childOf: span });
 
     try {
-      const orders = await this.orderRepository.findAll({
+      const offset = (page - 1) * limit;
+
+      const { rows, count } = await this.orderRepository.findAndCountAll({
+        offset,
+        limit,
         include: [
           {
             model: ESign,
             as: 'esigns',
             required: false,
             where: Sequelize.where(
-              Sequelize.cast(Sequelize.col('esigns.order_id'), 'uuid'), // Cast as UUID
+              Sequelize.cast(Sequelize.col('esigns.order_id'), 'uuid'),
               Op.eq,
               Sequelize.col('Order.id'),
             ),
@@ -190,7 +199,7 @@ export class OrdersService {
             as: 'vkycs',
             required: false,
             where: Sequelize.where(
-              Sequelize.cast(Sequelize.col('vkycs.order_id'), 'uuid'), // Cast as UUID
+              Sequelize.cast(Sequelize.col('vkycs.order_id'), 'uuid'),
               Op.eq,
               Sequelize.col('Order.id'),
             ),
@@ -210,7 +219,12 @@ export class OrdersService {
         ],
       });
 
-      return orders.length > 0 ? orders : [];
+      return {
+        data: rows,
+        total: count,
+        page,
+        limit,
+      };
     } catch (error) {
       childSpan.log({ event: 'error', message: error.message });
       throw error;
