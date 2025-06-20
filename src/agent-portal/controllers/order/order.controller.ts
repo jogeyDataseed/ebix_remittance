@@ -28,8 +28,8 @@ import {
 import { ApiTags, ApiResponse } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
 import { AESEncryptionInterceptor } from '../../../middleware/encryption/encryption.service';
-
 import { JwtGuard } from '../../../auth/jwt.guard';
+import { Request } from 'express';
 
 @ApiTags('orders')
 @Controller('orders')
