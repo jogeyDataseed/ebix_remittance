@@ -2,7 +2,7 @@
 import { Controller, Post, Body, UseInterceptors } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
-import { CreatePartnerConfigurationDto } from '../../dto/partner-env.dto';
+import { CreatePartnerConfigurationDto } from '../../dto/partner-conf.dto';
 import { PartnerConfiguration } from '../../../database/models/partner_configurations.model';
 import { PartnerConfService } from 'src/agent-portal/services/partner/partner-conf-service';
 import { AESEncryptionInterceptor } from 'src/middleware/encryption/encryption.service';

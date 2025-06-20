@@ -18,9 +18,9 @@ import { Partner } from './partner.model';
 })
 export class PartnerConfiguration extends Model<PartnerConfiguration> {
   @PrimaryKey
-  @AutoIncrement
-  @Column({ type: DataType.INTEGER })
-  id: number;
+  @Default(DataType.UUIDV4)
+  @Column({ type: DataType.UUID, field: 'id' })
+  id: string;
 
   @ForeignKey(() => Partner)
   @AllowNull(false)

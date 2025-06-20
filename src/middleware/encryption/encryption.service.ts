@@ -4,20 +4,12 @@ import {
   Injectable,
   NestInterceptor,
   BadRequestException,
-  Logger,
 } from '@nestjs/common';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, from, of } from 'rxjs';
+import { switchMap, map } from 'rxjs/operators';
 import { CryptoService } from '../../shared/services/crypto/crypto.service';
-import { ConfigService } from '@nestjs/config';
 import * as opentracing from 'opentracing';
 import { PartnerConfService } from 'src/agent-portal/services/partner/partner-conf-service';
-
-interface EncryptedPayloadDto {
-  encryptedKey: string;
-  encryptedValue: string;
-  iv: string;
-}
 
 @Injectable()
 export class AESEncryptionInterceptor implements NestInterceptor {
@@ -57,9 +49,13 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     let ivHex: string;
 
     if (['POST', 'PUT', 'PATCH'].includes(method)) {
-      if (!req.body?.encryptedKey || !req.body?.iv) {
+      if (
+        !req.body?.encryptedKey ||
+        !req.body?.iv ||
+        !req.body?.encryptedValue
+      ) {
         throw new BadRequestException(
-          'Missing encryptedKey or iv in request body',
+          'Missing encryptedKey, encryptedValue or iv in request body',
         );
       }
       encryptedKey = req.body.encryptedKey;
@@ -75,15 +71,30 @@ export class AESEncryptionInterceptor implements NestInterceptor {
         );
       }
 
-      // For GET requests, the encrypted value might be in query params
       encryptedValue = req.query?.encryptedValue || req.params?.encryptedValue;
-      if (!encryptedValue) {
-        throw new BadRequestException('Missing encrypted value in request');
-      }
-    }
 
-    if (!encryptedKey) {
-      throw new BadRequestException('Encryption key is required');
+      if (!encryptedValue) {
+        // For GET requests without encrypted value, just process the response
+        return next.handle().pipe(
+          switchMap(async (responseData) => {
+            const aesKeyBuffer =
+              await this.cryptoService.decryptAESKeyWithS3Pem(
+                encryptedKey,
+                pemContent,
+              );
+            const encryptedResponse = this.cryptoService.encryptAESPayload(
+              JSON.stringify(responseData),
+              aesKeyBuffer,
+              Buffer.from(ivHex, 'hex'),
+            );
+            return {
+              encryptedKey,
+              iv: ivHex,
+              encryptedValue: encryptedResponse,
+            };
+          }),
+        );
+      }
     }
 
     const aesKeyBuffer = await this.cryptoService.decryptAESKeyWithS3Pem(
@@ -104,7 +115,7 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     }
 
     return next.handle().pipe(
-      map((responseData) => {
+      switchMap(async (responseData) => {
         const encryptedResponse = this.cryptoService.encryptAESPayload(
           JSON.stringify(responseData),
           aesKeyBuffer,
