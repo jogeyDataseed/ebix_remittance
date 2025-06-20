@@ -71,10 +71,7 @@ export class AESEncryptionInterceptor implements NestInterceptor {
         );
       }
 
-      encryptedValue = req.query?.encryptedValue || req.params?.encryptedValue;
-
       if (!encryptedValue) {
-        // For GET requests without encrypted value, just process the response
         return next.handle().pipe(
           switchMap(async (responseData) => {
             const aesKeyBuffer =
@@ -113,7 +110,7 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     } else {
       req.query = decryptedData;
     }
-
+    console.log('Decrypted Data:', decryptedData, req.query);
     return next.handle().pipe(
       switchMap(async (responseData) => {
         const encryptedResponse = this.cryptoService.encryptAESPayload(
