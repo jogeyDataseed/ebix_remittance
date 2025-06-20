@@ -32,8 +32,7 @@ import {
 import { JwtGuard } from '../../../auth/jwt.guard';
 import { LoginDto } from '../../dto/login.dto';
 import { MailerService } from '../../../shared/services/mailer/mailer.service';
-import { CryptoService } from 'src/shared/services/crypto/crypto.service';
-import { AESEncryptionInterceptor } from 'src/middleware/encryption/encryption.service';
+import { AESEncryptionInterceptor } from '../../../middleware/encryption/encryption.service';
 @ApiTags('Users')
 @Controller('users')
 @ApiBearerAuth('access_token') // 🔹 Must match the name used in Swagger setup

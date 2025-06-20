@@ -4,119 +4,125 @@ import {
   Injectable,
   NestInterceptor,
   BadRequestException,
-  Logger,
 } from '@nestjs/common';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, from, of } from 'rxjs';
+import { switchMap, map } from 'rxjs/operators';
 import { CryptoService } from '../../shared/services/crypto/crypto.service';
-import { ConfigService } from '@nestjs/config';
-
-interface EncryptedPayloadDto {
-  encryptedKey: string;
-  encryptedValue: string;
-  iv: string;
-}
+import * as opentracing from 'opentracing';
+import { PartnerConfService } from '../../agent-portal/services/partner/partner-conf-service';
 
 @Injectable()
 export class AESEncryptionInterceptor implements NestInterceptor {
-  private readonly logger = new Logger(AESEncryptionInterceptor.name);
-
   constructor(
     private readonly cryptoService: CryptoService,
-    private readonly configService: ConfigService,
+    private readonly partnerContext: PartnerConfService,
   ) {}
 
-  intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
+  async intercept(
+    context: ExecutionContext,
+    next: CallHandler,
+  ): Promise<Observable<any>> {
     const req = context.switchToHttp().getRequest();
     const method = req.method.toUpperCase();
+
+    const partnerId = req.headers['x-partner-id'] as string;
+
+    if (!partnerId) {
+      throw new BadRequestException('Missing x-partner-id in headers');
+    }
+
+    const span: opentracing.Span =
+      req.span || opentracing.globalTracer().startSpan('aes-interceptor');
+
+    const contextData = await this.partnerContext.loadContext(span, {
+      partner_id: partnerId,
+    });
+
+    if (!contextData?.pemContent) {
+      throw new BadRequestException('Failed to load PEM content for partner');
+    }
+
+    const pemContent = contextData.pemContent;
 
     let encryptedKey: string;
     let encryptedValue: string;
     let ivHex: string;
-    const allowDebugMode =
-      this.configService.get<string>('ALLOW_DEBUG_MODE') === 'true';
-
-    const debugModeHeader = req.headers['x-debug-mode'] === 'plaintext';
-    const debugModeQuery = req.query['plaintext'] === 'true';
-
-    const debugMode = allowDebugMode && (debugModeHeader || debugModeQuery);
-
-    if (debugMode) {
-      return next.handle();
-    }
 
     if (['POST', 'PUT', 'PATCH'].includes(method)) {
-      // Get data from body
-      const body = req.body as EncryptedPayloadDto;
-      if (!body?.encryptedKey || !body?.encryptedValue || !body?.iv) {
+      if (
+        !req.body?.encryptedKey ||
+        !req.body?.iv ||
+        !req.body?.encryptedValue
+      ) {
         throw new BadRequestException(
-          'Missing encrypted payload fields in body',
+          'Missing encryptedKey, encryptedValue or iv in request body',
         );
       }
-      encryptedKey = body.encryptedKey;
-      encryptedValue = body.encryptedValue;
-      ivHex = body.iv;
-    } else if (['GET', 'DELETE'].includes(method)) {
+      encryptedKey = req.body.encryptedKey;
+      encryptedValue = req.body.encryptedValue;
+      ivHex = req.body.iv;
+    } else {
       encryptedKey = req.headers['x-encrypted-key'] as string;
       ivHex = req.headers['x-iv'] as string;
 
       if (!encryptedKey || !ivHex) {
         throw new BadRequestException(
-          'Missing encryption headers for GET/DELETE',
+          'Missing x-encrypted-key or x-iv headers',
         );
       }
-    } else {
-      return next.handle();
+
+      if (!encryptedValue) {
+        return next.handle().pipe(
+          switchMap(async (responseData) => {
+            const aesKeyBuffer =
+              await this.cryptoService.decryptAESKeyWithS3Pem(
+                encryptedKey,
+                pemContent,
+              );
+            const encryptedResponse = this.cryptoService.encryptAESPayload(
+              JSON.stringify(responseData),
+              aesKeyBuffer,
+              Buffer.from(ivHex, 'hex'),
+            );
+            return {
+              encryptedKey,
+              iv: ivHex,
+              encryptedValue: encryptedResponse,
+            };
+          }),
+        );
+      }
     }
 
-    // Decrypt AES key using private key
-    let aesKeyBuffer: Buffer;
-    try {
-      aesKeyBuffer =
-        this.cryptoService.decryptAESKeyWithPrivateKey(encryptedKey);
-    } catch {
-      throw new BadRequestException('Failed to decrypt AES key');
-    }
+    const aesKeyBuffer = await this.cryptoService.decryptAESKeyWithS3Pem(
+      encryptedKey,
+      pemContent,
+    );
 
-    // Decrypt request payload
-    let decryptedPayload: any;
+    const decryptedData = this.cryptoService.decryptAESPayload(
+      encryptedValue,
+      aesKeyBuffer,
+      Buffer.from(ivHex, 'hex'),
+    );
+
     if (['POST', 'PUT', 'PATCH'].includes(method)) {
-      try {
-        decryptedPayload = this.cryptoService.decryptAESPayload(
-          encryptedValue,
+      req.body = decryptedData;
+    } else {
+      req.query = decryptedData;
+    }
+
+    return next.handle().pipe(
+      switchMap(async (responseData) => {
+        const encryptedResponse = this.cryptoService.encryptAESPayload(
+          JSON.stringify(responseData),
           aesKeyBuffer,
           Buffer.from(ivHex, 'hex'),
         );
-      } catch {
-        throw new BadRequestException('Failed to decrypt payload');
-      }
-    }
-
-    // Replace body or query
-    if (['POST', 'PUT', 'PATCH'].includes(method)) {
-      req.body = decryptedPayload;
-    } else {
-      req.query = decryptedPayload;
-    }
-
-    // Encrypt response
-    return next.handle().pipe(
-      map((responseData) => {
-        try {
-          const encryptedResponse = this.cryptoService.encryptAESPayload(
-            JSON.stringify(responseData),
-            aesKeyBuffer,
-            Buffer.from(ivHex, 'hex'),
-          );
-
-          return {
-            encryptedKey,
-            iv: ivHex,
-            encryptedValue: encryptedResponse,
-          };
-        } catch {
-          throw new BadRequestException('Failed to encrypt response payload');
-        }
+        return {
+          encryptedKey,
+          iv: ivHex,
+          encryptedValue: encryptedResponse,
+        };
       }),
     );
   }

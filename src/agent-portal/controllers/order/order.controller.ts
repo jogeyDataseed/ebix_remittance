@@ -25,11 +25,11 @@ import {
   GetOrderDetailsDto,
   GetOrderByPartnerOrderIdDto,
 } from '../../dto/order.dto';
-import { ApiTags, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
-import { AESEncryptionInterceptor } from 'src/middleware/encryption/encryption.service';
-
-import { JwtGuard } from 'src/auth/jwt.guard';
+import { AESEncryptionInterceptor } from '../../../middleware/encryption/encryption.service';
+import { JwtGuard } from '../../../auth/jwt.guard';
+import { Request } from 'express';
 
 @ApiTags('orders')
 @Controller('orders')
@@ -38,13 +38,18 @@ export class OrdersController {
 
   @Get()
   @UseInterceptors(AESEncryptionInterceptor)
-  @ApiResponse({ status: 200, description: 'List of orders' })
-  async findAll() {
+  @ApiResponse({ status: 200, description: 'Paginated list of orders' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  async findAllPaginated(
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 100,
+  ) {
     const span = opentracing
       .globalTracer()
       .startSpan('find-all-orders-controller');
     try {
-      return await this.ordersService.findAll(span);
+      return await this.ordersService.findAll(span, page, limit);
     } catch (error) {
       throw error;
     } finally {

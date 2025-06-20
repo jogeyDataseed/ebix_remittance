@@ -8,22 +8,24 @@ import { TracerService } from './services/tracer/tracer.service';
 import { RequestStorageService } from './services/request-storage/request-storage.service';
 import { MailerService } from './services/mailer/mailer.service';
 import { CryptoService } from './services/crypto/crypto.service';
+import { S3Service } from './services/s3service/s3.service';
 @Module({
   imports: [HttpModule],
   controllers: [],
   providers: [
     LoggerService,
     ConfigService,
-    // RedisService,
+    RedisService,
     HttpWrapperService,
     TracerService,
     RequestStorageService,
     MailerService,
     CryptoService,
+    S3Service,
   ],
   exports: [
     LoggerService,
-    // RedisService,
+    RedisService,
     HttpWrapperService,
     // RabbitProducerService,
     TracerService,
@@ -32,6 +34,8 @@ import { CryptoService } from './services/crypto/crypto.service';
     // RabbitProvider,
     MailerService,
     CryptoService,
+
+    S3Service,
   ],
 })
 export class SharedModule {}
