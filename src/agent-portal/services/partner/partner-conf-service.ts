@@ -8,32 +8,32 @@ import {
 } from '@nestjs/common';
 import * as opentracing from 'opentracing';
 import { WhereOptions } from 'sequelize';
-import { PartnerEnvironment } from '../../../database/models/partner_environments.model';
-import { CreatePartnerEnvironmentDto } from '../../../agent-portal/dto/partner-env.dto';
+import { PartnerConfiguration } from '../../../database/models/partner_configurations.model';
+import { CreatePartnerConfigurationDto } from '../../dto/partner-env.dto';
 import { S3Service } from '../../../shared/services/s3service/s3.service';
 
 @Injectable()
-export class PartnerEnvService {
+export class PartnerConfService {
   constructor(
-    @Inject('PARTNER_ENV_REPOSITORY')
-    private readonly partnerEnvRepo: typeof PartnerEnvironment,
+    @Inject('PARTNER_CONF_REPOSITORY')
+    private readonly partnerConf: typeof PartnerConfiguration,
     private readonly s3Service: S3Service,
   ) {}
 
   /**
    * Create a new partner environment entry.
    */
-  async createPartnerEnv(
+  async createPartnerConf(
     span: opentracing.Span,
-    dto: CreatePartnerEnvironmentDto,
-  ): Promise<PartnerEnvironment> {
-    const childSpan = span.tracer().startSpan('create-partner-env', {
+    dto: CreatePartnerConfigurationDto,
+  ): Promise<PartnerConfiguration> {
+    const childSpan = span.tracer().startSpan('create-partner-conf', {
       childOf: span,
     });
 
     try {
-      const existing = await this.partnerEnvRepo.findOne({
-        where: { partner_id: dto.partner_id, env: dto.env },
+      const existing = await this.partnerConf.findOne({
+        where: { partner_id: dto.partner_id },
       });
 
       if (existing) {
@@ -42,12 +42,9 @@ export class PartnerEnvService {
         );
       }
 
-      return await this.partnerEnvRepo.create(dto);
+      return await this.partnerConf.create(dto);
     } catch (err) {
-      console.log('Error creating partner environment:', err);
-      throw new InternalServerErrorException(
-        'Failed to create partner environment',
-      );
+      throw new ConflictException('Partner configuration already exists');
     } finally {
       childSpan.finish();
     }
@@ -58,13 +55,14 @@ export class PartnerEnvService {
    */
   async loadContext(
     span: opentracing.Span,
-    where: WhereOptions<PartnerEnvironment>,
+    where: WhereOptions<PartnerConfiguration>,
   ): Promise<{ webhookUrl: string; pemContent: string }> {
     const childSpan = span.tracer().startSpan('load-partner-context', {
       childOf: span,
     });
+
     try {
-      const context = await this.partnerEnvRepo.findOne({ where });
+      const context = await this.partnerConf.findOne({ where });
 
       if (!context) {
         throw new NotFoundException('Partner context not found for given env');

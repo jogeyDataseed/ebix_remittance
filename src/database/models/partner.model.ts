@@ -18,7 +18,7 @@ import { Products } from './products.model';
 import { User } from './user.model';
 import { PartnerProducts } from './partner_products.model';
 import * as crypto from 'crypto'; // Import Node.js crypto module
-import { PartnerEnvironment } from './partner_environments.model';
+import { PartnerConfiguration } from './partner_configurations.model';
 
 @Table({
   tableName: 'partners',
@@ -95,6 +95,6 @@ export class Partner extends Model<Partner> {
   @BelongsToMany(() => Products, () => PartnerProducts)
   products: Products[];
 
-  @HasMany(() => PartnerEnvironment)
-  environments: PartnerEnvironment[];
+  @HasMany(() => PartnerConfiguration)
+  environments: PartnerConfiguration[];
 }

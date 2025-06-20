@@ -1,6 +1,6 @@
 import { IsUUID, IsString, IsIn } from 'class-validator';
 
-export class CreatePartnerEnvironmentDto {
+export class CreatePartnerConfigurationDto {
   @IsUUID()
   partner_id: string;
 

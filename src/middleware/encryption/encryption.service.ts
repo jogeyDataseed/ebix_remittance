@@ -11,7 +11,7 @@ import { map } from 'rxjs/operators';
 import { CryptoService } from '../../shared/services/crypto/crypto.service';
 import { ConfigService } from '@nestjs/config';
 import * as opentracing from 'opentracing';
-import { PartnerEnvService } from 'src/agent-portal/services/partner/partner-env';
+import { PartnerConfService } from 'src/agent-portal/services/partner/partner-conf-service';
 
 interface EncryptedPayloadDto {
   encryptedKey: string;
@@ -23,7 +23,7 @@ interface EncryptedPayloadDto {
 export class AESEncryptionInterceptor implements NestInterceptor {
   constructor(
     private readonly cryptoService: CryptoService,
-    private readonly partnerContext: PartnerEnvService,
+    private readonly partnerContext: PartnerConfService,
   ) {}
 
   async intercept(
@@ -34,10 +34,9 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     const method = req.method.toUpperCase();
 
     const partnerId = req.headers['x-partner-id'] as string;
-    const env = req.headers['x-env'] as string;
 
-    if (!partnerId || !env) {
-      throw new BadRequestException('Missing x-partner-id or x-env headers');
+    if (!partnerId) {
+      throw new BadRequestException('Missing x-partner-id in headers');
     }
 
     const span: opentracing.Span =
@@ -45,7 +44,6 @@ export class AESEncryptionInterceptor implements NestInterceptor {
 
     const contextData = await this.partnerContext.loadContext(span, {
       partner_id: partnerId,
-      env: env,
     });
 
     if (!contextData?.pemContent) {

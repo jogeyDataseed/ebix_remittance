@@ -13,10 +13,10 @@ import {
 import { Partner } from './partner.model';
 
 @Table({
-  tableName: 'partner_environments',
+  tableName: 'partner_configurations',
   timestamps: false,
 })
-export class PartnerEnvironment extends Model<PartnerEnvironment> {
+export class PartnerConfiguration extends Model<PartnerConfiguration> {
   @PrimaryKey
   @AutoIncrement
   @Column({ type: DataType.INTEGER })
@@ -26,12 +26,6 @@ export class PartnerEnvironment extends Model<PartnerEnvironment> {
   @AllowNull(false)
   @Column({ type: DataType.UUID })
   partner_id: string;
-
-  @AllowNull(false)
-  @Column({
-    type: DataType.ENUM('dev', 'uat', 'prod'),
-  })
-  env: string;
 
   @AllowNull(false)
   @Column({ type: DataType.STRING })

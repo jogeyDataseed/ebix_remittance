@@ -14,7 +14,7 @@ import { DocumentType } from './documentType.model';
 import { transaction_type } from './transaction_type.model';
 import { ESign } from './esign.model';
 import { Vkyc } from './vkyc.model';
-import { PartnerEnvironment } from './partner_environments.model';
+import { PartnerConfiguration } from './partner_configurations.model';
 
 export const models = [
   Role,
@@ -33,5 +33,5 @@ export const models = [
   Order,
   ESign,
   Vkyc,
-  PartnerEnvironment,
+  PartnerConfiguration,
 ];
