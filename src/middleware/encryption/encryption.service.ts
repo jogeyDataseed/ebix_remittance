@@ -9,7 +9,7 @@ import { Observable, from, of } from 'rxjs';
 import { switchMap, map } from 'rxjs/operators';
 import { CryptoService } from '../../shared/services/crypto/crypto.service';
 import * as opentracing from 'opentracing';
-import { PartnerConfService } from 'src/agent-portal/services/partner/partner-conf-service';
+import { PartnerConfService } from '../../agent-portal/services/partner/partner-conf-service';
 
 @Injectable()
 export class AESEncryptionInterceptor implements NestInterceptor {

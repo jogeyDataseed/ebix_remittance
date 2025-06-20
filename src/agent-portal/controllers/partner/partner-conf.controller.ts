@@ -4,8 +4,8 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
 import { CreatePartnerConfigurationDto } from '../../dto/partner-conf.dto';
 import { PartnerConfiguration } from '../../../database/models/partner_configurations.model';
-import { PartnerConfService } from 'src/agent-portal/services/partner/partner-conf-service';
-import { AESEncryptionInterceptor } from 'src/middleware/encryption/encryption.service';
+import { PartnerConfService } from '../../../agent-portal/services/partner/partner-conf-service';
+import { AESEncryptionInterceptor } from '../../../middleware/encryption/encryption.service';
 
 @ApiTags('Partner Configurations')
 @Controller('partner_configurations')
