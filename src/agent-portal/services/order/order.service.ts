@@ -217,6 +217,7 @@ export class OrdersService {
             attributes: ['id', 'purpose_name'],
           },
         ],
+        order: [['created_at', 'DESC']],
       });
 
       return {
