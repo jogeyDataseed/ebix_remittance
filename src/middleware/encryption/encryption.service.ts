@@ -25,10 +25,10 @@ export class AESEncryptionInterceptor implements NestInterceptor {
     const req = context.switchToHttp().getRequest();
     const method = req.method.toUpperCase();
 
-    const partnerId = req.headers['x-partner-id'] as string;
+    const partnerId = req.headers['partner_id'] as string;
 
     if (!partnerId) {
-      throw new BadRequestException('Missing x-partner-id in headers');
+      throw new BadRequestException('Missing partner_id in headers');
     }
 
     const span: opentracing.Span =
