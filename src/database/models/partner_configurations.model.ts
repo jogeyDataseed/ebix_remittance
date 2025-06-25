@@ -30,7 +30,7 @@ export class PartnerConfiguration extends Model<PartnerConfiguration> {
   @Column({ type: DataType.STRING })
   webhook_url: string;
 
-  @Column({ type: DataType.STRING })
+  @Column({ type: DataType.UUID })
   api_key: string;
 
   @Column({ type: DataType.STRING })
