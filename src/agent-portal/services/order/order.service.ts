@@ -28,6 +28,7 @@ import { Partner } from '../../../database/models/partner.model';
 import { Purpose } from '../../../database/models/purpose.model';
 import { transaction_type } from '../../../database/models/transaction_type.model';
 import { Op } from 'sequelize';
+import { PartnerConfiguration } from 'src/database/models/partner_configurations.model';
 
 // Define a new interface for the filtered order data
 export interface FilteredOrder {
@@ -74,6 +75,8 @@ export class OrdersService {
     @Inject('V_KYC_REPOSITORY')
     private readonly vkycRepository: typeof Vkyc,
     private readonly logger: LoggerService, // ✅ Add this
+    @Inject('PARTNER_CONF_REPOSITORY')
+    private readonly partnerConf: typeof PartnerConfiguration,
   ) {}
 
   // CREATE: Create a new order
@@ -99,8 +102,8 @@ export class OrdersService {
         throw new ConflictException('Order ID already exists');
       }
 
-      const partner = await this.partnerRepository.findOne({
-        where: { hashed_key: partnerId },
+      const partner = await this.partnerConf.findOne({
+        where: { id: partnerId },
         attributes: ['id', 'api_key'], // Fetch only necessary fields
       });
 
@@ -236,20 +239,20 @@ export class OrdersService {
   async validatePartnerHeaders(
     partnerId: string,
     apiKey: string,
-  ): Promise<void> {
-    const partner = await this.partnerRepository.findOne({
-      where: { hashed_key: partnerId },
-      attributes: ['id', 'api_key'], // Fetch only necessary fields
+  ): Promise<any> {
+    const partner = await this.partnerConf.findOne({
+      where: { partner_id: partnerId },
+      attributes: ['id', 'api_key'],
     });
 
     if (!partner) {
       throw new BadRequestException('Invalid partner ID');
     }
 
-    // Check if the api-key matches the partner's api_key
     if (!partner.api_key || partner.api_key !== apiKey) {
       throw new UnauthorizedException('Invalid API key for this partner');
     }
+    return partner.id;
   }
 
   async findOne(span: opentracing.Span, orderId: string): Promise<Order> {

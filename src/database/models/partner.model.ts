@@ -94,7 +94,4 @@ export class Partner extends Model<Partner> {
 
   @BelongsToMany(() => Products, () => PartnerProducts)
   products: Products[];
-
-  @HasMany(() => PartnerConfiguration)
-  environments: PartnerConfiguration[];
 }

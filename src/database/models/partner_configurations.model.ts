@@ -5,12 +5,8 @@ import {
   PrimaryKey,
   Default,
   AllowNull,
-  ForeignKey,
-  BelongsTo,
   DataType,
-  AutoIncrement,
 } from 'sequelize-typescript';
-import { Partner } from './partner.model';
 
 @Table({
   tableName: 'partner_configurations',
@@ -22,7 +18,6 @@ export class PartnerConfiguration extends Model<PartnerConfiguration> {
   @Column({ type: DataType.UUID, field: 'id' })
   id: string;
 
-  @ForeignKey(() => Partner)
   @AllowNull(false)
   @Column({ type: DataType.UUID })
   partner_id: string;
@@ -35,6 +30,13 @@ export class PartnerConfiguration extends Model<PartnerConfiguration> {
   @Column({ type: DataType.STRING })
   webhook_url: string;
 
-  @BelongsTo(() => Partner)
-  partner: Partner;
+  @Column({ type: DataType.STRING })
+  api_key: string;
+
+  @Column({ type: DataType.STRING })
+  partner_name: string;
+
+  @Default(true)
+  @Column({ type: DataType.BOOLEAN })
+  is_active: boolean;
 }

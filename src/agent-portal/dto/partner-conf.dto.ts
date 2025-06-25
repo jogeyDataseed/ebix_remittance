@@ -1,4 +1,4 @@
-import { IsUUID, IsString, IsIn } from 'class-validator';
+import { IsUUID, IsString, IsBoolean, IsOptional } from 'class-validator';
 
 export class CreatePartnerConfigurationDto {
   @IsUUID()
@@ -9,4 +9,16 @@ export class CreatePartnerConfigurationDto {
 
   @IsString()
   webhook_url: string;
+
+  @IsOptional()
+  @IsString()
+  api_key?: string;
+
+  @IsOptional()
+  @IsString()
+  partner_name?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
 }
