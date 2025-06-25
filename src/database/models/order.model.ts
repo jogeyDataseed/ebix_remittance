@@ -21,6 +21,7 @@ import { Vkyc } from './vkyc.model';
 import { Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { Purpose } from './purpose.model';
+import { PartnerConfiguration } from './partner_configurations.model';
 
 @Table({
   tableName: 'orders',
@@ -44,8 +45,11 @@ export class Order extends Model<Order> {
   @Column({ type: DataType.STRING, allowNull: false })
   partner_id: string;
 
-  @BelongsTo(() => Partner, { foreignKey: 'partner_id', as: 'partner' })
-  partner: Partner;
+  @BelongsTo(() => PartnerConfiguration, {
+    foreignKey: 'partner_id',
+    as: 'partner_configuration',
+  })
+  partner_configuration: PartnerConfiguration;
 
   @Unique
   @Column({ type: DataType.STRING, allowNull: false })

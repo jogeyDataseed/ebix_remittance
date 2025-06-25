@@ -68,11 +68,15 @@ export class OrdersController {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('create-order-controller');
     try {
-      await this.ordersService.validatePartnerHeaders(partner_id, api_key);
+      let partnerId = await this.ordersService.validatePartnerHeaders(
+        partner_id,
+        api_key,
+      );
+
       const order = await this.ordersService.createOrder(
         span,
         createOrderDto,
-        partner_id,
+        partnerId,
       );
       return order;
     } catch (error) {
