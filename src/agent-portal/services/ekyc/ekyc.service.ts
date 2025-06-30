@@ -17,6 +17,8 @@ import {
   PutObjectCommand,
   ObjectCannedACL,
 } from '@aws-sdk/client-s3';
+import { DateService } from '../../../shared/services/datetime/date.service';
+import { ApiLoggerService } from '../api_logs/api_logs.service';
 // Define interfaces for the API response structure
 
 interface EkycApiResponse {
@@ -65,6 +67,8 @@ export class EkycService {
     private readonly pdfService: PdfService,
     private readonly orderService: OrdersService,
     private readonly logger: LoggerService,
+    private readonly dateService: DateService,
+    private readonly apiLogger: ApiLoggerService,
   ) {
     this.s3 = new S3Client({
       region: process.env.AWS_REGION,
@@ -235,6 +239,24 @@ export class EkycService {
           'Content-Type': 'application/json',
         },
       });
+
+      await this.apiLogger.logApiCall(
+        'generate-e-sign',
+        {
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: requestData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+        },
+        {
+          status: response.status, // response.status
+          body: response.data, // response.body
+        },
+      );
       responseData = response.data;
       this.logger.info(`e-KYC API request completed for order: ${orderId}`);
     } catch (error) {
@@ -243,7 +265,27 @@ export class EkycService {
           error.response ? JSON.stringify(error.response.data) : error.message
         }`,
       );
-
+      await this.apiLogger.logApiCall(
+        'generate-e-sign',
+        {
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: requestData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+        },
+        error.response
+          ? {
+              status: error.response.status,
+              body: error.response.data,
+              headers: error.response.headers,
+            }
+          : undefined,
+        error,
+      );
       let errorMessage = error.message;
       let errorDetails = null;
       let httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
@@ -380,7 +422,7 @@ export class EkycService {
           e_sign_link: validEsign.esign_url,
           e_sign_link_status: 'active',
           e_sign_link_expires: validEsign.esign_expiry
-            ? new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString()
+            ? this.dateService.getExpiryAt2359UTC(5)
             : null,
           e_sign_link_doc_id: responseData.result?.source_output?.esign_doc_id,
           e_sign_link_request_id: responseData?.request_id,
@@ -704,7 +746,8 @@ export class EkycService {
     };
 
     if (eSignStatus === 'completed') {
-      orderUpdateData.e_sign_customer_completion_date = new Date();
+      orderUpdateData.e_sign_customer_completion_date =
+        this.dateService.getCurrentTimeIST();
 
       // Select only the first esign_file
       const documents = uploadedFiles.esign_files;

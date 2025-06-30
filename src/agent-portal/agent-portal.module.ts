@@ -33,6 +33,7 @@ import { TransactionTypeService } from '../agent-portal/services/transaction/tra
 import { ConfigController } from './controllers/config/config.controller';
 import { PartnerConfController } from './controllers/partner/partner-conf.controller';
 import { PartnerConfService } from './services/partner/partner-conf-service';
+import { ApiLoggerService } from './services/api_logs/api_logs.service';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { PartnerConfService } from './services/partner/partner-conf-service';
     PurposeService,
     DocumentTypeService,
     TransactionTypeService,
+    ApiLoggerService,
   ],
   exports: [
     PartnerService,
@@ -91,6 +93,7 @@ import { PartnerConfService } from './services/partner/partner-conf-service';
     PurposeService,
     DocumentTypeService,
     TransactionTypeService,
+    ApiLoggerService,
   ],
 })
 export class AgentPortalModule {}
