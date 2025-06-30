@@ -225,9 +225,8 @@ export class EkycService {
       },
     };
 
-    const logData = {
-      ...requestData,
-    };
+    const logData = JSON.parse(JSON.stringify(requestData));
+    delete logData.data.esign_file_details.esign_file;
 
     // **Step 1: Make e-KYC request first**
     let responseData: any;
@@ -245,7 +244,7 @@ export class EkycService {
         {
           url: this.REQUEST_API_URL,
           method: 'POST',
-          body: requestData,
+          body: logData,
           headers: {
             'api-key': '*****',
             'account-id': this.ACCOUNT_ID,
