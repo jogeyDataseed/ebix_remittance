@@ -208,9 +208,7 @@ export class VideokycService {
       try {
         await this.orderService.updateOrder(childSpan, orderId, {
           v_kyc_link: response.data.capture_link || null, // v-KYC link from response
-          v_kyc_link_expires: new Date(
-            response.data.capture_expires_at,
-          ).toISOString(), // Convert expiration time to Date
+          v_kyc_link_expires: response.data.capture_expires_at, // Convert expiration time to Date
           v_kyc_status: 'pending', // Set the status as active
           v_kyc_link_status: 'active',
           v_kyc_completed_by_customer,
@@ -680,7 +678,23 @@ export class VideokycService {
           // 'X-API-Key': token,
         },
       });
-
+      await this.apiLogger.logApiCall(
+        'retrieveVideokycData',
+        {
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: requestData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+        },
+        {
+          status: response.status, // response.status
+          body: response.data, // response.body
+        },
+      );
       return response.data;
     } catch (error) {
       this.handleError(error);
