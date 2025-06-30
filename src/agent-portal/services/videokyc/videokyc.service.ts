@@ -20,6 +20,7 @@ import * as opentracing from 'opentracing';
 import { Vkyc } from '../../../database/models/vkyc.model';
 import { OrdersService } from '../order/order.service';
 import { Order } from '../../../database/models/order.model';
+import { ApiLoggerService } from '../api_logs/api_logs.service';
 
 @Injectable()
 export class VideokycService {
@@ -41,6 +42,8 @@ export class VideokycService {
     @Inject('V_KYC_REPOSITORY')
     private readonly vkycRepository: typeof Vkyc,
     private readonly orderService: OrdersService,
+
+    private readonly apiLogger: ApiLoggerService,
   ) {
     this.s3 = new S3Client({
       region: process.env.AWS_REGION,
@@ -130,6 +133,24 @@ export class VideokycService {
           'Content-Type': 'application/json',
         },
       });
+
+      await this.apiLogger.logApiCall(
+        'generate-v-kyc',
+        {
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: requestData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+        },
+        {
+          status: response.status, // response.status
+          body: response.data, // response.body
+        },
+      );
       responseData = response.data;
 
       // ✅ **Store the successful v-KYC response in the database** ✅

@@ -425,6 +425,7 @@ export class EkycService {
             : null,
           e_sign_link_doc_id: responseData.result?.source_output?.esign_doc_id,
           e_sign_link_request_id: responseData?.request_id,
+          is_esign_regenerated: attemptNumber > 1,
         });
 
         this.logger.info(`updated order ${orderId} with e-sign details`);

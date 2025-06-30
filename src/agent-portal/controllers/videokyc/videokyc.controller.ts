@@ -112,7 +112,7 @@ export class VideokycController {
   async retrieveEkycWebhook(@Body() data: any, @Req() req: any) {
     try {
       await this.apiLogger.logApiCall(
-        'retrieve-webhook',
+        'retrieve-vkyc-webhook',
         {
           url: req.url,
           method: 'POST',
