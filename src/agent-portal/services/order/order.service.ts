@@ -358,10 +358,9 @@ export class OrdersService {
         is_e_sign_regenerated: regeneratedEsignCount > 1,
         e_sign_regenerated_count: regeneratedEsignCount,
         // vKYC details
-        v_kyc_status: latestVkyc?.status || order.v_kyc_status,
-        v_kyc_link: latestVkyc?.v_kyc_link || order.v_kyc_link,
-        v_kyc_link_status:
-          latestVkyc?.v_kyc_link_status || order.v_kyc_link_status,
+        v_kyc_status: order.v_kyc_status,
+        v_kyc_link: order.v_kyc_link,
+        v_kyc_link_status: order.v_kyc_link_status,
         v_kyc_link_expires: this.dateService.convertToDate(
           order.v_kyc_link_expires,
         ),
@@ -373,7 +372,10 @@ export class OrdersService {
         ),
         v_kyc_comments: order.v_kyc_comments,
         is_v_kyc_link_regenerated: order.is_video_kyc_link_regenerated,
-        v_kyc_regenerated_count: regeneratedVkycCount,
+        v_kyc_regenerated_count:
+          regeneratedVkycCount > 1
+            ? regeneratedVkycCount - 1
+            : regeneratedVkycCount,
       };
 
       return result;
