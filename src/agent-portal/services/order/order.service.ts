@@ -365,7 +365,9 @@ export class OrdersService {
         v_kyc_link_expires: this.dateService.convertToDate(
           order.v_kyc_link_expires,
         ),
-        v_kyc_completed_by_customer: order.v_kyc_completed_by_customer,
+        v_kyc_completed_by_customer: order.v_kyc_customer_completion_date
+          ? true
+          : false,
         v_kyc_customer_completion_date: this.dateService.convertToDate(
           order.v_kyc_customer_completion_date,
         ),
