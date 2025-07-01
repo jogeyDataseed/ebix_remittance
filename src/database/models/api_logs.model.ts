@@ -14,7 +14,7 @@ import {
 })
 export class ApiLog extends Model {
   @Column({
-    type: DataType.INTEGER,
+    type: DataType.BIGINT,
     primaryKey: true,
     autoIncrement: true,
   })
