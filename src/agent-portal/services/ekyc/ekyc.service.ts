@@ -421,7 +421,7 @@ export class EkycService {
           e_sign_link: validEsign.esign_url,
           e_sign_link_status: 'active',
           e_sign_link_expires: validEsign.esign_expiry
-            ? this.dateService.getExpiryAt2359UTC(5)
+            ? this.dateService.addDaysToCurrent(5)
             : null,
           e_sign_link_doc_id: responseData.result?.source_output?.esign_doc_id,
           e_sign_link_request_id: responseData?.request_id,
@@ -747,7 +747,7 @@ export class EkycService {
 
     if (eSignStatus === 'completed') {
       orderUpdateData.e_sign_customer_completion_date =
-        this.dateService.getCurrentTimeIST();
+        this.dateService.getCurrentDateTime();
 
       // Select only the first esign_file
       const documents = uploadedFiles.esign_files;

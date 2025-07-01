@@ -29,6 +29,7 @@ import { Purpose } from '../../../database/models/purpose.model';
 import { transaction_type } from '../../../database/models/transaction_type.model';
 import { Op } from 'sequelize';
 import { PartnerConfiguration } from 'src/database/models/partner_configurations.model';
+import { DateService } from '../../../shared/services/datetime/date.service';
 
 // Define a new interface for the filtered order data
 export interface FilteredOrder {
@@ -40,7 +41,7 @@ export interface FilteredOrder {
   e_sign_status: string;
   e_sign_link: string;
   e_sign_link_status: string;
-  e_sign_link_expires: Date;
+  e_sign_link_expires: Date; // Use Date type for consistency
   e_sign_completed_by_customer: boolean;
   e_sign_customer_completion_date: Date;
   e_sign_doc_comments: string;
@@ -77,6 +78,8 @@ export class OrdersService {
     private readonly logger: LoggerService, // ✅ Add this
     @Inject('PARTNER_CONF_REPOSITORY')
     private readonly partnerConf: typeof PartnerConfiguration,
+
+    private readonly dateService: DateService,
   ) {}
 
   // CREATE: Create a new order
@@ -334,19 +337,21 @@ export class OrdersService {
         is_esign_required: order.is_esign_required,
         is_v_kyc_required: order.is_v_kyc_required,
         // eSign details
-        e_sign_status: order.is_esign_required
-          ? latestEsign?.status == 'completed'
-            ? 'completed'
-            : 'pending'
-          : 'N/A',
+        e_sign_status: order?.e_sign_status ?? 'N/A',
         e_sign_link:
           latestEsign?.esign_details?.[0]?.esign_url || order.e_sign_link,
         e_sign_link_status: latestEsign?.esign_details?.[0]?.url_status,
-        e_sign_link_expires:
-          latestEsign?.esign_details?.[0]?.esign_expiry ||
+        // e_sign_link_expires:latestEsign?.esign_details?.[0]?.esign_expiry ||
+        e_sign_link_expires: this.dateService.convertToDate(
           order.e_sign_link_expires,
-        e_sign_completed_by_customer: latestEsign?.is_signed,
-        e_sign_customer_completion_date: order.e_sign_customer_completion_date,
+        ),
+        // order.e_sign_link_expires,
+        e_sign_completed_by_customer: order.e_sign_customer_completion_date
+          ? true
+          : false,
+        e_sign_customer_completion_date: this.dateService.convertToDate(
+          order.e_sign_customer_completion_date,
+        ),
         e_sign_doc_comments: order.e_sign_doc_comments,
         is_e_sign_regenerated: regeneratedEsignCount > 1,
         e_sign_regenerated_count: regeneratedEsignCount,
@@ -355,10 +360,13 @@ export class OrdersService {
         v_kyc_link: latestVkyc?.v_kyc_link || order.v_kyc_link,
         v_kyc_link_status:
           latestVkyc?.v_kyc_link_status || order.v_kyc_link_status,
-        v_kyc_link_expires:
-          latestVkyc?.v_kyc_link_expires || order.v_kyc_link_expires,
+        v_kyc_link_expires: this.dateService.convertToDate(
+          order.v_kyc_link_expires,
+        ),
         v_kyc_completed_by_customer: order.v_kyc_completed_by_customer,
-        v_kyc_customer_completion_date: order.v_kyc_customer_completion_date,
+        v_kyc_customer_completion_date: this.dateService.convertToDate(
+          order.v_kyc_customer_completion_date,
+        ),
         v_kyc_comments: order.v_kyc_comments,
         is_v_kyc_link_regenerated: order.is_video_kyc_link_regenerated,
         v_kyc_regenerated_count: regeneratedVkycCount,
