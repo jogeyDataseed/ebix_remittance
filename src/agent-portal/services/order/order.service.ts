@@ -337,7 +337,9 @@ export class OrdersService {
         is_esign_required: order.is_esign_required,
         is_v_kyc_required: order.is_v_kyc_required,
         // eSign details
-        e_sign_status: order?.e_sign_status ?? 'N/A',
+        e_sign_status: order.e_sign_customer_completion_date
+          ? 'completed'
+          : order?.e_sign_status,
         e_sign_link:
           latestEsign?.esign_details?.[0]?.esign_url || order.e_sign_link,
         e_sign_link_status: latestEsign?.esign_details?.[0]?.url_status,
