@@ -239,23 +239,23 @@ export class EkycService {
         },
       });
 
-      await this.apiLogger.logApiCall(
-        'generate-e-sign',
-        {
-          url: this.REQUEST_API_URL,
-          method: 'POST',
-          body: logData,
-          headers: {
-            'api-key': '*****',
-            'account-id': this.ACCOUNT_ID,
-            'Content-Type': 'application/json',
-          },
-        },
-        {
-          status: response.status, // response.status
-          body: response.data, // response.body
-        },
-      );
+      // await this.apiLogger.logApiCall(
+      //   'generate-e-sign',
+      //   {
+      //     url: this.REQUEST_API_URL,
+      //     method: 'POST',
+      //     body: logData,
+      //     headers: {
+      //       'api-key': '*****',
+      //       'account-id': this.ACCOUNT_ID,
+      //       'Content-Type': 'application/json',
+      //     },
+      //   },
+      //   {
+      //     status: response.status, // response.status
+      //     body: response.data, // response.body
+      //   },
+      // );
       responseData = response.data;
       this.logger.info(`e-KYC API request completed for order: ${orderId}`);
     } catch (error) {
@@ -264,27 +264,27 @@ export class EkycService {
           error.response ? JSON.stringify(error.response.data) : error.message
         }`,
       );
-      await this.apiLogger.logApiCall(
-        'generate-e-sign',
-        {
-          url: this.REQUEST_API_URL,
-          method: 'POST',
-          body: requestData,
-          headers: {
-            'api-key': '*****',
-            'account-id': this.ACCOUNT_ID,
-            'Content-Type': 'application/json',
-          },
-        },
-        error.response
-          ? {
-              status: error.response.status,
-              body: error.response.data,
-              headers: error.response.headers,
-            }
-          : undefined,
-        error,
-      );
+      // await this.apiLogger.logApiCall(
+      //   'generate-e-sign',
+      //   {
+      //     url: this.REQUEST_API_URL,
+      //     method: 'POST',
+      //     body: requestData,
+      //     headers: {
+      //       'api-key': '*****',
+      //       'account-id': this.ACCOUNT_ID,
+      //       'Content-Type': 'application/json',
+      //     },
+      //   },
+      //   error.response
+      //     ? {
+      //         status: error.response.status,
+      //         body: error.response.data,
+      //         headers: error.response.headers,
+      //       }
+      //     : undefined,
+      //   error,
+      // );
       let errorMessage = error.message;
       let errorDetails = null;
       let httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;

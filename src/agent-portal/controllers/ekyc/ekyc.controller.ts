@@ -150,22 +150,22 @@ export class EkycController {
     @Req() req,
   ) {
     try {
-      await this.apiLogger.logApiCall(
-        'retrieve-webhook',
-        {
-          url: req.url,
-          method: 'POST',
-          body: {},
-          headers: {
-            'api-key': '*****',
-            'Content-Type': 'application/json',
-          },
-        },
-        {
-          status: req.status,
-          body: req.body,
-        },
-      );
+      // await this.apiLogger.logApiCall(
+      //   'retrieve-webhook',
+      //   {
+      //     url: req.url,
+      //     method: 'POST',
+      //     body: {},
+      //     headers: {
+      //       'api-key': '*****',
+      //       'Content-Type': 'application/json',
+      //     },
+      //   },
+      //   {
+      //     status: req.status,
+      //     body: req.body,
+      //   },
+      // );
       this.logger.log(
         `Received webhook request with documentId: ${documentId}`,
       );

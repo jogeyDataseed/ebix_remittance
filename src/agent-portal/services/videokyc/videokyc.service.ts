@@ -134,23 +134,23 @@ export class VideokycService {
         },
       });
 
-      await this.apiLogger.logApiCall(
-        'generate-v-kyc',
-        {
-          url: this.REQUEST_API_URL,
-          method: 'POST',
-          body: requestData,
-          headers: {
-            'api-key': '*****',
-            'account-id': this.ACCOUNT_ID,
-            'Content-Type': 'application/json',
-          },
-        },
-        {
-          status: response.status, // response.status
-          body: response.data, // response.body
-        },
-      );
+      // await this.apiLogger.logApiCall(
+      //   'generate-v-kyc',
+      //   {
+      //     url: this.REQUEST_API_URL,
+      //     method: 'POST',
+      //     body: requestData,
+      //     headers: {
+      //       'api-key': '*****',
+      //       'account-id': this.ACCOUNT_ID,
+      //       'Content-Type': 'application/json',
+      //     },
+      //   },
+      //   {
+      //     status: response.status, // response.status
+      //     body: response.data, // response.body
+      //   },
+      // );
       responseData = response.data;
 
       // ✅ **Store the successful v-KYC response in the database** ✅
@@ -678,23 +678,23 @@ export class VideokycService {
           // 'X-API-Key': token,
         },
       });
-      await this.apiLogger.logApiCall(
-        'retrieveVideokycData',
-        {
-          url: this.REQUEST_API_URL,
-          method: 'POST',
-          body: requestData,
-          headers: {
-            'api-key': '*****',
-            'account-id': this.ACCOUNT_ID,
-            'Content-Type': 'application/json',
-          },
-        },
-        {
-          status: response.status, // response.status
-          body: response.data, // response.body
-        },
-      );
+      // await this.apiLogger.logApiCall(
+      //   'retrieveVideokycData',
+      //   {
+      //     url: this.REQUEST_API_URL,
+      //     method: 'POST',
+      //     body: requestData,
+      //     headers: {
+      //       'api-key': '*****',
+      //       'account-id': this.ACCOUNT_ID,
+      //       'Content-Type': 'application/json',
+      //     },
+      //   },
+      //   {
+      //     status: response.status, // response.status
+      //     body: response.data, // response.body
+      //   },
+      // );
       return response.data;
     } catch (error) {
       this.handleError(error);
