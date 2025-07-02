@@ -16,6 +16,8 @@ import {
 import { OrdersService } from '../../services/order/order.service';
 import * as opentracing from 'opentracing';
 import { VideokycService } from '../../services/videokyc/videokyc.service';
+
+import { ApiLoggerService } from '../../services/api_logs/api_logs.service';
 import {
   ApiTags,
   ApiOperation,
@@ -34,6 +36,7 @@ export class VideokycController {
   constructor(
     private readonly videokycService: VideokycService,
     private readonly ordersService: OrdersService,
+    private readonly apiLogger: ApiLoggerService,
   ) {}
 
   @Post('generate-v-kyc')
@@ -106,8 +109,24 @@ export class VideokycController {
   @ApiResponse({ status: 200, description: 'Webhook processed successfully' })
   @ApiResponse({ status: 400, description: 'Invalid request data' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async retrieveEkycWebhook(@Body() data: any) {
+  async retrieveEkycWebhook(@Body() data: any, @Req() req: any) {
     try {
+      // await this.apiLogger.logApiCall(
+      //   'retrieve-vkyc-webhook',
+      //   {
+      //     url: req.url,
+      //     method: 'POST',
+      //     body: {},
+      //     headers: {
+      //       'api-key': '*****',
+      //       'Content-Type': 'application/json',
+      //     },
+      //   },
+      //   {
+      //     status: req.status,
+      //     body: req.body,
+      //   },
+      // );
       this.logger.log(
         `Received video webhook request: ${JSON.stringify(data)}`,
       );

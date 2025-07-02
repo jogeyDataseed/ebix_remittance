@@ -25,7 +25,7 @@ import {
 import { EkycRetrieveRequestDto } from '../../dto/ekyc-request.dto';
 import { OrdersService } from '../../services/order/order.service';
 import * as opentracing from 'opentracing';
-
+import { ApiLoggerService } from '../../services/api_logs/api_logs.service';
 // DTO for request body
 export class ConvertUrlsToBase64Dto {
   @ApiProperty({
@@ -43,6 +43,8 @@ export class EkycController {
   constructor(
     private readonly ekycService: EkycService,
     private readonly ordersService: OrdersService,
+
+    private readonly apiLogger: ApiLoggerService,
   ) {}
 
   @Post('generate-e-sign')
@@ -148,6 +150,22 @@ export class EkycController {
     @Req() req,
   ) {
     try {
+      // await this.apiLogger.logApiCall(
+      //   'retrieve-webhook',
+      //   {
+      //     url: req.url,
+      //     method: 'POST',
+      //     body: {},
+      //     headers: {
+      //       'api-key': '*****',
+      //       'Content-Type': 'application/json',
+      //     },
+      //   },
+      //   {
+      //     status: req.status,
+      //     body: req.body,
+      //   },
+      // );
       this.logger.log(
         `Received webhook request with documentId: ${documentId}`,
       );

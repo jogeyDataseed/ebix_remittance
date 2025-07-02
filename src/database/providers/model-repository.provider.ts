@@ -14,6 +14,7 @@ import { transaction_type } from '../models/transaction_type.model';
 import { ESign } from '../models/esign.model';
 import { Vkyc } from '../models/vkyc.model';
 import { PartnerConfiguration } from '../models/partner_configurations.model';
+import { ApiLog } from '../models/api_logs.model';
 
 export const repositoryProviders = [
   {
@@ -79,5 +80,9 @@ export const repositoryProviders = [
   {
     provide: 'PARTNER_CONF_REPOSITORY',
     useValue: PartnerConfiguration,
+  },
+  {
+    provide: 'API_LOG_REPOSITORY',
+    useValue: ApiLog,
   },
 ];

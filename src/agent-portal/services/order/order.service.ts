@@ -29,6 +29,7 @@ import { Purpose } from '../../../database/models/purpose.model';
 import { transaction_type } from '../../../database/models/transaction_type.model';
 import { Op } from 'sequelize';
 import { PartnerConfiguration } from 'src/database/models/partner_configurations.model';
+import { DateService } from '../../../shared/services/datetime/date.service';
 
 // Define a new interface for the filtered order data
 export interface FilteredOrder {
@@ -40,7 +41,7 @@ export interface FilteredOrder {
   e_sign_status: string;
   e_sign_link: string;
   e_sign_link_status: string;
-  e_sign_link_expires: Date;
+  e_sign_link_expires: Date; // Use Date type for consistency
   e_sign_completed_by_customer: boolean;
   e_sign_customer_completion_date: Date;
   e_sign_doc_comments: string;
@@ -77,6 +78,8 @@ export class OrdersService {
     private readonly logger: LoggerService, // ✅ Add this
     @Inject('PARTNER_CONF_REPOSITORY')
     private readonly partnerConf: typeof PartnerConfiguration,
+
+    private readonly dateService: DateService,
   ) {}
 
   // CREATE: Create a new order
@@ -170,68 +173,105 @@ export class OrdersService {
     }
   }
 
-  // order.service.ts
+  normalizeStatus = (status: any) => {
+    if (typeof status === 'string') return status.toLowerCase();
+    if (typeof status === 'boolean')
+      return status ? 'completed' : 'not_completed';
+    return 'not_completed';
+  };
   async findAll(
     span: opentracing.Span,
     page: number = 1,
     limit: number = 10,
-  ): Promise<{ data: Order[]; total: number; page: number; limit: number }> {
+  ): Promise<{
+    data: any[];
+    total: number;
+    page: number;
+    limit: number;
+    message: string;
+  }> {
     const childSpan = span
       .tracer()
-      .startSpan('find-all-orders-paginated', { childOf: span });
+      .startSpan('get-orders-by-checker', { childOf: span });
 
     try {
       const offset = (page - 1) * limit;
 
-      const { rows, count } = await this.orderRepository.findAndCountAll({
-        offset,
-        limit,
-        include: [
-          {
-            model: ESign,
-            as: 'esigns',
-            required: false,
-            where: Sequelize.where(
-              Sequelize.cast(Sequelize.col('esigns.order_id'), 'uuid'),
-              Op.eq,
-              Sequelize.col('Order.id'),
-            ),
+      const { rows: orders, count } =
+        await this.orderRepository.findAndCountAll({
+          offset,
+          limit,
+          order: [['created_at', 'DESC']],
+          attributes: {
+            include: [
+              'incident_completion_date',
+              'e_sign_customer_completion_date',
+              'v_kyc_customer_completion_date',
+              'incident_status',
+              'e_sign_status',
+              'v_kyc_status',
+              'transaction_type',
+              'e_sign_link_doc_id',
+            ],
           },
-          {
-            model: Vkyc,
-            as: 'vkycs',
-            required: false,
-            where: Sequelize.where(
-              Sequelize.cast(Sequelize.col('vkycs.order_id'), 'uuid'),
-              Op.eq,
-              Sequelize.col('Order.id'),
-            ),
-          },
-          {
-            model: transaction_type,
-            as: 'transaction_type_name',
-            required: false,
-            attributes: ['id', 'name', 'hashed_key'],
-          },
-          {
-            model: Purpose,
-            as: 'purpose_type_name',
-            required: false,
-            attributes: ['id', 'purpose_name'],
-          },
-        ],
-        order: [['created_at', 'DESC']],
+          include: [
+            {
+              model: this.transactionTypeRepository,
+              as: 'transaction_type_name',
+              required: false,
+              attributes: ['id', 'name', 'hashed_key'],
+            },
+            {
+              model: this.purposeTypeRepository,
+              as: 'purpose_type_name',
+              required: false,
+              attributes: ['id', 'purpose_name'],
+            },
+            {
+              model: this.esignRepository,
+              as: 'esigns',
+              required: false,
+              attributes: ['esign_doc_id', 'status'],
+            },
+          ],
+        });
+
+      // Normalize and map orders
+      const transformedOrders = orders.map((order) => {
+        const jsonOrder = order.toJSON() as any;
+
+        const incidentStatus = this.normalizeStatus(jsonOrder.incident_status);
+        const vkycStatus = this.normalizeStatus(jsonOrder.v_kyc_status);
+        const esignStatus = this.normalizeStatus(jsonOrder.e_sign_status);
+
+        return {
+          ...jsonOrder,
+          incident_completion_date:
+            incidentStatus === 'completed'
+              ? jsonOrder.incident_completion_date
+              : 'N/A',
+          v_kyc_customer_completion_date:
+            vkycStatus === 'completed'
+              ? jsonOrder.v_kyc_customer_completion_date
+              : 'N/A',
+          e_sign_customer_completion_date:
+            esignStatus === 'completed'
+              ? jsonOrder.e_sign_customer_completion_date
+              : 'N/A',
+          esign_doc_id: jsonOrder.esign_doc_id,
+        };
       });
 
       return {
-        data: rows,
+        message: `Orders fetched successfully`,
+        data: transformedOrders,
         total: count,
         page,
         limit,
       };
     } catch (error) {
       childSpan.log({ event: 'error', message: error.message });
-      throw error;
+      throw new Error(`Failed to fetch orders: ${error.message}`);
     } finally {
       childSpan.finish();
     }
@@ -334,34 +374,45 @@ export class OrdersService {
         is_esign_required: order.is_esign_required,
         is_v_kyc_required: order.is_v_kyc_required,
         // eSign details
-        e_sign_status: order.is_esign_required
-          ? latestEsign?.status == 'completed'
-            ? 'completed'
-            : 'pending'
-          : 'N/A',
+        e_sign_status: order.e_sign_customer_completion_date
+          ? 'completed'
+          : order?.e_sign_status,
         e_sign_link:
           latestEsign?.esign_details?.[0]?.esign_url || order.e_sign_link,
         e_sign_link_status: latestEsign?.esign_details?.[0]?.url_status,
-        e_sign_link_expires:
-          latestEsign?.esign_details?.[0]?.esign_expiry ||
+        // e_sign_link_expires:latestEsign?.esign_details?.[0]?.esign_expiry ||
+        e_sign_link_expires: this.dateService.convertToDate(
           order.e_sign_link_expires,
-        e_sign_completed_by_customer: latestEsign?.is_signed,
-        e_sign_customer_completion_date: order.e_sign_customer_completion_date,
+        ),
+        // order.e_sign_link_expires,
+        e_sign_completed_by_customer: order.e_sign_customer_completion_date
+          ? true
+          : false,
+        e_sign_customer_completion_date: this.dateService.convertToDate(
+          order.e_sign_customer_completion_date,
+        ),
         e_sign_doc_comments: order.e_sign_doc_comments,
-        is_e_sign_regenerated: regeneratedEsignCount > 1,
+        is_e_sign_regenerated: regeneratedEsignCount > 0,
         e_sign_regenerated_count: regeneratedEsignCount,
         // vKYC details
-        v_kyc_status: latestVkyc?.status || order.v_kyc_status,
-        v_kyc_link: latestVkyc?.v_kyc_link || order.v_kyc_link,
-        v_kyc_link_status:
-          latestVkyc?.v_kyc_link_status || order.v_kyc_link_status,
-        v_kyc_link_expires:
-          latestVkyc?.v_kyc_link_expires || order.v_kyc_link_expires,
-        v_kyc_completed_by_customer: order.v_kyc_completed_by_customer,
-        v_kyc_customer_completion_date: order.v_kyc_customer_completion_date,
+        v_kyc_status: order.v_kyc_status,
+        v_kyc_link: order.v_kyc_link,
+        v_kyc_link_status: order.v_kyc_link_status,
+        v_kyc_link_expires: this.dateService.convertToDate(
+          order.v_kyc_link_expires,
+        ),
+        v_kyc_completed_by_customer: order.v_kyc_customer_completion_date
+          ? true
+          : false,
+        v_kyc_customer_completion_date: this.dateService.convertToDate(
+          order.v_kyc_customer_completion_date,
+        ),
         v_kyc_comments: order.v_kyc_comments,
         is_v_kyc_link_regenerated: order.is_video_kyc_link_regenerated,
-        v_kyc_regenerated_count: regeneratedVkycCount,
+        v_kyc_regenerated_count:
+          regeneratedVkycCount > 1
+            ? regeneratedVkycCount - 1
+            : regeneratedVkycCount,
       };
 
       return result;
@@ -393,48 +444,31 @@ export class OrdersService {
         ...updateOrderDto,
 
         e_sign_link_expires: updateOrderDto.e_sign_link_expires
-          ? new Date(updateOrderDto.e_sign_link_expires)
+          ? this.dateService.convertToDate(updateOrderDto.e_sign_link_expires)
           : order.e_sign_link_expires,
         e_sign_customer_completion_date:
           updateOrderDto.e_sign_customer_completion_date
-            ? new Date(updateOrderDto.e_sign_customer_completion_date)
+            ? this.dateService.convertToDate(
+                updateOrderDto.e_sign_customer_completion_date,
+              )
             : order.e_sign_customer_completion_date,
         v_kyc_link_expires: updateOrderDto.v_kyc_link_expires
-          ? new Date(updateOrderDto.v_kyc_link_expires)
+          ? this.dateService.convertToDate(updateOrderDto.v_kyc_link_expires)
           : order.v_kyc_link_expires,
         v_kyc_customer_completion_date:
           updateOrderDto.v_kyc_customer_completion_date
-            ? new Date(updateOrderDto.v_kyc_customer_completion_date)
+            ? this.dateService.convertToDate(
+                updateOrderDto.v_kyc_customer_completion_date,
+              )
             : order.v_kyc_customer_completion_date,
 
         // Update v-KYC related fields if they exist in updateOrderDto
         profile_id: updateOrderDto.v_kyc_profile_id || order.v_kyc_profile_id, // Ensure we only update if profile_id is provided
         reference_id:
           updateOrderDto.v_kyc_reference_id || order.v_kyc_reference_id, // Ensure we only update if reference_id is provided
+        incident_status: false,
+        order_status: 'pending',
       });
-
-      // Check the conditions and set order_status to "completed" or "pending"
-      order.order_status =
-        (order.is_esign_required &&
-          order.is_v_kyc_required &&
-          order.e_sign_status === 'completed' &&
-          order.v_kyc_status === 'completed') ||
-        (!order.is_esign_required &&
-          order.is_v_kyc_required &&
-          !order.e_sign_status &&
-          order.v_kyc_status === 'completed') ||
-        (order.is_esign_required &&
-          !order.is_v_kyc_required &&
-          order.e_sign_status === 'completed' &&
-          !order.v_kyc_status) ||
-        (!order.is_esign_required &&
-          order.is_v_kyc_required &&
-          !order.e_sign_status &&
-          order.v_kyc_status === 'completed')
-          ? 'completed'
-          : 'pending'; // If any of the conditions is true, set to "completed", else "pending"
-
-      // Save the updated order
 
       await order.save();
       return order;
@@ -603,19 +637,19 @@ export class OrdersService {
       });
 
       // Fill missing completion dates if not present
-      for (const order of orders) {
-        if (
-          !order.incident_completion_date ||
-          !order.e_sign_customer_completion_date ||
-          !order.v_kyc_customer_completion_date
-        ) {
-          const now = new Date();
-          order.incident_completion_date ??= now;
-          order.e_sign_customer_completion_date ??= now;
-          order.v_kyc_customer_completion_date ??= now;
-          await order.save();
-        }
-      }
+      // for (const order of orders) {
+      //   if (
+      //     !order.incident_completion_date ||
+      //     !order.e_sign_customer_completion_date ||
+      //     !order.v_kyc_customer_completion_date
+      //   ) {
+      //     const now = new Date();
+      //     order.incident_completion_date ??= now;
+      //     order.e_sign_customer_completion_date ??= now;
+      //     order.v_kyc_customer_completion_date ??= now;
+      //     await order.save();
+      //   }
+      // }
 
       // Normalize and map orders
       const transformedOrders = orders.map((order) => {

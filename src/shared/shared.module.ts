@@ -9,6 +9,7 @@ import { RequestStorageService } from './services/request-storage/request-storag
 import { MailerService } from './services/mailer/mailer.service';
 import { CryptoService } from './services/crypto/crypto.service';
 import { S3Service } from './services/s3service/s3.service';
+import { DateService } from './services/datetime/date.service';
 @Module({
   imports: [HttpModule],
   controllers: [],
@@ -22,6 +23,7 @@ import { S3Service } from './services/s3service/s3.service';
     MailerService,
     CryptoService,
     S3Service,
+    DateService,
   ],
   exports: [
     LoggerService,
@@ -36,6 +38,7 @@ import { S3Service } from './services/s3service/s3.service';
     CryptoService,
 
     S3Service,
+    DateService,
   ],
 })
 export class SharedModule {}

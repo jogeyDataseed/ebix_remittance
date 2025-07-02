@@ -15,6 +15,7 @@ import { transaction_type } from './transaction_type.model';
 import { ESign } from './esign.model';
 import { Vkyc } from './vkyc.model';
 import { PartnerConfiguration } from './partner_configurations.model';
+import { ApiLog } from './api_logs.model';
 
 export const models = [
   Role,
@@ -34,4 +35,5 @@ export const models = [
   ESign,
   Vkyc,
   PartnerConfiguration,
+  ApiLog,
 ];

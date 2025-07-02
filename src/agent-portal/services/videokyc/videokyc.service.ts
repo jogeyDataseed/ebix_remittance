@@ -20,6 +20,7 @@ import * as opentracing from 'opentracing';
 import { Vkyc } from '../../../database/models/vkyc.model';
 import { OrdersService } from '../order/order.service';
 import { Order } from '../../../database/models/order.model';
+import { ApiLoggerService } from '../api_logs/api_logs.service';
 
 @Injectable()
 export class VideokycService {
@@ -41,6 +42,8 @@ export class VideokycService {
     @Inject('V_KYC_REPOSITORY')
     private readonly vkycRepository: typeof Vkyc,
     private readonly orderService: OrdersService,
+
+    private readonly apiLogger: ApiLoggerService,
   ) {
     this.s3 = new S3Client({
       region: process.env.AWS_REGION,
@@ -130,6 +133,24 @@ export class VideokycService {
           'Content-Type': 'application/json',
         },
       });
+
+      // await this.apiLogger.logApiCall(
+      //   'generate-v-kyc',
+      //   {
+      //     url: this.REQUEST_API_URL,
+      //     method: 'POST',
+      //     body: requestData,
+      //     headers: {
+      //       'api-key': '*****',
+      //       'account-id': this.ACCOUNT_ID,
+      //       'Content-Type': 'application/json',
+      //     },
+      //   },
+      //   {
+      //     status: response.status, // response.status
+      //     body: response.data, // response.body
+      //   },
+      // );
       responseData = response.data;
 
       // ✅ **Store the successful v-KYC response in the database** ✅
@@ -187,9 +208,7 @@ export class VideokycService {
       try {
         await this.orderService.updateOrder(childSpan, orderId, {
           v_kyc_link: response.data.capture_link || null, // v-KYC link from response
-          v_kyc_link_expires: new Date(
-            response.data.capture_expires_at,
-          ).toISOString(), // Convert expiration time to Date
+          v_kyc_link_expires: response.data.capture_expires_at, // Convert expiration time to Date
           v_kyc_status: 'pending', // Set the status as active
           v_kyc_link_status: 'active',
           v_kyc_completed_by_customer,
@@ -659,7 +678,23 @@ export class VideokycService {
           // 'X-API-Key': token,
         },
       });
-
+      // await this.apiLogger.logApiCall(
+      //   'retrieveVideokycData',
+      //   {
+      //     url: this.REQUEST_API_URL,
+      //     method: 'POST',
+      //     body: requestData,
+      //     headers: {
+      //       'api-key': '*****',
+      //       'account-id': this.ACCOUNT_ID,
+      //       'Content-Type': 'application/json',
+      //     },
+      //   },
+      //   {
+      //     status: response.status, // response.status
+      //     body: response.data, // response.body
+      //   },
+      // );
       return response.data;
     } catch (error) {
       this.handleError(error);
