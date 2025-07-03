@@ -145,6 +145,7 @@ export class VideokycService {
             'account-id': this.ACCOUNT_ID,
             'Content-Type': 'application/json',
           },
+          order_id: orderId,
         },
         {
           status: response.status, // response.status
