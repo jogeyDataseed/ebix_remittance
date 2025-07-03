@@ -927,6 +927,10 @@ export class OrdersService {
 
     // Set incident completion date when incident_status becomes true (completed/approved)
     if (incident_status === true) {
+      order.order_status = 'completed';
+      order.incident_completion_date = new Date();
+    } else {
+      order.order_status = 'rejected';
       order.incident_completion_date = new Date();
     }
 
