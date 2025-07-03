@@ -601,13 +601,14 @@ export class OrdersService {
     try {
       const orders = await this.orderRepository.findAll({
         where: whereCondition,
-        order: [['created_at', 'ASC']],
+        order: [['created_at', 'DESC']],
         attributes: {
           include: [
             'incident_completion_date',
             'e_sign_customer_completion_date',
             'v_kyc_customer_completion_date',
             'incident_status',
+            'order_status',
             'e_sign_status',
             'v_kyc_status',
             'transaction_type',
@@ -655,16 +656,9 @@ export class OrdersService {
       const transformedOrders = orders.map((order) => {
         const jsonOrder = order.toJSON() as any;
 
-        const normalizeStatus = (status: any) => {
-          if (typeof status === 'string') return status.toLowerCase();
-          if (typeof status === 'boolean')
-            return status ? 'completed' : 'not_completed';
-          return 'not_completed';
-        };
-
-        const incidentStatus = normalizeStatus(jsonOrder.incident_status);
-        const vkycStatus = normalizeStatus(jsonOrder.v_kyc_status);
-        const esignStatus = normalizeStatus(jsonOrder.e_sign_status);
+        const incidentStatus = this.normalizeStatus(jsonOrder.incident_status);
+        const vkycStatus = this.normalizeStatus(jsonOrder.v_kyc_status);
+        const esignStatus = this.normalizeStatus(jsonOrder.e_sign_status);
 
         return {
           ...jsonOrder,
