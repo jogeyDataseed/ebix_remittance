@@ -239,23 +239,25 @@ export class EkycService {
         },
       });
 
-      // await this.apiLogger.logApiCall(
-      //   'generate-e-sign',
-      //   {
-      //     url: this.REQUEST_API_URL,
-      //     method: 'POST',
-      //     body: logData,
-      //     headers: {
-      //       'api-key': '*****',
-      //       'account-id': this.ACCOUNT_ID,
-      //       'Content-Type': 'application/json',
-      //     },
-      //   },
-      //   {
-      //     status: response.status, // response.status
-      //     body: response.data, // response.body
-      //   },
-      // );
+      await this.apiLogger.logApiCall(
+        'generate-e-sign',
+        {
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: logData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+          order_id: orderId,
+        },
+        {
+          status: response.status, // response.status
+          body: response.data, // response.body
+        },
+      );
+
       responseData = response.data;
       this.logger.info(`e-KYC API request completed for order: ${orderId}`);
     } catch (error) {
@@ -264,27 +266,29 @@ export class EkycService {
           error.response ? JSON.stringify(error.response.data) : error.message
         }`,
       );
-      // await this.apiLogger.logApiCall(
-      //   'generate-e-sign',
-      //   {
-      //     url: this.REQUEST_API_URL,
-      //     method: 'POST',
-      //     body: requestData,
-      //     headers: {
-      //       'api-key': '*****',
-      //       'account-id': this.ACCOUNT_ID,
-      //       'Content-Type': 'application/json',
-      //     },
-      //   },
-      //   error.response
-      //     ? {
-      //         status: error.response.status,
-      //         body: error.response.data,
-      //         headers: error.response.headers,
-      //       }
-      //     : undefined,
-      //   error,
-      // );
+      await this.apiLogger.logApiCall(
+        'generate-e-sign-in',
+        {
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: logData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+          order_id: orderId,
+        },
+        error.response
+          ? {
+              status: error.response.status,
+              body: error.response.data,
+              headers: error.response.headers,
+            }
+          : undefined,
+        error,
+      );
+
       let errorMessage = error.message;
       let errorDetails = null;
       let httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
@@ -588,7 +592,8 @@ export class EkycService {
       },
     };
 
-    const responseData = await this.retrieveEkycData(requestData);
+    const responseData = await this.retrieveEkycData(requestData, document_id);
+
     const esign_doc_id =
       responseData.result?.source_output?.esign_doc_id ||
       responseData.esign_doc_id ||
@@ -778,7 +783,7 @@ export class EkycService {
     };
   }
 
-  async retrieveEkycData(requestData: any) {
+  async retrieveEkycData(requestData: any, document_id: string): Promise<any> {
     try {
       const response = await axios.post(this.RETRIEVE_API_URL, requestData, {
         headers: {
@@ -787,6 +792,25 @@ export class EkycService {
           'Content-Type': 'application/json',
         },
       });
+
+      await this.apiLogger.logApiCall(
+        'generate-e-sign',
+        {
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: requestData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+          document_id: document_id,
+        },
+        {
+          status: response.status, // response.status
+          body: response.data, // response.body
+        },
+      );
 
       return response.data;
     } catch (error) {

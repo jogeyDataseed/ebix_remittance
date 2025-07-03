@@ -150,22 +150,25 @@ export class EkycController {
     @Req() req,
   ) {
     try {
-      // await this.apiLogger.logApiCall(
-      //   'retrieve-webhook',
-      //   {
-      //     url: req.url,
-      //     method: 'POST',
-      //     body: {},
-      //     headers: {
-      //       'api-key': '*****',
-      //       'Content-Type': 'application/json',
-      //     },
-      //   },
-      //   {
-      //     status: req.status,
-      //     body: req.body,
-      //   },
-      // );
+      await this.apiLogger.logApiCall(
+        'retrieve-webhook-esign',
+        {
+          url: req.url,
+          method: 'POST',
+          body: {},
+          headers: {
+            'api-key': '*****',
+            'Content-Type': 'application/json',
+          },
+          document_id: documentId,
+        },
+
+        {
+          status: req.status,
+          body: req.body,
+        },
+        null,
+      );
       this.logger.log(
         `Received webhook request with documentId: ${documentId}`,
       );
@@ -201,7 +204,7 @@ export class EkycController {
   @ApiOperation({ summary: 'Retrieve e-KYC data from IDfy' })
   @ApiBody({ type: EkycRetrieveRequestDto })
   async retrieveEkyc(@Body() requestData: EkycRetrieveRequestDto) {
-    return this.ekycService.retrieveEkycData(requestData);
+    // return this.ekycService.retrieveEkycData(requestData);
   }
 
   @Get('tasks')
