@@ -848,7 +848,7 @@ export class OrdersService {
       case 'completed':
         return {
           ...baseCondition,
-          incident_status: true,
+          order_status: 'completed',
           v_kyc_status: {
             [Op.or]: ['completed', 'N/A'],
           },
@@ -858,7 +858,7 @@ export class OrdersService {
       case 'pending':
         return {
           ...baseCondition,
-          [Op.and]: [{ incident_status: null }],
+          [Op.and]: [{ order_status: 'pending' }],
         };
 
       case 'rejected':
@@ -866,7 +866,7 @@ export class OrdersService {
           ...baseCondition,
           [Op.or]: [
             { order_status: 'rejected' },
-            { incident_status: false },
+            // { incident_status: false },
             { v_kyc_status: 'rejected' },
             { e_sign_status: 'rejected' },
           ],
