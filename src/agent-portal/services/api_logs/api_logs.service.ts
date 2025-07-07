@@ -29,7 +29,6 @@ export class ApiLoggerService {
     const startTime = Date.now();
 
     try {
-      console.log('request', request);
       const log = await this.apiLogModel.create({
         api_name: apiName,
         request_url: request.url,
@@ -48,7 +47,6 @@ export class ApiLoggerService {
 
       return log;
     } catch (loggerError) {
-      console.error('Failed to log API call:', loggerError);
       throw loggerError;
     }
   }

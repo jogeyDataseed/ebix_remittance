@@ -256,7 +256,7 @@ export class VideokycService {
       );
 
       if (error.response) {
-        console.error('Error Response:', error.response.data);
+        this.logger.error(`'Error Response:  ${error.response.data}`);
       }
 
       throw new HttpException(
@@ -542,9 +542,11 @@ export class VideokycService {
         return signedUrl;
       } catch (error) {
         attempt++;
-        console.error(`S3 Upload Attempt ${attempt} Failed:`, error);
+        this.logger.error(`'S3 Upload Attempt ${attempt}  ${error}`);
+
         if (attempt === maxRetries) {
-          console.error('S3 Upload Failed after retries:', error);
+          this.logger.error(`'S3 Upload Failed after retries: ${error}`);
+
           return null;
         }
         await new Promise((resolve) => setTimeout(resolve, attempt * 1000)); // Exponential backoff

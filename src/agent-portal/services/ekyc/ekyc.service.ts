@@ -1068,9 +1068,8 @@ export class EkycService {
         return maskedUrl;
       } catch (error) {
         attempt++;
-        console.error(`S3 Upload Attempt ${attempt} Failed:`, error);
+
         if (attempt === maxRetries) {
-          console.error('S3 Upload Failed after retries:', error);
           return null;
         }
         await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
