@@ -212,7 +212,8 @@ export class VideokycService {
           v_kyc_link_expires: response.data.capture_expires_at, // Convert expiration time to Date
           v_kyc_status: 'pending', // Set the status as active
           v_kyc_link_status: 'active',
-          v_kyc_completed_by_customer,
+          v_kyc_completed_by_customer: false,
+          v_kyc_customer_completion_date: null,
           v_kyc_reference_id: currentOrderId, // Updated reference ID
           v_kyc_profile_id: response.data.profile_id, // Profile ID from response
           is_video_kyc_link_regenerated, // true if attemptNumber > 1
