@@ -43,7 +43,6 @@ export class EkycController {
   constructor(
     private readonly ekycService: EkycService,
     private readonly ordersService: OrdersService,
-
     private readonly apiLogger: ApiLoggerService,
   ) {}
 
@@ -150,8 +149,9 @@ export class EkycController {
     @Req() req,
   ) {
     try {
+      console.log('Received webhook request:', JSON.stringify(req.body));
       await this.apiLogger.logApiCall(
-        'retrieve-webhook-esign',
+        'retrieve-webhook-esign-1',
         {
           url: req.url,
           method: 'POST',

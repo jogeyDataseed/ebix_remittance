@@ -794,7 +794,7 @@ export class EkycService {
       });
 
       await this.apiLogger.logApiCall(
-        'generate-e-sign',
+        'generate-e-sign-2',
         {
           url: this.REQUEST_API_URL,
           method: 'POST',
