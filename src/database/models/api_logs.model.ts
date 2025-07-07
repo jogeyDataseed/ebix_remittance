@@ -22,6 +22,27 @@ export class ApiLog extends Model {
 
   @Column({
     type: DataType.STRING(100),
+    allowNull: true,
+    field: 'document_id',
+  })
+  document_id: string;
+
+  @Column({
+    type: DataType.STRING(100),
+    allowNull: true,
+    field: 'order_id',
+  })
+  order_id: string;
+
+  @Column({
+    type: DataType.STRING(100),
+    allowNull: true,
+    field: 'profile_id',
+  })
+  profile_id: string;
+
+  @Column({
+    type: DataType.STRING(100),
     allowNull: false,
   })
   api_name: string;

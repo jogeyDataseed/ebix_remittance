@@ -601,13 +601,14 @@ export class OrdersService {
     try {
       const orders = await this.orderRepository.findAll({
         where: whereCondition,
-        order: [['created_at', 'ASC']],
+        order: [['created_at', 'DESC']],
         attributes: {
           include: [
             'incident_completion_date',
             'e_sign_customer_completion_date',
             'v_kyc_customer_completion_date',
             'incident_status',
+            'order_status',
             'e_sign_status',
             'v_kyc_status',
             'transaction_type',
@@ -655,16 +656,9 @@ export class OrdersService {
       const transformedOrders = orders.map((order) => {
         const jsonOrder = order.toJSON() as any;
 
-        const normalizeStatus = (status: any) => {
-          if (typeof status === 'string') return status.toLowerCase();
-          if (typeof status === 'boolean')
-            return status ? 'completed' : 'not_completed';
-          return 'not_completed';
-        };
-
-        const incidentStatus = normalizeStatus(jsonOrder.incident_status);
-        const vkycStatus = normalizeStatus(jsonOrder.v_kyc_status);
-        const esignStatus = normalizeStatus(jsonOrder.e_sign_status);
+        const incidentStatus = this.normalizeStatus(jsonOrder.incident_status);
+        const vkycStatus = this.normalizeStatus(jsonOrder.v_kyc_status);
+        const esignStatus = this.normalizeStatus(jsonOrder.e_sign_status);
 
         return {
           ...jsonOrder,
@@ -854,7 +848,7 @@ export class OrdersService {
       case 'completed':
         return {
           ...baseCondition,
-          incident_status: true,
+          order_status: 'completed',
           v_kyc_status: {
             [Op.or]: ['completed', 'N/A'],
           },
@@ -864,7 +858,7 @@ export class OrdersService {
       case 'pending':
         return {
           ...baseCondition,
-          [Op.and]: [{ incident_status: null }],
+          [Op.and]: [{ order_status: 'pending' }],
         };
 
       case 'rejected':
@@ -872,7 +866,7 @@ export class OrdersService {
           ...baseCondition,
           [Op.or]: [
             { order_status: 'rejected' },
-            { incident_status: false },
+            // { incident_status: false },
             { v_kyc_status: 'rejected' },
             { e_sign_status: 'rejected' },
           ],
@@ -933,6 +927,10 @@ export class OrdersService {
 
     // Set incident completion date when incident_status becomes true (completed/approved)
     if (incident_status === true) {
+      order.order_status = 'completed';
+      order.incident_completion_date = new Date();
+    } else {
+      order.order_status = 'rejected';
       order.incident_completion_date = new Date();
     }
 

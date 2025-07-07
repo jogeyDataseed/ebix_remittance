@@ -15,6 +15,9 @@ export class ApiLoggerService {
       method: string;
       body?: any;
       headers?: Record<string, string>;
+      document_id?: string;
+      order_id?: string;
+      profile_id?: string;
     },
     response?: {
       status?: number;
@@ -22,7 +25,6 @@ export class ApiLoggerService {
       headers?: Record<string, string>;
     },
     error?: Error,
-    metadata?: Record<string, any>,
   ): Promise<ApiLog> {
     const startTime = Date.now();
 
@@ -38,12 +40,13 @@ export class ApiLoggerService {
         response_headers: JSON.stringify(response?.headers || {}),
         error_message: error?.message,
         duration_ms: Date.now() - startTime,
-        metadata,
+        document_id: request?.document_id,
+        order_id: request?.order_id,
+        profile_id: request?.profile_id,
       });
 
       return log;
     } catch (loggerError) {
-      console.error('Failed to log API call:', loggerError);
       throw loggerError;
     }
   }

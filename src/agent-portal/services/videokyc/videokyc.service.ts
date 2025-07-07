@@ -134,23 +134,24 @@ export class VideokycService {
         },
       });
 
-      // await this.apiLogger.logApiCall(
-      //   'generate-v-kyc',
-      //   {
-      //     url: this.REQUEST_API_URL,
-      //     method: 'POST',
-      //     body: requestData,
-      //     headers: {
-      //       'api-key': '*****',
-      //       'account-id': this.ACCOUNT_ID,
-      //       'Content-Type': 'application/json',
-      //     },
-      //   },
-      //   {
-      //     status: response.status, // response.status
-      //     body: response.data, // response.body
-      //   },
-      // );
+      await this.apiLogger.logApiCall(
+        'generate-v-kyc',
+        {
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: requestData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+          order_id: orderId,
+        },
+        {
+          status: response.status, // response.status
+          body: response.data, // response.body
+        },
+      );
       responseData = response.data;
 
       // ✅ **Store the successful v-KYC response in the database** ✅
@@ -211,7 +212,8 @@ export class VideokycService {
           v_kyc_link_expires: response.data.capture_expires_at, // Convert expiration time to Date
           v_kyc_status: 'pending', // Set the status as active
           v_kyc_link_status: 'active',
-          v_kyc_completed_by_customer,
+          v_kyc_completed_by_customer: false,
+          v_kyc_customer_completion_date: null,
           v_kyc_reference_id: currentOrderId, // Updated reference ID
           v_kyc_profile_id: response.data.profile_id, // Profile ID from response
           is_video_kyc_link_regenerated, // true if attemptNumber > 1
@@ -254,7 +256,7 @@ export class VideokycService {
       );
 
       if (error.response) {
-        console.error('Error Response:', error.response.data);
+        this.logger.error(`'Error Response:  ${error.response.data}`);
       }
 
       throw new HttpException(
@@ -317,7 +319,10 @@ export class VideokycService {
 
     let responseData;
     try {
-      responseData = await this.retrieveVideokycData(requestData); // Call the function to retrieve data
+      responseData = await this.retrieveVideokycData(
+        requestData,
+        v_kyc_profile_id,
+      ); // Call the function to retrieve data
     } catch (error) {
       this.logger.error(`Failed to retrieve VKYC data: ${error.message}`);
       throw new HttpException(
@@ -537,9 +542,11 @@ export class VideokycService {
         return signedUrl;
       } catch (error) {
         attempt++;
-        console.error(`S3 Upload Attempt ${attempt} Failed:`, error);
+        this.logger.error(`'S3 Upload Attempt ${attempt}  ${error}`);
+
         if (attempt === maxRetries) {
-          console.error('S3 Upload Failed after retries:', error);
+          this.logger.error(`'S3 Upload Failed after retries: ${error}`);
+
           return null;
         }
         await new Promise((resolve) => setTimeout(resolve, attempt * 1000)); // Exponential backoff
@@ -664,7 +671,7 @@ export class VideokycService {
     return uploadedFiles;
   }
 
-  async retrieveVideokycData(requestData: any) {
+  async retrieveVideokycData(requestData: any, profile_id: string) {
     try {
       // Construct the URL with the request_id
       const url = `https://api.kyc.idfy.com/profiles/${requestData.request_id}`;
@@ -678,23 +685,24 @@ export class VideokycService {
           // 'X-API-Key': token,
         },
       });
-      // await this.apiLogger.logApiCall(
-      //   'retrieveVideokycData',
-      //   {
-      //     url: this.REQUEST_API_URL,
-      //     method: 'POST',
-      //     body: requestData,
-      //     headers: {
-      //       'api-key': '*****',
-      //       'account-id': this.ACCOUNT_ID,
-      //       'Content-Type': 'application/json',
-      //     },
-      //   },
-      //   {
-      //     status: response.status, // response.status
-      //     body: response.data, // response.body
-      //   },
-      // );
+      await this.apiLogger.logApiCall(
+        'retrieveVideokycData-in',
+        {
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: requestData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+          profile_id: profile_id,
+        },
+        {
+          status: response.status, // response.status
+          body: response.data, // response.body
+        },
+      );
       return response.data;
     } catch (error) {
       this.handleError(error);

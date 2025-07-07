@@ -27,7 +27,6 @@ export class S3Service {
       const response = await this.s3Client.send(command);
       return await this.streamToString(response.Body as Readable);
     } catch (error) {
-      console.error('Error fetching PEM from S3:', error);
       throw new InternalServerErrorException('Unable to fetch PEM file');
     }
   }
