@@ -401,6 +401,9 @@ export class VideokycService {
     const isInProgress =
       responseData.status == 'in_progress' &&
       responseData.reviewer_action == null;
+    const isReviewrequired =
+      responseData.status == 'review_required' &&
+      responseData.reviewer_action == null;
 
     let v_kyc_status: string;
     if (responseData.reviewer_action == 'rejected') {
@@ -409,6 +412,8 @@ export class VideokycService {
       v_kyc_status = 'completed';
     } else if (isInProgress) {
       v_kyc_status = 'in_progress'; // Or "pending" if that's your preference
+    } else if (isReviewrequired) {
+      v_kyc_status = 'review_required'; // Or "pending" if that's your preference
     } else {
       v_kyc_status = 'pending'; // Default case
     }
