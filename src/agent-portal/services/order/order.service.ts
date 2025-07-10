@@ -859,10 +859,7 @@ export class OrdersService {
         return {
           ...baseCondition,
           [Op.and]: [{ order_status: 'pending' }],
-          v_kyc_status: {
-            [Op.or]: ['N/A', 'pending'],
-          },
-          e_sign_status: 'pending',
+          e_sign_status: 'completed',
         };
 
       case 'rejected':
