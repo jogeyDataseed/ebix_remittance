@@ -755,11 +755,14 @@ export class PdfService {
     }
 
     const mergedPdf = await PDFDocument.create();
+    const filteredFiles = files.filter(
+      (f) =>
+        !f.Key.includes('merge_document_') &&
+        !f.Key.startsWith(`${prefix}vkyc_documents/`),
+    );
 
     // Add existing files (PDF, JPEG, PNG)
-    for (const file of files.filter(
-      (f) => !f.Key.includes('merge_document_'),
-    )) {
+    for (const file of filteredFiles) {
       const signedUrl = await getSignedUrl(
         this.s3,
         new GetObjectCommand({
