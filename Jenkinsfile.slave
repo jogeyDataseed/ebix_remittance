@@ -58,7 +58,7 @@ pipeline {
                         sh "docker --version"
                         sh "docker build --no-cache -t ${APP_NAME}:latest ."
                         sh "docker tag ${APP_NAME}:latest ${AWS_ECR_ID}.dkr.ecr.ap-south-1.amazonaws.com/${APP_NAME}:${ENV}-${BUILD_NUMBER}"
-                        sh "eval \$(aws ecr get-login --no-include-email --region ap-south-1)"
+                        sh "aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 187296086360.dkr.ecr.ap-south-1.amazonaws.com"
                         sh "docker push ${AWS_ECR_ID}.dkr.ecr.ap-south-1.amazonaws.com/${APP_NAME}:${ENV}-${BUILD_NUMBER}"    
                     }
                 }
