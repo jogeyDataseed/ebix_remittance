@@ -97,3 +97,12 @@ export class PurposeDto {
   @IsUUID()
   updated_by: string;
 }
+
+export class GetDocumentsByPurposeDto {
+  @ApiProperty({
+    description: 'UUID of purpose',
+    example: '7c5e2f2e-8659-4e45-b021-df3b5a68e21b',
+  })
+  @IsUUID()
+  purpose_id: string;
+}

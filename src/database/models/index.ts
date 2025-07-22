@@ -16,6 +16,10 @@ import { ESign } from './esign.model';
 import { Vkyc } from './vkyc.model';
 import { PartnerConfiguration } from './partner_configurations.model';
 import { ApiLog } from './api_logs.model';
+import { FxDocuments } from './fx_document.model';
+import { FxPurpose } from './fx_purpose.model';
+import { FxPurposeDocuments } from './fx_purpose_documents.model';
+import { FxOrder } from './fx-order.model';
 
 export const models = [
   Role,
@@ -36,4 +40,8 @@ export const models = [
   Vkyc,
   PartnerConfiguration,
   ApiLog,
+  FxDocuments,
+  FxPurpose,
+  FxPurposeDocuments,
+  FxOrder,
 ];

@@ -34,6 +34,13 @@ import { ConfigController } from './controllers/config/config.controller';
 import { PartnerConfController } from './controllers/partner/partner-conf.controller';
 import { PartnerConfService } from './services/partner/partner-conf-service';
 import { ApiLoggerService } from './services/api_logs/api_logs.service';
+import { FXPurposeDocumentsController } from './controllers/fx-purpose-doc/fx-purpose-doc.controller';
+import { FXPurposeDocumentsService } from './services/fx-purpose-documents.service';
+import { FxController } from './controllers/fx/fx.controller';
+import { FxDocumentService } from './services/fx-document/fx-document.service';
+import { FxPurposeService } from './services/fx-purpose/fx-purpose.service';
+import { FXOrdersController } from './controllers/fx-order/fx-order.controller';
+import { FxOrdersService } from './services/fx-order/fx-order.service';
 
 @Module({
   imports: [
@@ -58,6 +65,9 @@ import { ApiLoggerService } from './services/api_logs/api_logs.service';
     PurposeController,
     DocumentTypeController,
     TransactionTypeController,
+    FXPurposeDocumentsController,
+    FxController,
+    FXOrdersController,
   ],
   providers: [
     PartnerService,
@@ -76,6 +86,10 @@ import { ApiLoggerService } from './services/api_logs/api_logs.service';
     DocumentTypeService,
     TransactionTypeService,
     ApiLoggerService,
+    FXPurposeDocumentsService,
+    FxDocumentService,
+    FxPurposeService,
+    FxOrdersService,
   ],
   exports: [
     PartnerService,
@@ -94,6 +108,10 @@ import { ApiLoggerService } from './services/api_logs/api_logs.service';
     DocumentTypeService,
     TransactionTypeService,
     ApiLoggerService,
+    FXPurposeDocumentsService,
+    FxDocumentService,
+    FxPurposeService,
+    FxOrdersService,
   ],
 })
 export class AgentPortalModule {}

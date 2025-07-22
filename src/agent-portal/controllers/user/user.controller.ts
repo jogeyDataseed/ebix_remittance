@@ -146,7 +146,7 @@ export class UserController {
   @ApiOperation({ summary: 'User login' })
   @ApiResponse({ status: 200, description: 'User logged in successfully' })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
-  @UseInterceptors(AESEncryptionInterceptor)
+  // @UseInterceptors(AESEncryptionInterceptor)
   async login(@Body() loginDto: LoginDto) {
     return this.userService.login(loginDto);
   }
