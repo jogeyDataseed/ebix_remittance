@@ -28,11 +28,18 @@ export class FxDocuments extends Model<FxDocuments> {
   @Column({ type: DataType.UUIDV4 })
   hashed_key: string;
 
+  @AllowNull(false)
+  @Unique
   @Column({ type: DataType.STRING })
   name: string;
 
   @Column({ type: DataType.STRING })
   type: string;
+
+  @AllowNull(false)
+  @Unique
+  @Column({ type: DataType.STRING })
+  code: string;
 
   @Default(true)
   @Column(DataType.BOOLEAN)

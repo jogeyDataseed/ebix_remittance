@@ -1,22 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { FxPurposeDocuments } from '../../database/models/fx_purpose_documents.model';
-import { FxDocuments } from '../../database/models/fx_document.model';
+import { FxTransPurposeDocuments } from '../../../database/models/fx_trans_purpose_documents.model';
+import { FxDocuments } from '../../../database/models/fx_document.model';
 
 @Injectable()
-export class FXPurposeDocumentsService {
+export class FxTransPurposeDocumentsService {
   constructor(
-    @Inject('FX_PURPOSE_DOCUMENT_REPOSITORY')
-    private readonly purposeDocRepo: typeof FxPurposeDocuments,
+    @Inject('FX_TRANS_PURPOSE_DOCUMENT_REPOSITORY')
+    private readonly purposeDocRepo: typeof FxTransPurposeDocuments,
 
     @Inject('FX_DOCUMENT_REPOSITORY')
     private readonly fxDocumentsRepository: typeof FxDocuments,
   ) {}
 
-  async getDocumentsByPurposeId(
-    purposeId: string,
+  async getDocumentsByTransPurposeId(
+    transaction_purpose_map_id: string,
   ): Promise<{ id: string; name: string; is_back_required: boolean }[]> {
     const records = await this.purposeDocRepo.findAll({
-      where: { purpose_id: purposeId },
+      where: { transaction_purpose_map_id: transaction_purpose_map_id },
       include: [
         { model: this.fxDocumentsRepository, attributes: ['id', 'name'] },
       ],
@@ -25,18 +25,22 @@ export class FXPurposeDocumentsService {
     return records.map((pd) => ({
       id: pd['fx_document']?.id,
       name: pd['fx_document']?.name,
+      code: pd['fx_document']?.code ? pd['fx_document']?.code : 'N/A',
       is_back_required: pd?.is_back_required,
+      is_mandatory: pd?.is_mandatory,
     }));
   }
   async mapDocumentToPurpose(
-    purposeId: string,
+    transaction_purpose_map_id: string,
     documentId: string,
     isBackRequired = false,
+    is_mandatory = true,
   ): Promise<any> {
     return this.purposeDocRepo.upsert({
-      purpose_id: purposeId,
+      transaction_purpose_map_id: transaction_purpose_map_id,
       document_id: documentId,
       is_back_required: isBackRequired,
+      is_mandatory: is_mandatory,
     });
   }
 }

@@ -12,6 +12,7 @@ export class FxDocumentService {
   async createDocument(dto: {
     name: string;
     type: string;
+    code: string;
     fields_required: object;
     description: string;
     created_by: string;

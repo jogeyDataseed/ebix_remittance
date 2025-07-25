@@ -33,6 +33,16 @@ export class TransactionTypeService {
     }
   }
 
+  async getAll(span: opentracing.Span): Promise<any[]> {
+    const childSpan = span.tracer().startSpan('db-query', { childOf: span });
+
+    try {
+      return await this.transaction_typeRepository.findAll({});
+    } finally {
+      childSpan.finish();
+    }
+  }
+
   async createtransaction_type(
     span: opentracing.Span,
     createtransaction_typeDto: Createtransaction_typeDto,

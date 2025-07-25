@@ -60,6 +60,26 @@ export class TransactionTypeController {
   }
 
   @UseGuards(JwtGuard)
+  @Get('all')
+  async getAll(
+    @Query() params: Record<string, any>,
+  ): Promise<Array<{ transaction_type_id: string; transaction_name: string }>> {
+    const tracer = opentracing.globalTracer();
+    const span = tracer.startSpan('find-all-transaction-types-request');
+
+    try {
+      const transaction_type = await this.transactionTypeService.getAll(span);
+
+      return transaction_type.map((doc) => ({
+        transaction_type_id: doc.id, // Return masked key instead of UUID
+        transaction_name: doc.name,
+      }));
+    } finally {
+      span.finish();
+    }
+  }
+
+  @UseGuards(JwtGuard)
   @Post()
   @ApiOperation({ summary: 'Create a new transaction type' })
   @ApiResponse({
