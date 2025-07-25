@@ -20,18 +20,15 @@ export class FxTransPurposeDocumentsController {
   }
 
   @Post('map')
-  async mapDocumentToPurpose(
+  async mapDocumentsToPurpose(
     @Body()
-    body: {
+    body: Array<{
       transaction_purpose_map_id: string;
       document_id: string;
       isBackRequired?: boolean;
-    },
+      is_mandatory?: boolean;
+    }>,
   ) {
-    return this.purposeDocumentsService.mapDocumentToPurpose(
-      body.transaction_purpose_map_id,
-      body.document_id,
-      body.isBackRequired ?? false,
-    );
+    return this.purposeDocumentsService.mapDocumentsToTransPurpose(body);
   }
 }

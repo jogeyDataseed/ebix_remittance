@@ -44,4 +44,27 @@ export class FxTransPurposeDocumentsService {
       is_mandatory: is_mandatory,
     });
   }
+
+  async mapDocumentsToTransPurpose(
+    mappings: Array<{
+      transaction_purpose_map_id: string;
+      document_id: string;
+      isBackRequired?: boolean;
+      is_mandatory?: boolean;
+    }>,
+  ): Promise<any[]> {
+    const results = await Promise.all(
+      mappings.map(async (item) => {
+        const [record, _] = await this.purposeDocRepo.upsert({
+          transaction_purpose_map_id: item.transaction_purpose_map_id,
+          document_id: item.document_id,
+          is_back_required: item.isBackRequired ?? false,
+          is_mandatory: item.is_mandatory ?? true,
+        });
+        return record; // return only the upserted object
+      }),
+    );
+
+    return results.filter(Boolean); // Optional: Removes any undefined/null records
+  }
 }
