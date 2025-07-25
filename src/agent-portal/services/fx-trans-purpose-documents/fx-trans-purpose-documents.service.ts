@@ -25,6 +25,7 @@ export class FxTransPurposeDocumentsService {
     return records.map((pd) => ({
       id: pd['fx_document']?.id,
       name: pd['fx_document']?.name,
+      display_name: pd['fx_document']?.display_name,
       code: pd['fx_document']?.code ? pd['fx_document']?.code : 'N/A',
       is_back_required: pd?.is_back_required,
       is_mandatory: pd?.is_mandatory,

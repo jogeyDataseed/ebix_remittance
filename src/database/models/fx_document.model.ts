@@ -33,6 +33,11 @@ export class FxDocuments extends Model<FxDocuments> {
   @Column({ type: DataType.STRING })
   name: string;
 
+  @AllowNull(false)
+  @Unique
+  @Column({ type: DataType.STRING })
+  display_name: string;
+
   @Column({ type: DataType.STRING })
   type: string;
 
