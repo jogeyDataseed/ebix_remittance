@@ -32,13 +32,15 @@ export class FxTransactionPurposeMapService {
   }
 
   async update(
-    id: number,
+    id: string,
     dto: UpdateTransactionPurposeMapDto,
   ): Promise<[number]> {
-    return await this.FxTranPurposeRepository.update(dto, { where: { id } });
+    console.log(`Updating transaction purpose map with ID: ${id}`, dto);
+    return this.FxTranPurposeRepository.update(dto, { where: { id } });
   }
 
-  async remove(id: number): Promise<number> {
+  async remove(id: string): Promise<any> {
+    console.log(`Removing transaction purpose map with ID: ${id}`);
     return await this.FxTranPurposeRepository.destroy({ where: { id } });
   }
 

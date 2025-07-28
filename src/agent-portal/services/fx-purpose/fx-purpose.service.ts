@@ -18,7 +18,31 @@ export class FxPurposeService {
     return this.purposeModel.create(dto);
   }
 
+  async updatePurpose(id: string, body: any) {
+    const [affectedRows] = await this.purposeModel.update(body, {
+      where: { id },
+    });
+
+    if (affectedRows === 0) {
+      throw new Error('Document not found or nothing to update');
+    }
+
+    return this.purposeModel.findByPk(id); // Return updated record
+  }
+
   async getAllPurposes() {
     return this.purposeModel.findAll();
+  }
+
+  async deletePurpose(id: string) {
+    const deletedRows = await this.purposeModel.destroy({
+      where: { id },
+    });
+
+    if (deletedRows === 0) {
+      throw new Error('Document not found or already deleted');
+    }
+
+    return { message: 'Document deleted successfully' };
   }
 }

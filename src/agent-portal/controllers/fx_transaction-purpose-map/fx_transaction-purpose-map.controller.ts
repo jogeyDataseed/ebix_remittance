@@ -8,7 +8,10 @@ import {
   Delete,
   UseGuards,
   Req,
+  HttpStatus,
+  Res,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { FxTransactionPurposeMapService } from '../../services/fx_transaction-purpose-map/fx_transaction-purpose-map.service';
 import {
   CreateTransactionPurposeMapDto,
@@ -22,36 +25,81 @@ export class FxTransactionPurposeMapController {
 
   @UseGuards(JwtGuard)
   @Post()
-  create(@Req() req: Request, @Body() dto: CreateTransactionPurposeMapDto) {
+  async create(
+    @Req() req: Request,
+    @Body() dto: CreateTransactionPurposeMapDto,
+    @Res() res: Response,
+  ) {
     const userId = (req as any).user?.sub;
     dto.created_by = userId;
-    return this.service.create(dto);
+
+    const result = await this.service.create(dto);
+    return res.status(HttpStatus.CREATED).json({
+      statusCode: HttpStatus.CREATED,
+      message: 'Transaction purpose mapping created successfully',
+      data: result,
+    });
   }
 
   @Get()
-  findAll() {
-    return this.service.findAll();
+  async findAll(@Res() res: Response) {
+    const result = await this.service.findAll();
+    return res.status(HttpStatus.OK).json({
+      statusCode: HttpStatus.OK,
+      message: 'Transaction purpose mappings retrieved successfully',
+      data: result,
+    });
   }
 
   @Get('purposes/:transactionTypeId')
   async getPurposesByTransactionType(
     @Param('transactionTypeId') transactionTypeId: string,
+    @Res() res: Response,
   ) {
-    return this.service.getPurposesByTransactionType(transactionTypeId);
+    const result =
+      await this.service.getPurposesByTransactionType(transactionTypeId);
+    return res.status(HttpStatus.OK).json({
+      statusCode: HttpStatus.OK,
+      message: 'Purposes retrieved successfully by transaction type',
+      data: result,
+    });
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.service.findOne(+id);
+  async findOne(@Param('id') id: string, @Res() res: Response) {
+    const result = await this.service.findOne(+id);
+    return res.status(HttpStatus.OK).json({
+      statusCode: HttpStatus.OK,
+      message: 'Transaction purpose mapping retrieved successfully',
+      data: result,
+    });
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateTransactionPurposeMapDto) {
-    return this.service.update(+id, dto);
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateTransactionPurposeMapDto,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const userId = (req as any).user?.sub;
+    dto.updated_by = userId;
+    dto.updated_at = new Date();
+
+    const result = await this.service.update(id, dto);
+    return res.status(HttpStatus.OK).json({
+      statusCode: HttpStatus.OK,
+      message: 'Transaction purpose mapping updated successfully',
+      data: result,
+    });
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.service.remove(+id);
+  async remove(@Param('id') id: string, @Res() res: Response) {
+    await this.service.remove(id);
+    return res.status(HttpStatus.OK).json({
+      statusCode: HttpStatus.OK,
+      message: 'Transaction purpose mapping deleted successfully',
+    });
   }
 }

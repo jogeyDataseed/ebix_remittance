@@ -24,4 +24,27 @@ export class FxDocumentService {
   async getAllDocuments() {
     return this.docModel.findAll();
   }
+  async updateDocument(id: string, body: any) {
+    const [affectedRows] = await this.docModel.update(body, {
+      where: { id },
+    });
+
+    if (affectedRows === 0) {
+      throw new Error('Document not found or nothing to update');
+    }
+
+    return this.docModel.findByPk(id); // Return updated record
+  }
+
+  async deleteDocument(id: string) {
+    const deletedRows = await this.docModel.destroy({
+      where: { id },
+    });
+
+    if (deletedRows === 0) {
+      throw new Error('Document not found or already deleted');
+    }
+
+    return { message: 'Document deleted successfully' };
+  }
 }
