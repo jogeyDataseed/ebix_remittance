@@ -121,9 +121,7 @@ export class FxOrdersService {
       if (!partner) {
         throw new BadRequestException('Invalid partner ID');
       }
-
       // Validate purpose_type_id exists and is active
-      console.log('hhh', createOrderDto.purpose_type_id);
       const purposeType = await this.FxPurposeRepository.findOne({
         where: { hashed_key: createOrderDto.purpose_type_id, is_active: true },
       });
@@ -164,6 +162,7 @@ export class FxOrdersService {
         v_kyc_status: createOrderDto.is_v_kyc_required ? 'pending' : 'N/A',
         created_by: partner?.id,
         updated_by: partner?.id,
+        paid_by: createOrderDto.paid_by,
       };
 
       const order = await this.fxOrderRepository.create(orderData);

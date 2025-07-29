@@ -15,7 +15,16 @@ import {
   IsPhoneNumber,
   IsIn,
   ValidateIf,
+  IsEnum,
 } from 'class-validator';
+
+export enum PaidBy {
+  SELF = 'self',
+  BROTHER = 'brother',
+  SISTER = 'sister',
+  FATHER = 'father',
+  MOTHER = 'mother',
+}
 
 export class CreateOrderDto {
   @ApiProperty({
@@ -97,6 +106,15 @@ export class CreateOrderDto {
     message: 'Invalid PAN format',
   })
   customer_pan: string;
+
+  @ApiProperty({
+    enum: PaidBy,
+    description: 'Who is paying',
+    example: PaidBy.SELF,
+  })
+  @IsNotEmpty()
+  @IsEnum(PaidBy)
+  paid_by: PaidBy;
 }
 
 export class UpdateOrderDto {

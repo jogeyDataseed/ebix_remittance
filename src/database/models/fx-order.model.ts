@@ -96,6 +96,10 @@ export class FxOrder extends Model<FxOrder> {
   @Column({ type: DataType.STRING, allowNull: false })
   customer_pan: string;
 
+  @Column({ type: DataType.STRING, allowNull: true })
+  @Optional()
+  paid_by: string;
+
   // Order Details
   @Column({ type: DataType.STRING, allowNull: true })
   @Optional()
