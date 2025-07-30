@@ -24,6 +24,8 @@ export enum PaidBy {
   SISTER = 'sister',
   FATHER = 'father',
   MOTHER = 'mother',
+  HUSBAND = 'husband',
+  WIFE = 'wife',
 }
 
 export class CreateOrderDto {

@@ -1122,15 +1122,51 @@ export class FxOrdersService {
       throw new Error('Failed to fetch dashboard data.');
     }
   }
+  async generateOrderId(): Promise<string> {
+    // Step 1: Get current date and determine financial year
+    const today = new Date();
+    const year =
+      today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+    const financialYearCode = (year % 100).toString().padStart(2, '0'); // e.g., "25" for 2025
 
-  async generateOrderId() {
+    // Step 2: Create dynamic sequence name per year
+    const sequenceName = `nium_order_seq_${financialYearCode}`;
+
+    console.log('Sequence Name:', sequenceName);
+
+    // Step 3: Ensure the sequence exists (optional: create if not exists)
+    await this.orderRepository.sequelize.query(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT * FROM pg_class WHERE relname = '${sequenceName}'
+      ) THEN
+        CREATE SEQUENCE ${sequenceName} START 1;
+      END IF;
+    END
+    $$;
+  `);
+
+    // Step 4: Get next sequence value
     const [result] = await this.orderRepository.sequelize.query(
-      `SELECT nextval('nium_order_seq') as seq`,
+      `SELECT nextval('${sequenceName}') as seq`,
       { type: QueryTypes.SELECT },
     );
 
     const seq = (result as { seq: number }).seq;
-    const orderId = `NIUMF${seq.toString().padStart(6, '0')}`;
+    const orderId = `NIUM${financialYearCode}${seq.toString().padStart(2, '0')}`; // e.g., NIUM2501
+
     return orderId;
   }
+
+  // async generateOrderId() {
+  //   const [result] = await this.orderRepository.sequelize.query(
+  //     `SELECT nextval('nium_order_seq') as seq`,
+  //     { type: QueryTypes.SELECT },
+  //   );
+
+  //   const seq = (result as { seq: number }).seq;
+  //   const orderId = `NIUMF${seq.toString().padStart(6, '0')}`;
+  //   return orderId;
+  // }
 }

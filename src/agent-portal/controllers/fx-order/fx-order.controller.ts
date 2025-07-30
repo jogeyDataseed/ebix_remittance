@@ -58,7 +58,7 @@ export class FXOrdersController {
   }
 
   @Post('generate-order')
-  // @UseInterceptors(AESEncryptionInterceptor)
+  @UseInterceptors(AESEncryptionInterceptor)
   async createOrder(
     @Headers('api_key') api_key: string,
     @Headers('partner_id') partner_id: string,
