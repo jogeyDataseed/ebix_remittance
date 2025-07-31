@@ -860,4 +860,95 @@ export class PdfService {
       ],
     };
   }
+
+  async mergeDocumentByOrderId(partner_id: string, partner_order_id: string) {
+    const order = await this.orderRepository.findOne({
+      where: { partner_order_id },
+    });
+    if (!order) {
+      throw new BadRequestException(`Order ID ${partner_order_id} not found`);
+    }
+
+    let mergedDocument: any = null;
+
+    let mergedUrl: string | null = null;
+
+    this.logger.log('Merging documents...');
+
+    const mergeResult = await this.mergeFilesByFolder(partner_order_id);
+    if (mergeResult.files && mergeResult.files.length > 0) {
+      const mergedFile = mergeResult.files[0];
+      mergedUrl = mergedFile.url;
+
+      // Get file size from buffer
+      const fileSize = mergedFile.buffer.length;
+      // Check if an existing merged document exists
+      const existingMergedDocument = await this.documentRepository.findOne({
+        where: {
+          entity_id: order.id,
+          document_name: `merged_${partner_order_id}.pdf`,
+        },
+      });
+
+      // If exists, update it; otherwise, create a new one
+      if (existingMergedDocument) {
+        await this.documentRepository.update(
+          {
+            document_url: {
+              url: mergedUrl,
+              mimeType: 'application/pdf',
+              size: fileSize,
+              uploadedAt: new Date().toISOString(),
+            },
+            is_uploaded: true,
+            created_by: partner_id,
+            updated_by: partner_id,
+          },
+          { where: { id: existingMergedDocument.id } },
+        );
+
+        mergedDocument = existingMergedDocument; // Use the existing document reference
+        this.logger.log('Existing merged document updated:', mergedDocument);
+      } else {
+        // Create new merged document
+        mergedDocument = await this.documentRepository.create({
+          entity_id: order.id,
+          entity_type: 'customer',
+          purpose_id: null,
+          document_type_id: null, // Assuming no specific type for merged documents
+          document_name: `merged_${partner_order_id}.pdf`,
+          document_url: {
+            url: mergedUrl,
+            mimeType: 'application/pdf',
+            size: fileSize,
+            uploadedAt: new Date().toISOString(),
+          },
+          is_uploaded: true,
+          created_by: partner_id,
+          updated_by: partner_id,
+        });
+      }
+      // Correctly update order with merged document object
+      await this.orderRepository.update(
+        {
+          merged_document: {
+            url: mergedUrl,
+            mimeType: 'application/pdf',
+            size: fileSize,
+            created_at: new Date().toISOString(),
+            documentIds: [mergedDocument.id], // Assuming document has an `id`
+          },
+        },
+        { where: { partner_order_id } },
+      );
+    } else {
+      throw new InternalServerErrorException(
+        'Merged file could not be processed.',
+      );
+    }
+
+    return {
+      message: 'Document  merged successfully',
+    };
+  }
 }

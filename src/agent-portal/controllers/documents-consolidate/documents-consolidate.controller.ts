@@ -52,6 +52,12 @@ export class UploadPdfDto {
   merge_doc: boolean;
 }
 
+export class MergePdfDto {
+  @IsString()
+  @IsNotEmpty()
+  partner_order_id: string;
+}
+
 @ApiTags('Document Management')
 @Controller('documents')
 export class PdfController {
@@ -306,6 +312,62 @@ export class PdfController {
         'File not found or access denied',
         HttpStatus.NOT_FOUND,
       );
+    }
+  }
+
+  @Post('merge-pdf')
+  @ApiOperation({ summary: 'Upload a PDF document by Order ID' })
+  @ApiConsumes('application/json')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        partner_order_id: {
+          type: 'string',
+          example: 'BMFORDERID786',
+        },
+      },
+      required: ['orderId'],
+    },
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'PDF document uploaded successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid base64 format or order not found',
+  })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async merge_pdf(
+    @Headers('api_key') api_key: string,
+    @Headers('partner_id') partner_id: string,
+
+    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
+    mergePdfDto: MergePdfDto,
+  ) {
+    const tracer = opentracing.globalTracer();
+    const span = tracer.startSpan('merge-document-controller');
+    try {
+      await this.ordersService.validatePartnerHeaders(partner_id, api_key);
+
+      const { partner_order_id } = mergePdfDto;
+
+      if (!partner_order_id) {
+        throw new BadRequestException('Missing required fields.');
+      }
+
+      // Call service to upload document
+      const mergedDocument = await this.pdfService.mergeDocumentByOrderId(
+        partner_id,
+        partner_order_id,
+      );
+
+      return mergedDocument;
+    } catch (error) {
+      throw error;
+    } finally {
+      span.finish();
     }
   }
 }
