@@ -50,6 +50,9 @@ export class Documents extends Model<Documents> {
   @Column({ type: DataType.UUID, allowNull: true })
   document_type_id: string;
 
+  @BelongsTo(() => FxDocuments)
+  documentType: FxDocuments;
+
   @AllowNull(false)
   @Column({ type: DataType.STRING, field: 'document_name' })
   document_name: string;

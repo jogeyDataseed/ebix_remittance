@@ -30,6 +30,8 @@ import axios from 'axios';
 import { Order } from '../../../database/models/order.model';
 import { Documents } from '../../../database/models/documents.model';
 import { DocumentType } from '../../../database/models/documentType.model'; // Assuming document_type table exists
+import { FxOrder } from 'src/database/models/fx-order.model';
+import { FxDocuments } from 'src/database/models/fx_document.model';
 
 // Place this ABOVE your class
 async function getS3ObjectBuffer(bucket: string, key: string): Promise<Buffer> {
@@ -60,10 +62,13 @@ export class PdfService {
   constructor(
     @Inject('DOCUMENTS_REPOSITORY')
     private readonly documentRepository: typeof Documents,
-    @Inject('ORDER_REPOSITORY')
-    private readonly orderRepository: typeof Order,
-    @Inject('DOCUMENT_TYPE_REPOSITORY')
-    private readonly documentTypeRepository: typeof DocumentType,
+    // @Inject('ORDER_REPOSITORY')
+    // private readonly orderRepository: typeof Order,
+
+    @Inject('FX_ORDER_REPOSITORY')
+    private readonly orderRepository: typeof FxOrder,
+    @Inject('FX_DOCUMENT_REPOSITORY')
+    private readonly documentTypeRepository: typeof FxDocuments,
     private readonly configService: ConfigService,
   ) {
     this.s3 = new S3Client({
@@ -298,7 +303,7 @@ export class PdfService {
     }
 
     const documentType = await this.documentTypeRepository.findOne({
-      where: { hashed_key: document_type_id },
+      where: { id: document_type_id },
     });
     if (!documentType) {
       throw new BadRequestException(

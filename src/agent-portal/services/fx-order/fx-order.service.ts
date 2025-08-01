@@ -123,7 +123,7 @@ export class FxOrdersService {
       }
       // Validate purpose_type_id exists and is active
       const purposeType = await this.FxPurposeRepository.findOne({
-        where: { hashed_key: createOrderDto.purpose_type_id, is_active: true },
+        where: { id: createOrderDto.purpose_type_id, is_active: true },
       });
       if (!purposeType) {
         throw new BadRequestException('Invalid or inactive purpose_type_id');
