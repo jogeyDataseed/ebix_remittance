@@ -63,7 +63,13 @@ export class TransactionTypeController {
   @Get('all')
   async getAll(
     @Query() params: Record<string, any>,
-  ): Promise<Array<{ transaction_type_id: string; transaction_name: string }>> {
+  ): Promise<
+    Array<{
+      transaction_type_id: string;
+      hashed_key: string;
+      transaction_name: string;
+    }>
+  > {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('find-all-transaction-types-request');
 
@@ -72,6 +78,7 @@ export class TransactionTypeController {
 
       return transaction_type.map((doc) => ({
         transaction_type_id: doc.id, // Return masked key instead of UUID
+        hashed_key: doc.hashed_key, // Return masked key instead of UUID
         transaction_name: doc.name,
       }));
     } finally {
