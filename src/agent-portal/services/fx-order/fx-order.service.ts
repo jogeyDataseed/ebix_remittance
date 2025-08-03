@@ -65,8 +65,12 @@ export interface FilteredOrder {
 export class FxOrdersService {
   constructor(
     @Inject('SEQUELIZE') private readonly sequelize: Sequelize,
-    @Inject('ORDER_REPOSITORY')
-    private readonly orderRepository: typeof Order,
+    // @Inject('ORDER_REPOSITORY')
+    // private readonly fxOrderRepository: typeof Order,
+
+    @Inject('FX_ORDER_REPOSITORY')
+    private readonly fxOrderRepository: typeof FxOrder,
+
     @Inject('PARTNER_REPOSITORY') // Change to Partner repository
     private readonly partnerRepository: typeof Partner,
     @Inject('USER_REPOSITORY')
@@ -84,10 +88,7 @@ export class FxOrdersService {
 
     private readonly dateService: DateService,
     @Inject('FX_PURPOSE_REPOSITORY') // Change to Partner repository
-    private readonly FxPurposeRepository: typeof FxPurpose,
-
-    @Inject('FX_ORDER_REPOSITORY')
-    private readonly fxOrderRepository: typeof FxOrder,
+    private readonly fxPurposeRepository: typeof FxPurpose,
   ) {}
 
   // CREATE: Create a new order
@@ -122,8 +123,8 @@ export class FxOrdersService {
         throw new BadRequestException('Invalid partner ID');
       }
       // Validate purpose_type_id exists and is active
-      const purposeType = await this.FxPurposeRepository.findOne({
-        where: { id: createOrderDto.purpose_type_id, is_active: true },
+      const purposeType = await this.fxPurposeRepository.findOne({
+        where: { hashed_key: createOrderDto.purpose_type_id, is_active: true },
       });
       if (!purposeType) {
         throw new BadRequestException('Invalid or inactive purpose_type_id');
@@ -206,7 +207,7 @@ export class FxOrdersService {
       const offset = (page - 1) * limit;
 
       const { rows: orders, count } =
-        await this.orderRepository.findAndCountAll({
+        await this.fxOrderRepository.findAndCountAll({
           offset,
           limit,
           order: [['created_at', 'DESC']],
@@ -230,10 +231,10 @@ export class FxOrdersService {
               attributes: ['id', 'name', 'hashed_key'],
             },
             {
-              model: this.FxPurposeRepository,
-              as: 'purpose_type_name',
+              model: this.fxPurposeRepository,
+              as: 'purpose_type_name', // Must match the 'as' in BelongsTo
               required: false,
-              attributes: ['id', 'purpose_name'],
+              attributes: ['id', 'purpose_name', 'hashed_key'],
             },
             {
               model: this.esignRepository,
@@ -309,7 +310,7 @@ export class FxOrdersService {
       .startSpan('find-one-order', { childOf: span });
 
     try {
-      const order = await this.orderRepository.findOne({
+      const order = await this.fxOrderRepository.findOne({
         where: { partner_order_id: orderId },
       });
 
@@ -349,7 +350,7 @@ export class FxOrdersService {
       .startSpan('find-one-order', { childOf: span });
 
     try {
-      const order = await this.orderRepository.findOne({
+      const order = await this.fxOrderRepository.findOne({
         where: { partner_order_id: orderId },
         include: [{ association: 'esigns' }, { association: 'vkycs' }],
       });
@@ -440,7 +441,7 @@ export class FxOrdersService {
       .tracer()
       .startSpan('update-order', { childOf: span });
     try {
-      const order = await this.orderRepository.findOne({
+      const order = await this.fxOrderRepository.findOne({
         where: { partner_order_id: orderId },
       });
       if (!order) {
@@ -494,7 +495,7 @@ export class FxOrdersService {
       .startSpan('delete-order', { childOf: span });
 
     try {
-      const order = await this.orderRepository.findOne({
+      const order = await this.fxOrderRepository.findOne({
         where: { partner_order_id: orderId },
       });
       if (!order) {
@@ -522,7 +523,7 @@ export class FxOrdersService {
       throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
     }
 
-    const orders = await this.orderRepository.findAll({
+    const orders = await this.fxOrderRepository.findAll({
       where: { partner_order_id: orderIds },
       attributes: ['id', 'partner_order_id'],
     });
@@ -538,7 +539,7 @@ export class FxOrdersService {
       );
     }
 
-    await this.orderRepository.update(
+    await this.fxOrderRepository.update(
       { checker_id: checker.id },
       { where: { partner_order_id: orderIds } },
     );
@@ -561,7 +562,7 @@ export class FxOrdersService {
       throw new NotFoundException(`Checker with ID ${checkerId} not found.`);
     }
 
-    const order = await this.orderRepository.findOne({
+    const order = await this.fxOrderRepository.findOne({
       where: { partner_order_id: orderId },
       attributes: ['id', 'partner_order_id', 'checker_id'],
     });
@@ -576,7 +577,7 @@ export class FxOrdersService {
       );
     }
 
-    await this.orderRepository.update(
+    await this.fxOrderRepository.update(
       { checker_id: null },
       { where: { partner_order_id: orderId } },
     );
@@ -607,7 +608,7 @@ export class FxOrdersService {
     );
 
     try {
-      const orders = await this.orderRepository.findAll({
+      const orders = await this.fxOrderRepository.findAll({
         where: whereCondition,
         order: [['created_at', 'DESC']],
         attributes: {
@@ -631,7 +632,7 @@ export class FxOrdersService {
             attributes: ['id', 'name', 'hashed_key'],
           },
           {
-            model: this.FxPurposeRepository,
+            model: this.fxPurposeRepository,
             as: 'purpose_type_name',
             required: false,
             attributes: ['id', 'purpose_name'],
@@ -711,7 +712,7 @@ export class FxOrdersService {
     }
 
     // Fetch order by partner_order_id and checker_id
-    const order = await this.orderRepository.findOne({
+    const order = await this.fxOrderRepository.findOne({
       where: {
         partner_order_id,
         checker_id: checker.id,
@@ -735,7 +736,7 @@ export class FxOrdersService {
           attributes: ['id', 'name'],
         },
         {
-          model: this.FxPurposeRepository,
+          model: this.fxPurposeRepository,
           as: 'purpose_type_name',
           required: false,
           attributes: ['id', 'purpose_name'],
@@ -920,7 +921,7 @@ export class FxOrdersService {
       throw new NotFoundException(`Checker with ID ${checker_id} not found.`);
     }
 
-    const order = await this.orderRepository.findOne({
+    const order = await this.fxOrderRepository.findOne({
       where: { partner_order_id, checker_id: checker.id },
     });
 
@@ -964,7 +965,7 @@ export class FxOrdersService {
     }
 
     // 🔹 Validate if order exists
-    const order = await this.orderRepository.findOne({
+    const order = await this.fxOrderRepository.findOne({
       where: { hashed_key: orderId, checker_id: checker.id },
     });
 
@@ -985,7 +986,7 @@ export class FxOrdersService {
 
   async getUnassignedOrders(): Promise<any[]> {
     try {
-      const orders = await this.orderRepository.findAll({
+      const orders = await this.fxOrderRepository.findAll({
         where: {
           checker_id: null,
           v_kyc_status: {
@@ -1002,7 +1003,7 @@ export class FxOrdersService {
             attributes: ['id', 'name', 'hashed_key'],
           },
           {
-            model: this.FxPurposeRepository,
+            model: this.fxPurposeRepository,
             as: 'purpose_type_name',
             required: false,
             attributes: ['id', 'purpose_name', 'hashed_key'],
@@ -1019,91 +1020,91 @@ export class FxOrdersService {
 
   async getOrderStatusCounts(checkerId: string) {
     try {
-      const orderCounts = await this.orderRepository.findAll({
+      const orderCounts = await this.fxOrderRepository.findAll({
         attributes: [
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.col('id'),
+              this.fxOrderRepository.sequelize.col('id'),
             ),
             'transactionReceived',
           ],
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.literal(
+              this.fxOrderRepository.sequelize.literal(
                 'CASE WHEN incident_status = true THEN 1 END',
               ),
             ),
             'transactionApproved',
           ],
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.literal(
+              this.fxOrderRepository.sequelize.literal(
                 'CASE WHEN incident_status = false THEN 1 END',
               ),
             ),
             'transactionRejected',
           ],
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.literal(
+              this.fxOrderRepository.sequelize.literal(
                 'CASE WHEN incident_status IS NULL THEN 1 END',
               ),
             ),
             'transactionPending',
           ],
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.literal(
+              this.fxOrderRepository.sequelize.literal(
                 "CASE WHEN v_kyc_status = 'completed' THEN 1 END",
               ),
             ),
             'vkycCompleted',
           ],
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.literal(
+              this.fxOrderRepository.sequelize.literal(
                 "CASE WHEN v_kyc_status = 'pending' THEN 1 END",
               ),
             ),
             'vkycPending',
           ],
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.literal(
+              this.fxOrderRepository.sequelize.literal(
                 "CASE WHEN v_kyc_status = 'rejected' THEN 1 END",
               ),
             ),
             'vkycRejected',
           ],
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.literal(
+              this.fxOrderRepository.sequelize.literal(
                 "CASE WHEN e_sign_status = 'completed' THEN 1 END",
               ),
             ),
             'esignCompleted',
           ],
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.literal(
+              this.fxOrderRepository.sequelize.literal(
                 "CASE WHEN e_sign_status = 'pending' THEN 1 END",
               ),
             ),
             'esignPending',
           ],
           [
-            this.orderRepository.sequelize.fn(
+            this.fxOrderRepository.sequelize.fn(
               'COUNT',
-              this.orderRepository.sequelize.literal(
+              this.fxOrderRepository.sequelize.literal(
                 "CASE WHEN e_sign_status = 'rejected' THEN 1 END",
               ),
             ),
@@ -1135,7 +1136,7 @@ export class FxOrdersService {
     console.log('Sequence Name:', sequenceName);
 
     // Step 3: Ensure the sequence exists (optional: create if not exists)
-    await this.orderRepository.sequelize.query(`
+    await this.fxOrderRepository.sequelize.query(`
     DO $$
     BEGIN
       IF NOT EXISTS (
@@ -1148,7 +1149,7 @@ export class FxOrdersService {
   `);
 
     // Step 4: Get next sequence value
-    const [result] = await this.orderRepository.sequelize.query(
+    const [result] = await this.fxOrderRepository.sequelize.query(
       `SELECT nextval('${sequenceName}') as seq`,
       { type: QueryTypes.SELECT },
     );
@@ -1160,7 +1161,7 @@ export class FxOrdersService {
   }
 
   // async generateOrderId() {
-  //   const [result] = await this.orderRepository.sequelize.query(
+  //   const [result] = await this.fxOrderRepository.sequelize.query(
   //     `SELECT nextval('nium_order_seq') as seq`,
   //     { type: QueryTypes.SELECT },
   //   );

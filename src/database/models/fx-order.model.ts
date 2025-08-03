@@ -74,6 +74,7 @@ export class FxOrder extends Model<FxOrder> {
   @BelongsTo(() => FxPurpose, {
     foreignKey: 'purpose_type',
     targetKey: 'hashed_key',
+    as: 'purpose_type_name', // Make sure this matches your include clause
   })
   purpose_type_name: FxPurpose;
 

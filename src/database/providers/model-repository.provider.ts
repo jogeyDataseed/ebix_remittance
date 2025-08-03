@@ -103,6 +103,7 @@ export const repositoryProviders = [
     provide: 'FX_PURPOSE_REPOSITORY',
     useValue: FxPurpose,
   },
+
   {
     provide: 'FX_ORDER_REPOSITORY',
     useValue: FxOrder,

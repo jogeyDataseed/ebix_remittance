@@ -6,8 +6,10 @@ import {
   Default,
   PrimaryKey,
   ForeignKey,
+  HasMany,
 } from 'sequelize-typescript';
 import { User } from './user.model';
+import { FxOrder } from './fx-order.model';
 
 @Table({
   tableName: 'fx_purposes',
