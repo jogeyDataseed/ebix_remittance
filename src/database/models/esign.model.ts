@@ -15,6 +15,7 @@ import {
 import { Order } from './order.model';
 import { User } from './user.model';
 import * as crypto from 'crypto';
+import { FxOrder } from './fx-order.model';
 
 @Table({
   tableName: 'esigns',
@@ -37,12 +38,12 @@ export class ESign extends Model<ESign> {
   @Column({ type: DataType.STRING, allowNull: false })
   partner_order_id: string; // 🔥 This is just for storing user input
 
-  @ForeignKey(() => Order)
+  @ForeignKey(() => FxOrder)
   @Column({ type: DataType.UUID, allowNull: false })
   order_id: string; // 🔥 This will store the actual primary key of Order
 
-  @BelongsTo(() => Order, { foreignKey: 'order_id', targetKey: 'id' })
-  order: Order;
+  @BelongsTo(() => FxOrder, { foreignKey: 'order_id', targetKey: 'id' })
+  order: FxOrder;
 
   @Column({ type: DataType.INTEGER, allowNull: false })
   attempt_number: number;

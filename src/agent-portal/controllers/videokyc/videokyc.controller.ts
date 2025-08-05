@@ -27,6 +27,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { SyncProfileDto } from '../../dto/video-kyc.dto';
+import { FxOrdersService } from 'src/agent-portal/services/fx-order/fx-order.service';
 
 @ApiTags('V-KYC')
 @Controller('videokyc')
@@ -35,7 +36,7 @@ export class VideokycController {
 
   constructor(
     private readonly videokycService: VideokycService,
-    private readonly ordersService: OrdersService,
+    private readonly ordersService: FxOrdersService,
     private readonly apiLogger: ApiLoggerService,
   ) {}
 
