@@ -114,7 +114,7 @@ export class CreateOrderDto {
     description: 'Who is paying',
     example: PaidBy.SELF,
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsEnum(PaidBy)
   paid_by: PaidBy;
 }
