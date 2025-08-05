@@ -12,12 +12,16 @@ import {
   UpdatePurposeDto,
 } from '../../dto/purpose.dto';
 import { WhereOptions } from 'sequelize';
+import { FxPurpose } from 'src/database/models/fx_purpose.model';
 
 @Injectable()
 export class PurposeService {
   constructor(
     @Inject('PURPOSE_REPOSITORY')
     private readonly purposeRepository: typeof Purpose,
+
+    @Inject('FX_PURPOSE_REPOSITORY')
+    private readonly fxpurposeRepository: typeof FxPurpose,
   ) {}
 
   async findAll(
@@ -108,12 +112,12 @@ export class PurposeService {
   }
 
   async findAllConfig(): Promise<Array<{ id: string; text: string }>> {
-    const purposes = await this.purposeRepository.findAll({
-      where: { isActive: true }, // Only fetch active documents
+    const purposes = await this.fxpurposeRepository.findAll({
+      where: { is_active: true }, // Only fetch active documents
     });
     return purposes.map((purpose) => ({
       id: purpose.hashed_key,
-      text: purpose.purposeName,
+      text: purpose.purpose_name,
     }));
   }
 

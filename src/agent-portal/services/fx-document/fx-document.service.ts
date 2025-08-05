@@ -22,7 +22,9 @@ export class FxDocumentService {
   }
 
   async getAllDocuments() {
-    return this.docModel.findAll();
+    return this.docModel.findAll({
+      where: { is_active: true, is_deleted: false }, // Only fetch active documents
+    });
   }
   async updateDocument(id: string, body: any) {
     const [affectedRows] = await this.docModel.update(body, {
@@ -37,11 +39,14 @@ export class FxDocumentService {
   }
 
   async deleteDocument(id: string) {
-    const deletedRows = await this.docModel.destroy({
-      where: { id },
-    });
+    const [affectedRows] = await this.docModel.update(
+      { is_deleted: true },
+      {
+        where: { id },
+      },
+    );
 
-    if (deletedRows === 0) {
+    if (affectedRows === 0) {
       throw new Error('Document not found or already deleted');
     }
 

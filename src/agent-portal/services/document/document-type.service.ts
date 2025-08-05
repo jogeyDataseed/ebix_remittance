@@ -11,12 +11,16 @@ import {
   UpdateDocumentTypeDto,
 } from '../../dto/document-type.dto';
 import { WhereOptions } from 'sequelize';
+import { FxDocuments } from 'src/database/models/fx_document.model';
 
 @Injectable()
 export class DocumentTypeService {
   constructor(
     @Inject('DOCUMENT_TYPE_REPOSITORY')
     private readonly documentTypeRepository: typeof DocumentType,
+
+    @Inject('FX_DOCUMENT_REPOSITORY')
+    private readonly docModel: typeof FxDocuments,
   ) {}
 
   async findAll(
@@ -108,8 +112,8 @@ export class DocumentTypeService {
   }
 
   async findAllConfig(): Promise<Array<{ id: string; text: string }>> {
-    const document = await this.documentTypeRepository.findAll({
-      where: { isActive: true }, // Only fetch active documents
+    const document = await this.docModel.findAll({
+      where: { is_active: true, is_deleted: false }, // Only fetch active documents
     });
     return document.map((document) => ({
       id: document.hashed_key,

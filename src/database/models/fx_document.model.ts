@@ -50,6 +50,10 @@ export class FxDocuments extends Model<FxDocuments> {
   @Column(DataType.BOOLEAN)
   is_active: boolean;
 
+  @Default(true)
+  @Column(DataType.BOOLEAN)
+  is_deleted: boolean;
+
   @Column(DataType.JSON)
   fields_required: Record<string, any>;
 
