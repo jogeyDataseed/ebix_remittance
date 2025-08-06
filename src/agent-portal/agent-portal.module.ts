@@ -39,7 +39,7 @@ import { FxTransPurposeDocumentsService } from './services/fx-trans-purpose-docu
 import { FxController } from './controllers/fx/fx.controller';
 import { FxDocumentService } from './services/fx-document/fx-document.service';
 import { FxPurposeService } from './services/fx-purpose/fx-purpose.service';
-import { FXOrdersController } from './controllers/fx-order/fx-order.controller';
+import { FxOrdersController } from './controllers/fx-order/fx-order.controller';
 import { FxOrdersService } from './services/fx-order/fx-order.service';
 import { FxTransactionPurposeMapController } from './controllers/fx_transaction-purpose-map/fx_transaction-purpose-map.controller';
 import { FxTransactionPurposeMapService } from './services/fx_transaction-purpose-map/fx_transaction-purpose-map.service';
@@ -69,7 +69,7 @@ import { FxTransactionPurposeMapService } from './services/fx_transaction-purpos
     TransactionTypeController,
     FxTransPurposeDocumentsController,
     FxController,
-    FXOrdersController,
+    FxOrdersController,
     FxTransactionPurposeMapController,
   ],
   providers: [

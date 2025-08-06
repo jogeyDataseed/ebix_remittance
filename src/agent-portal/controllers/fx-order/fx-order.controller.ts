@@ -33,7 +33,7 @@ import { Request } from 'express';
 
 @ApiTags('orders')
 @Controller('fxorders')
-export class FXOrdersController {
+export class FxOrdersController {
   constructor(private readonly FxOrdersService: FxOrdersService) {}
 
   @Get()

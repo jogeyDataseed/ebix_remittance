@@ -82,12 +82,6 @@ export class FxTransPurposeDocumentsService {
       updated_by: string;
     },
   ): Promise<[number, FxTransPurposeDocuments[]]> {
-    console.log(
-      'Updating mapped document with ID:',
-      id,
-      'and data:',
-      updateData,
-    );
     return this.purposeDocRepo.update(
       {
         is_back_required: updateData.isBackRequired,

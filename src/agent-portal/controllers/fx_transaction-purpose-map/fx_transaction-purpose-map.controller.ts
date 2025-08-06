@@ -21,7 +21,9 @@ import { JwtGuard } from 'src/auth/jwt.guard';
 
 @Controller('transaction-purpose-map')
 export class FxTransactionPurposeMapController {
-  constructor(private readonly service: FxTransactionPurposeMapService) {}
+  constructor(
+    private readonly fxTransactionPurposeMapservice: FxTransactionPurposeMapService,
+  ) {}
 
   @UseGuards(JwtGuard)
   @Post()
@@ -33,7 +35,7 @@ export class FxTransactionPurposeMapController {
     const userId = (req as any).user?.sub;
     dto.created_by = userId;
 
-    const result = await this.service.create(dto);
+    const result = await this.fxTransactionPurposeMapservice.create(dto);
     return res.status(HttpStatus.CREATED).json({
       statusCode: HttpStatus.CREATED,
       message: 'Transaction purpose mapping created successfully',
@@ -43,7 +45,7 @@ export class FxTransactionPurposeMapController {
 
   @Get()
   async findAll(@Res() res: Response) {
-    const result = await this.service.findAll();
+    const result = await this.fxTransactionPurposeMapservice.findAll();
     return res.status(HttpStatus.OK).json({
       statusCode: HttpStatus.OK,
       message: 'Transaction purpose mappings retrieved successfully',
@@ -57,7 +59,9 @@ export class FxTransactionPurposeMapController {
     @Res() res: Response,
   ) {
     const result =
-      await this.service.getPurposesByTransactionType(transactionTypeId);
+      await this.fxTransactionPurposeMapservice.getPurposesByTransactionType(
+        transactionTypeId,
+      );
     return res.status(HttpStatus.OK).json({
       statusCode: HttpStatus.OK,
       message: 'Purposes retrieved successfully by transaction type',
@@ -67,7 +71,7 @@ export class FxTransactionPurposeMapController {
 
   @Get(':id')
   async findOne(@Param('id') id: string, @Res() res: Response) {
-    const result = await this.service.findOne(+id);
+    const result = await this.fxTransactionPurposeMapservice.findOne(+id);
     return res.status(HttpStatus.OK).json({
       statusCode: HttpStatus.OK,
       message: 'Transaction purpose mapping retrieved successfully',
@@ -86,7 +90,7 @@ export class FxTransactionPurposeMapController {
     dto.updated_by = userId;
     dto.updated_at = new Date();
 
-    const result = await this.service.update(id, dto);
+    const result = await this.fxTransactionPurposeMapservice.update(id, dto);
     return res.status(HttpStatus.OK).json({
       statusCode: HttpStatus.OK,
       message: 'Transaction purpose mapping updated successfully',
@@ -96,7 +100,7 @@ export class FxTransactionPurposeMapController {
 
   @Delete(':id')
   async remove(@Param('id') id: string, @Res() res: Response) {
-    await this.service.remove(id);
+    await this.fxTransactionPurposeMapservice.remove(id);
     return res.status(HttpStatus.OK).json({
       statusCode: HttpStatus.OK,
       message: 'Transaction purpose mapping deleted successfully',

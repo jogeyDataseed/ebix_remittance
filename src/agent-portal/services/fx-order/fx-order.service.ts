@@ -1133,8 +1133,6 @@ export class FxOrdersService {
     // Step 2: Create dynamic sequence name per year
     const sequenceName = `nium_order_seq_${financialYearCode}`;
 
-    console.log('Sequence Name:', sequenceName);
-
     // Step 3: Ensure the sequence exists (optional: create if not exists)
     await this.fxOrderRepository.sequelize.query(`
     DO $$
