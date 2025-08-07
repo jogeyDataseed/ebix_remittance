@@ -27,7 +27,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { SyncProfileDto } from '../../dto/video-kyc.dto';
-import { FxOrdersService } from 'src/agent-portal/services/fx-order/fx-order.service';
+import { FxOrdersService } from '../../../agent-portal/services/fx-order/fx-order.service';
 
 @ApiTags('V-KYC')
 @Controller('videokyc')

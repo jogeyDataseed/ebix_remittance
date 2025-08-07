@@ -31,7 +31,7 @@ import * as opentracing from 'opentracing';
 import { AESEncryptionInterceptor } from '../../../middleware/encryption/encryption.service';
 import { JwtGuard } from '../../../auth/jwt.guard';
 import { Request } from 'express';
-import { FxOrdersService } from 'src/agent-portal/services/fx-order/fx-order.service';
+import { FxOrdersService } from '../../../agent-portal/services/fx-order/fx-order.service';
 
 @ApiTags('orders')
 @Controller('orders')
