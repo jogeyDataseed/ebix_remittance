@@ -21,6 +21,7 @@ import { Vkyc } from '../../../database/models/vkyc.model';
 import { OrdersService } from '../order/order.service';
 import { Order } from '../../../database/models/order.model';
 import { ApiLoggerService } from '../api_logs/api_logs.service';
+import { FxOrdersService } from '../fx-order/fx-order.service';
 
 @Injectable()
 export class VideokycService {
@@ -41,7 +42,7 @@ export class VideokycService {
     private readonly orderRepository: typeof Order,
     @Inject('V_KYC_REPOSITORY')
     private readonly vkycRepository: typeof Vkyc,
-    private readonly orderService: OrdersService,
+    private readonly orderService: FxOrdersService,
 
     private readonly apiLogger: ApiLoggerService,
   ) {

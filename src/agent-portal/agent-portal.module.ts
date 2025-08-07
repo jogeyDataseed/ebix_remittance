@@ -34,6 +34,15 @@ import { ConfigController } from './controllers/config/config.controller';
 import { PartnerConfController } from './controllers/partner/partner-conf.controller';
 import { PartnerConfService } from './services/partner/partner-conf-service';
 import { ApiLoggerService } from './services/api_logs/api_logs.service';
+import { FxTransPurposeDocumentsController } from './controllers/fx-trans-purpose-doc/fx_trans-purpose-document-controller';
+import { FxTransPurposeDocumentsService } from './services/fx-trans-purpose-documents/fx-trans-purpose-documents.service';
+import { FxController } from './controllers/fx/fx.controller';
+import { FxDocumentService } from './services/fx-document/fx-document.service';
+import { FxPurposeService } from './services/fx-purpose/fx-purpose.service';
+import { FxOrdersController } from './controllers/fx-order/fx-order.controller';
+import { FxOrdersService } from './services/fx-order/fx-order.service';
+import { FxTransactionPurposeMapController } from './controllers/fx_transaction-purpose-map/fx_transaction-purpose-map.controller';
+import { FxTransactionPurposeMapService } from './services/fx_transaction-purpose-map/fx_transaction-purpose-map.service';
 
 @Module({
   imports: [
@@ -58,6 +67,10 @@ import { ApiLoggerService } from './services/api_logs/api_logs.service';
     PurposeController,
     DocumentTypeController,
     TransactionTypeController,
+    FxTransPurposeDocumentsController,
+    FxController,
+    FxOrdersController,
+    FxTransactionPurposeMapController,
   ],
   providers: [
     PartnerService,
@@ -76,6 +89,11 @@ import { ApiLoggerService } from './services/api_logs/api_logs.service';
     DocumentTypeService,
     TransactionTypeService,
     ApiLoggerService,
+    FxTransPurposeDocumentsService,
+    FxDocumentService,
+    FxPurposeService,
+    FxOrdersService,
+    FxTransactionPurposeMapService,
   ],
   exports: [
     PartnerService,
@@ -94,6 +112,11 @@ import { ApiLoggerService } from './services/api_logs/api_logs.service';
     DocumentTypeService,
     TransactionTypeService,
     ApiLoggerService,
+    FxTransPurposeDocumentsService,
+    FxDocumentService,
+    FxPurposeService,
+    FxOrdersService,
+    FxTransactionPurposeMapService,
   ],
 })
 export class AgentPortalModule {}

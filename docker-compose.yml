@@ -1,4 +1,4 @@
-version: "3.8"
+version: '3.8'
 
 services:
   # redis:
@@ -13,7 +13,7 @@ services:
   #   labels:
   #     NAME: "rabbit"
   #   image: "rabbitmq:3-management"
-  #   ports: 
+  #   ports:
   #     - "15672:15672"
   #     - "5672:5672"
 
@@ -25,16 +25,16 @@ services:
       POSTGRES_PASSWORD: 1234
       POSTGRES_DB: nium-dev
     ports:
-      - "5433:5432"
+      - '5433:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD", "pg_isready", "-U", "postgres", "-d", "nium-dev" ]
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'nium-dev']
       interval: 10s
       retries: 5
       start_period: 30s
       timeout: 5s
-      
+
   nestjs-boilerplate:
     image: nestjs-boilerplate
     container_name: nestjs-boilerplate
@@ -49,9 +49,8 @@ services:
     env_file:
       - .env
     ports:
-      - "4400:3002"
+      - '4400:3002'
     command: npm run start:dev
 
 volumes:
   postgres-data: {}
-

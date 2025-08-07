@@ -24,17 +24,19 @@ import {
   UpdateOrderDetailsDto,
   GetOrderDetailsDto,
   GetOrderByPartnerOrderIdDto,
+  PaidBy,
 } from '../../dto/order.dto';
 import { ApiTags, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import * as opentracing from 'opentracing';
 import { AESEncryptionInterceptor } from '../../../middleware/encryption/encryption.service';
 import { JwtGuard } from '../../../auth/jwt.guard';
 import { Request } from 'express';
+import { FxOrdersService } from 'src/agent-portal/services/fx-order/fx-order.service';
 
 @ApiTags('orders')
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(private readonly ordersService: FxOrdersService) {}
 
   @Get()
   @UseInterceptors(AESEncryptionInterceptor)
@@ -72,6 +74,7 @@ export class OrdersController {
         partner_id,
         api_key,
       );
+      createOrderDto.paid_by = PaidBy.SELF;
 
       const order = await this.ordersService.createOrder(
         span,

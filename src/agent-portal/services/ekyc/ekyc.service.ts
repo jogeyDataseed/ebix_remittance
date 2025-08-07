@@ -19,6 +19,8 @@ import {
 } from '@aws-sdk/client-s3';
 import { DateService } from '../../../shared/services/datetime/date.service';
 import { ApiLoggerService } from '../api_logs/api_logs.service';
+import { FxOrder } from 'src/database/models/fx-order.model';
+import { FxOrdersService } from '../fx-order/fx-order.service';
 // Define interfaces for the API response structure
 
 interface EkycApiResponse {
@@ -62,10 +64,14 @@ export class EkycService {
   constructor(
     @Inject('ORDER_REPOSITORY')
     private readonly orderRepository: typeof Order,
+
+    @Inject('FX_ORDER_REPOSITORY')
+    private readonly fxOrderRepository: typeof FxOrder,
     @Inject('E_SIGN_REPOSITORY')
     private readonly esignRepository: typeof ESign,
     private readonly pdfService: PdfService,
-    private readonly orderService: OrdersService,
+    // private readonly orderService: OrdersService,
+    private readonly orderService: FxOrdersService,
     private readonly logger: LoggerService,
     private readonly dateService: DateService,
     private readonly apiLogger: ApiLoggerService,
@@ -552,7 +558,7 @@ export class EkycService {
       `Processing e-KYC retrieve webhook for document_id: ${document_id}`,
     );
 
-    const orderData = await this.orderRepository.findOne({
+    const orderData = await this.fxOrderRepository.findOne({
       where: { e_sign_link_doc_id: document_id },
       include: [{ model: this.esignRepository, as: 'esigns' }],
     });

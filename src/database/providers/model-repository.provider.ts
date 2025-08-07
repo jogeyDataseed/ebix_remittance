@@ -15,6 +15,11 @@ import { ESign } from '../models/esign.model';
 import { Vkyc } from '../models/vkyc.model';
 import { PartnerConfiguration } from '../models/partner_configurations.model';
 import { ApiLog } from '../models/api_logs.model';
+import { FxDocuments } from '../models/fx_document.model';
+import { FxPurpose } from '../models/fx_purpose.model';
+import { FxOrder } from '../models/fx-order.model';
+import { FxTransactionPurposeMap } from '../models/fx_trans-purpose.model';
+import { FxTransPurposeDocuments } from '../models/fx_trans_purpose_documents.model';
 
 export const repositoryProviders = [
   {
@@ -84,5 +89,27 @@ export const repositoryProviders = [
   {
     provide: 'API_LOG_REPOSITORY',
     useValue: ApiLog,
+  },
+  {
+    provide: 'FX_TRANS_PURPOSE_DOCUMENT_REPOSITORY',
+    useValue: FxTransPurposeDocuments,
+  },
+
+  {
+    provide: 'FX_DOCUMENT_REPOSITORY',
+    useValue: FxDocuments,
+  },
+  {
+    provide: 'FX_PURPOSE_REPOSITORY',
+    useValue: FxPurpose,
+  },
+
+  {
+    provide: 'FX_ORDER_REPOSITORY',
+    useValue: FxOrder,
+  },
+  {
+    provide: 'FX_TRANS_PURPOSE_MAP_REPOSITORY',
+    useValue: FxTransactionPurposeMap,
   },
 ];

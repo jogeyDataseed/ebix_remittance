@@ -8,12 +8,14 @@ import {
   Default,
   BeforeValidate,
   Unique,
+  BelongsTo,
 } from 'sequelize-typescript';
 
 // import { createHash } from 'crypto'; // For generating hashed keys
 import { User } from './user.model';
 import { DocumentType } from './documentType.model';
 import { Purpose } from './purpose.model';
+import { FxDocuments } from './fx_document.model';
 
 @Table({
   tableName: 'documents',
@@ -44,9 +46,12 @@ export class Documents extends Model<Documents> {
   @Column({ type: DataType.UUID, field: 'purpose_id' })
   purpose_id: string;
 
-  @ForeignKey(() => DocumentType)
-  @Column({ type: DataType.UUID, field: 'document_type_id' })
+  @ForeignKey(() => FxDocuments)
+  @Column({ type: DataType.UUID, allowNull: true })
   document_type_id: string;
+
+  @BelongsTo(() => FxDocuments)
+  documentType: FxDocuments;
 
   @AllowNull(false)
   @Column({ type: DataType.STRING, field: 'document_name' })
