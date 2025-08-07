@@ -29,10 +29,9 @@ import { Vkyc } from '../../../database/models/vkyc.model';
 import { Partner } from '../../../database/models/partner.model';
 import { transaction_type } from '../../../database/models/transaction_type.model';
 import { Op } from 'sequelize';
-import { PartnerConfiguration } from 'src/database/models/partner_configurations.model';
+import { PartnerConfiguration } from '../../../database/models/partner_configurations.model';
 import { DateService } from '../../../shared/services/datetime/date.service';
-import { FxPurpose } from 'src/database/models/fx_purpose.model';
-import { Order } from 'src/database/models/order.model';
+import { FxPurpose } from '../../../database/models/fx_purpose.model';
 
 // Define a new interface for the filtered order data
 export interface FilteredOrder {

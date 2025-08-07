@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { FxPurposeService } from '../../services/fx-purpose/fx-purpose.service';
 import { FxDocumentService } from '../../services/fx-document/fx-document.service';
-import { JwtGuard } from 'src/auth/jwt.guard';
+import { JwtGuard } from '../../../auth/jwt.guard';
 
 @Controller('fx')
 export class FxController {

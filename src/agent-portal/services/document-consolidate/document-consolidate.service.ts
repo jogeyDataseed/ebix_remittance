@@ -30,8 +30,8 @@ import axios from 'axios';
 import { Order } from '../../../database/models/order.model';
 import { Documents } from '../../../database/models/documents.model';
 import { DocumentType } from '../../../database/models/documentType.model'; // Assuming document_type table exists
-import { FxOrder } from 'src/database/models/fx-order.model';
-import { FxDocuments } from 'src/database/models/fx_document.model';
+import { FxOrder } from '../../../database/models/fx-order.model';
+import { FxDocuments } from '../../../database/models/fx_document.model';
 
 // Place this ABOVE your class
 async function getS3ObjectBuffer(bucket: string, key: string): Promise<Buffer> {

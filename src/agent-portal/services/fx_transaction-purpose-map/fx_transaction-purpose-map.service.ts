@@ -4,7 +4,7 @@ import {
   CreateTransactionPurposeMapDto,
   UpdateTransactionPurposeMapDto,
 } from '../../dto/fx_create-transaction-purpose-map.dto';
-import { FxPurpose } from 'src/database/models/fx_purpose.model';
+import { FxPurpose } from '../../../database/models/fx_purpose.model';
 
 @Injectable()
 export class FxTransactionPurposeMapService {

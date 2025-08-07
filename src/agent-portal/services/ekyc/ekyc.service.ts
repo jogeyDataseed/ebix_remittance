@@ -19,7 +19,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { DateService } from '../../../shared/services/datetime/date.service';
 import { ApiLoggerService } from '../api_logs/api_logs.service';
-import { FxOrder } from 'src/database/models/fx-order.model';
+import { FxOrder } from '../../../database/models/fx-order.model';
 import { FxOrdersService } from '../fx-order/fx-order.service';
 // Define interfaces for the API response structure
 

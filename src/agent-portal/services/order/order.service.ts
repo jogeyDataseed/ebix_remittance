@@ -28,7 +28,7 @@ import { Partner } from '../../../database/models/partner.model';
 import { Purpose } from '../../../database/models/purpose.model';
 import { transaction_type } from '../../../database/models/transaction_type.model';
 import { Op } from 'sequelize';
-import { PartnerConfiguration } from 'src/database/models/partner_configurations.model';
+import { PartnerConfiguration } from '../../../database/models/partner_configurations.model';
 import { DateService } from '../../../shared/services/datetime/date.service';
 
 // Define a new interface for the filtered order data

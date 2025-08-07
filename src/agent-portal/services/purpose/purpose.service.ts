@@ -12,7 +12,7 @@ import {
   UpdatePurposeDto,
 } from '../../dto/purpose.dto';
 import { WhereOptions } from 'sequelize';
-import { FxPurpose } from 'src/database/models/fx_purpose.model';
+import { FxPurpose } from '../../../database/models/fx_purpose.model';
 
 @Injectable()
 export class PurposeService {

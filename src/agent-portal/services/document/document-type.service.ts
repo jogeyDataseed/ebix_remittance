@@ -11,7 +11,7 @@ import {
   UpdateDocumentTypeDto,
 } from '../../dto/document-type.dto';
 import { WhereOptions } from 'sequelize';
-import { FxDocuments } from 'src/database/models/fx_document.model';
+import { FxDocuments } from '../../../database/models/fx_document.model';
 
 @Injectable()
 export class DocumentTypeService {
