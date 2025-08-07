@@ -15,6 +15,7 @@ import {
 import { FxPurposeService } from '../../services/fx-purpose/fx-purpose.service';
 import { FxDocumentService } from '../../services/fx-document/fx-document.service';
 import { JwtGuard } from '../../../auth/jwt.guard';
+import { Request } from 'express';
 
 @Controller('fx')
 export class FxController {
