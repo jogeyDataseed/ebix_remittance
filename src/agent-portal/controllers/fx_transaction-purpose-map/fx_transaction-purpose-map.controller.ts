@@ -18,6 +18,7 @@ import {
   UpdateTransactionPurposeMapDto,
 } from '../../dto/fx_create-transaction-purpose-map.dto';
 import { JwtGuard } from '../../../auth/jwt.guard';
+import { Request } from 'express';
 
 @Controller('transaction-purpose-map')
 export class FxTransactionPurposeMapController {
