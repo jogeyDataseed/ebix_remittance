@@ -4,7 +4,7 @@ cluster_name: 'niumforex-ecs-cluster'
 
 # Application Variables
 app_name: 'forex-agent-portal-backnd'
-secret_arn: ''
+secret_arn: 'arn:aws:secretsmanager:ap-south-1:027453280718:secret:nium-forex-agent-portal-backend-prod-yF2o7l'
 node_env: 'production'
 
 # Scaling Variables
