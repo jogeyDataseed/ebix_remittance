@@ -1,0 +1,15 @@
+# VPC Variables
+vpc_id: 'vpc-0ca0aee089d8654df'
+cluster_name: 'niumforex-ecs-cluster'
+
+# Application Variables
+app_name: 'forex-agent-portal-backnd'
+secret_arn: 'arn:aws:secretsmanager:ap-south-1:027453280718:secret:nium-forex-agent-portal-backend-prod-yF2o7l'
+node_env: 'production'
+
+# Scaling Variables
+desired_count: 2
+min_task: 2
+max_task: 3
+reserved_memory: 500
+memory_limit: 700
