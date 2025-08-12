@@ -25,15 +25,13 @@ import { FxOrdersService } from '../fx-order/fx-order.service';
 
 @Injectable()
 export class VideokycService {
-  private readonly REQUEST_API_URL = 'https://api.kyc.idfy.com/sync/profiles';
-  private readonly REQUEST_TASK_API_URL = 'https://eve.idfy.com/v3/tasks';
-  private readonly RETRIEVE_API_URL =
-    'https://eve.idfy.com/v3/tasks/sync/generate/esign_retrieve';
+  private readonly REQUEST_API_URL = process.env.REQUEST_VKYC_API_URL;
+  private readonly REQUEST_TASK_API_URL = process.env.REQUEST_TASK_API_URL;
+  private readonly RETRIEVE_API_URL = process.env.RETRIEVE_API_URL;
 
-  private readonly CONFIG_ID = process.env.VKYC_CONFIG_ID; // Get from .env
-  private readonly API_KEY = 'fbb65739-9015-4d88-b2f5-5057e1b1f07e';
-  private readonly ACCOUNT_ID =
-    'e1628d9a6e50/7afd3aae-730e-41ff-aa4c-0914ef4dbbe0';
+  private readonly CONFIG_ID = process.env.VKYC_CONFIG_ID;
+  private readonly API_KEY = process.env.VKYC_REQUEST_API_KEY;
+  private readonly ACCOUNT_ID = process.env.VKYC_ACCOUNT_ID;
   private readonly logger = new Logger(VideokycService.name);
   private readonly s3: S3Client;
 
