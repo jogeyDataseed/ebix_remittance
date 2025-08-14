@@ -2,7 +2,7 @@ create sequence if NOT exists public.bank_account_log_id_seq
 start with
 1 increment by 1 no minvalue no maxvalue cache 1;
 
-ALTER SEQUENCE public.bank_account_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.bank_account_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -27,7 +27,7 @@ CREATE TABLE public.bank_accounts_log (
 );
 
 
-ALTER TABLE public.bank_accounts_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.bank_accounts_log OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.bank_accounts (
@@ -65,7 +65,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.bank_accounts OWNER TO app_forex_agent_portal;
+ALTER TABLE public.bank_accounts OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -80,7 +80,7 @@ CREATE SEQUENCE public.branch_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.branch_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.branch_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.branches_log (
 	log_id int8 NOT NULL,
@@ -103,7 +103,7 @@ CREATE TABLE public.branches_log (
 
 -- Permissions
 
-ALTER TABLE public.branches_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.branches_log OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -140,7 +140,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.branches OWNER TO app_forex_agent_portal;
+ALTER TABLE public.branches OWNER TO app_forex_agent_portal_admin;
 
 
 -----==================================document_master=====================================================
@@ -153,7 +153,7 @@ CREATE SEQUENCE public.document_master_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.document_master_log_id_seq OWNER TO app_forex_agent_portal
+ALTER SEQUENCE public.document_master_log_id_seq OWNER TO app_forex_agent_portal_admin
 
 CREATE TABLE public.document_master_log (
 	log_id int8 NOT NULL,
@@ -173,7 +173,7 @@ CREATE TABLE public.document_master_log (
 
 -- Permissions
 
-ALTER TABLE public.document_master_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.document_master_log OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.document_master (
 	id uuid NOT NULL DEFAULT public.gen_random_uuid(),
@@ -205,7 +205,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.document_master OWNER TO app_forex_agent_portal;
+ALTER TABLE public.document_master OWNER TO app_forex_agent_portal_admin;
 
 -- public.document_master foreign keys
 
@@ -222,7 +222,7 @@ CREATE SEQUENCE public.document_requirements_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.document_requirements_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.document_requirements_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.document_requirements_log (
 	log_id int8 NOT NULL,
@@ -242,7 +242,7 @@ CREATE TABLE public.document_requirements_log (
 
 -- Permissions
 
-ALTER TABLE public.document_requirements_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.document_requirements_log OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -276,7 +276,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.document_requirements OWNER TO app_forex_agent_portal;
+ALTER TABLE public.document_requirements OWNER TO app_forex_agent_portal_admin;
 
 -----==================================document_type=====================================================
 
@@ -286,7 +286,7 @@ start with
 1 increment by 1 no minvalue no maxvalue cache 1;
 
 ALTER SEQUENCE public.document_type_log_id_seq
-OWNER TO app_forex_agent_portal;
+OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.document_type_log (
@@ -307,7 +307,7 @@ CREATE TABLE public.document_type_log (
 
 -- Permissions
 
-ALTER TABLE public.document_type_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.document_type_log OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.document_type (
@@ -341,7 +341,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.document_type OWNER TO app_forex_agent_portal;
+ALTER TABLE public.document_type OWNER TO app_forex_agent_portal_admin;
 
 
 -----==================================documents=====================================================
@@ -385,7 +385,7 @@ CREATE TABLE public.documents_log (
 
 -- Permissions
 
-ALTER TABLE public.documents_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.documents_log OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -429,7 +429,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.documents OWNER TO app_forex_agent_portal;
+ALTER TABLE public.documents OWNER TO app_forex_agent_portal_admin;
 
 
 -- public.documents foreign keys
@@ -449,7 +449,7 @@ CREATE SEQUENCE public.esign_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.esign_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.esign_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.esigns_log (
@@ -497,7 +497,7 @@ CREATE TABLE public.esigns_log (
 
 -- Permissions
 
-ALTER TABLE public.esigns_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.esigns_log OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.esigns (
@@ -557,7 +557,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.esigns OWNER TO app_forex_agent_portal;
+ALTER TABLE public.esigns OWNER TO app_forex_agent_portal_admin;
 
 
 -- public.esigns foreign keys
@@ -575,7 +575,7 @@ CREATE SEQUENCE public.order_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.order_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.order_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.orders_log (
@@ -638,7 +638,7 @@ CREATE TABLE public.orders_log (
 
 -- Permissions
 
-ALTER TABLE public.orders_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.orders_log OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.orders (
 	id uuid NOT NULL DEFAULT public.gen_random_uuid(),
@@ -713,7 +713,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.orders OWNER TO app_forex_agent_portal;
+ALTER TABLE public.orders OWNER TO app_forex_agent_portal_admin;
 
 -- public.orders foreign keys
 
@@ -730,7 +730,7 @@ CREATE SEQUENCE public.partner_configurations_log_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.partner_configurations_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.partner_configurations_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.partner_configurations_log (
@@ -752,7 +752,7 @@ CREATE TABLE public.partner_configurations_log (
 
 -- Permissions
 
-ALTER TABLE public.partner_configurations_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.partner_configurations_log OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.partner_configurations (
@@ -785,7 +785,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.partner_configurations OWNER TO app_forex_agent_portal;
+ALTER TABLE public.partner_configurations OWNER TO app_forex_agent_portal_admin;
 
 
 -----=======================================partner_products================================================
@@ -799,7 +799,7 @@ CREATE SEQUENCE public.partner_products_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.partner_products_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.partner_products_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.partner_products_log (
@@ -820,7 +820,7 @@ CREATE TABLE public.partner_products_log (
 
 -- Permissions
 
-ALTER TABLE public.partner_products_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.partner_products_log OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.partner_products (
@@ -853,8 +853,8 @@ update
 
 -- Permissions
 
-ALTER TABLE public.partner_products OWNER TO app_forex_agent_portal;
-GRANT ALL ON TABLE public.partner_products TO app_forex_agent_portal;
+ALTER TABLE public.partner_products OWNER TO app_forex_agent_portal_admin;
+GRANT ALL ON TABLE public.partner_products TO app_forex_agent_portal_admin;
 GRANT SELECT ON TABLE public.partner_products TO nium_forex_agent_portal_read_role;
 
 
@@ -873,7 +873,7 @@ CREATE SEQUENCE public.partner_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.partner_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.partner_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.partners_log (
 	log_id int8 NOT NULL,
@@ -899,7 +899,7 @@ CREATE TABLE public.partners_log (
 
 -- Permissions
 
-ALTER TABLE public.partners_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.partners_log OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.partners (
 	id uuid NOT NULL DEFAULT public.gen_random_uuid(),
@@ -939,7 +939,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.partners OWNER TO app_forex_agent_portal;
+ALTER TABLE public.partners OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -959,7 +959,7 @@ CREATE SEQUENCE public.products_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.products_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.products_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -982,7 +982,7 @@ CREATE TABLE public.products_log (
 
 -- Permissions
 
-ALTER TABLE public.products_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.products_log OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.products (
@@ -1016,7 +1016,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.products OWNER TO app_forex_agent_portal;
+ALTER TABLE public.products OWNER TO app_forex_agent_portal_admin;
 
 
 -----====================================purposes===================================================
@@ -1030,7 +1030,7 @@ CREATE SEQUENCE public.purposes_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.purposes_log_id_seq OWNER TO app_forex_agent_portal
+ALTER SEQUENCE public.purposes_log_id_seq OWNER TO app_forex_agent_portal_admin
 
 
 
@@ -1052,7 +1052,7 @@ CREATE TABLE public.purposes_log (
 
 -- Permissions
 
-ALTER TABLE public.purposes_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.purposes_log OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -1087,7 +1087,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.purposes OWNER TO app_forex_agent_portal;
+ALTER TABLE public.purposes OWNER TO app_forex_agent_portal_admin;
 
 
 -----==================================role=====================================================
@@ -1101,7 +1101,7 @@ CREATE SEQUENCE public.role_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.role_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.role_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -1123,7 +1123,7 @@ CREATE TABLE public.roles_log (
 
 -- Permissions
 
-ALTER TABLE public.roles_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.roles_log OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.roles (
@@ -1156,7 +1156,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.roles OWNER TO app_forex_agent_portal;
+ALTER TABLE public.roles OWNER TO app_forex_agent_portal_admin;
 
 
 -----=======================================================================================
@@ -1188,7 +1188,7 @@ PARTITION BY RANGE (created_at);
 
 -- Permissions
 
-ALTER TABLE public.third_party_api_logs OWNER TO app_forex_agent_portal;
+ALTER TABLE public.third_party_api_logs OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -1202,7 +1202,7 @@ CREATE SEQUENCE public.transaction_type_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.transaction_type_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.transaction_type_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.transaction_type_log (
@@ -1223,7 +1223,7 @@ CREATE TABLE public.transaction_type_log (
 
 -- Permissions
 
-ALTER TABLE public.transaction_type_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.transaction_type_log OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -1258,7 +1258,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.transaction_type OWNER TO app_forex_agent_portal;
+ALTER TABLE public.transaction_type OWNER TO app_forex_agent_portal_admin;
 
 
 -----=====================================users==================================================
@@ -1271,7 +1271,7 @@ CREATE SEQUENCE public.users_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.users_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.users_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -1299,7 +1299,7 @@ CREATE TABLE public.users_log (
 
 -- Permissions
 
-ALTER TABLE public.users_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.users_log OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -1339,7 +1339,7 @@ update
 
 -- Permissions
 
-ALTER TABLE public.users OWNER TO app_forex_agent_portal;
+ALTER TABLE public.users OWNER TO app_forex_agent_portal_admin;
 
 -- public.users foreign keys
 
@@ -1357,7 +1357,7 @@ CREATE SEQUENCE IF NOT EXISTS public.fx_purpose_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.fx_purpose_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.fx_purpose_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.fx_purposes_log (
     log_id BIGINT PRIMARY KEY,
@@ -1374,7 +1374,7 @@ CREATE TABLE public.fx_purposes_log (
     updated_at TIMESTAMPTZ
 );
 
-ALTER TABLE public.fx_purposes_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_purposes_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main fx_purpose table
 CREATE TABLE public.fx_purposes (
@@ -1389,7 +1389,7 @@ CREATE TABLE public.fx_purposes (
     updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
 );
 
-ALTER TABLE public.fx_purposes OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_purposes OWNER TO app_forex_agent_portal_admin;
 
 CREATE TRIGGER last_updated
 BEFORE UPDATE
@@ -1413,48 +1413,60 @@ CREATE SEQUENCE IF NOT EXISTS public.fx_documents_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.fx_documents_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.fx_documents_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
+drop table fx_documents_log
 
 CREATE TABLE public.fx_documents_log (
-    log_id BIGINT PRIMARY KEY,
-    dml_action CHAR(1) NOT NULL CHECK (dml_action IN ('I', 'D', 'U')),
-    log_timestamp TIMESTAMPTZ,
-    id UUID,
-    hashed_key UUID,
-    name VARCHAR,
-    type VARCHAR,
-    is_active BOOLEAN,
-    fields_required JSON,
-    description TEXT,
-    is_back_required BOOLEAN,
-    is_deleted BOOLEAN,
-    created_by UUID,
-    created_at TIMESTAMPTZ,
-    updated_by UUID,
-    updated_at TIMESTAMPTZ
+	log_id int8 NOT NULL,
+	dml_action bpchar(1) NOT NULL,
+	log_timestamp timestamptz NULL,
+	id uuid NULL,
+	hashed_key uuid NULL,
+	"name" varchar NULL,
+	"type" varchar NULL,
+	is_active bool NULL,
+	fields_required json NULL,
+	description text NULL,
+	is_back_required bool NULL,
+	code varchar NULL,
+	display_name varchar NULL,
+	is_deleted bool NULL,
+	created_by uuid NULL,
+	created_at timestamptz NULL,
+	updated_by uuid NULL,
+	updated_at timestamptz NULL,
+	CONSTRAINT fx_documents_log_dml_action_check CHECK ((dml_action = ANY (ARRAY['I'::bpchar, 'D'::bpchar, 'U'::bpchar]))),
+	CONSTRAINT fx_documents_log_pkey PRIMARY KEY (log_id)
 );
 
-ALTER TABLE public.fx_documents_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_documents_log OWNER TO app_forex_agent_portal_admin;
 
--- Create main fx_documents table
+
+drop table fx_documents
+
+
 CREATE TABLE public.fx_documents (
-    id UUID PRIMARY KEY DEFAULT public.gen_random_uuid(),
-    hashed_key UUID UNIQUE NOT NULL DEFAULT public.gen_random_uuid(),
-    name VARCHAR,
-    type VARCHAR,
-    is_active BOOLEAN DEFAULT true,
-    fields_required JSON,
-    description TEXT,
-    is_back_required BOOLEAN DEFAULT false,
-    is_deleted BOOLEAN DEFAULT FALSE,
-    created_by UUID,
-    created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC'),
-    updated_by UUID,
-    updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
+	id uuid NOT NULL DEFAULT public.gen_random_uuid(),
+	hashed_key uuid NOT NULL DEFAULT public.gen_random_uuid(),
+	"name" varchar NULL,
+	"type" varchar NULL,
+	is_active bool NULL DEFAULT true,
+	fields_required json NULL,
+	description text NULL,
+	is_back_required bool NULL DEFAULT false,
+	code varchar NULL,
+	display_name varchar NULL,
+	is_deleted bool NULL DEFAULT false,
+	created_by uuid NULL,
+	created_at timestamptz NULL DEFAULT (now() AT TIME ZONE 'UTC'::text),
+	updated_by uuid NULL,
+	updated_at timestamptz NULL DEFAULT (now() AT TIME ZONE 'UTC'::text),
+	CONSTRAINT fx_documents_hashed_key_key UNIQUE (hashed_key),
+	CONSTRAINT fx_documents_pkey PRIMARY KEY (id)
 );
 
-ALTER TABLE public.fx_documents OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_documents OWNER TO app_forex_agent_portal_admin;
 
 
 
@@ -1482,7 +1494,7 @@ CREATE SEQUENCE IF NOT EXISTS public.fx_purpose_documents_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.fx_purpose_documents_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.fx_purpose_documents_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.fx_purpose_documents_log (
@@ -1497,7 +1509,7 @@ CREATE TABLE public.fx_purpose_documents_log (
     updated_at TIMESTAMPTZ
 );
 
-ALTER TABLE public.fx_purpose_documents_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_purpose_documents_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main fx_purpose_documents table
 CREATE TABLE public.fx_purpose_documents (
@@ -1509,7 +1521,7 @@ CREATE TABLE public.fx_purpose_documents (
     updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
 );
 
-ALTER TABLE public.fx_purpose_documents OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_purpose_documents OWNER TO app_forex_agent_portal_admin;
 
 -- Trigger to update timestamp
 CREATE TRIGGER last_updated
@@ -1534,7 +1546,7 @@ CREATE SEQUENCE IF NOT EXISTS public.fx_orders_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.fx_orders_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.fx_orders_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.fx_orders_log (
     log_id BIGINT PRIMARY KEY,
@@ -1593,7 +1605,7 @@ CREATE TABLE public.fx_orders_log (
     transaction_type UUID
 );
 
-ALTER TABLE public.fx_orders_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_orders_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main fx_orders table
 CREATE TABLE public.fx_orders (
@@ -1652,7 +1664,7 @@ CREATE TABLE public.fx_orders (
     CONSTRAINT fx_orders_partner_order_id_key UNIQUE (partner_order_id)
 );
 
-ALTER TABLE public.fx_orders OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_orders OWNER TO app_forex_agent_portal_admin;
 
 -- Trigger to update timestamp
 CREATE TRIGGER last_updated
@@ -1677,7 +1689,7 @@ CREATE SEQUENCE IF NOT EXISTS public.fx_transaction_purpose_map_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.fx_transaction_purpose_map_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.fx_transaction_purpose_map_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 
 CREATE TABLE public.fx_transaction_purpose_map_log (
@@ -1693,7 +1705,7 @@ CREATE TABLE public.fx_transaction_purpose_map_log (
     updated_by UUID
 );
 
-ALTER TABLE public.fx_transaction_purpose_map_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_transaction_purpose_map_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main fx_transaction_purpose_map table
 CREATE TABLE public.fx_transaction_purpose_map (
@@ -1706,7 +1718,7 @@ CREATE TABLE public.fx_transaction_purpose_map (
     updated_by UUID
 );
 
-ALTER TABLE public.fx_transaction_purpose_map OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_transaction_purpose_map OWNER TO app_forex_agent_portal_admin;
 
 -- Trigger to update timestamp
 CREATE TRIGGER last_updated
@@ -1732,7 +1744,7 @@ CREATE SEQUENCE IF NOT EXISTS public.fx_transaction_purpose_document_map_log_id_
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.fx_transaction_purpose_document_map_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.fx_transaction_purpose_document_map_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.fx_transaction_purpose_document_map_log (
     log_id BIGINT PRIMARY KEY,
@@ -1749,7 +1761,7 @@ CREATE TABLE public.fx_transaction_purpose_document_map_log (
     updated_at TIMESTAMPTZ
 );
 
-ALTER TABLE public.fx_transaction_purpose_document_map_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_transaction_purpose_document_map_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main fx_transaction_purpose_document_map table
 CREATE TABLE public.fx_transaction_purpose_document_map (
@@ -1764,7 +1776,7 @@ CREATE TABLE public.fx_transaction_purpose_document_map (
     updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
 );
 
-ALTER TABLE public.fx_transaction_purpose_document_map OWNER TO app_forex_agent_portal;
+ALTER TABLE public.fx_transaction_purpose_document_map OWNER TO app_forex_agent_portal_admin;
 
 -- Trigger to update timestamp
 CREATE TRIGGER last_updated
@@ -1791,7 +1803,7 @@ CREATE SEQUENCE IF NOT EXISTS public.esigns_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.esigns_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.esigns_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 drop table  public.esigns_log
 
@@ -1836,7 +1848,7 @@ CREATE TABLE public.esigns_log (
     updated_at TIMESTAMPTZ
 );
 
-ALTER TABLE public.esigns_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.esigns_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main esigns table
 
@@ -1880,7 +1892,7 @@ CREATE TABLE public.esigns (
     updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
 );
 
-ALTER TABLE public.esigns OWNER TO app_forex_agent_portal;
+ALTER TABLE public.esigns OWNER TO app_forex_agent_portal_admin;
 
 -- Trigger to update timestamp
 CREATE TRIGGER last_updated
@@ -1905,7 +1917,7 @@ CREATE SEQUENCE IF NOT EXISTS public.vkycs_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.vkycs_log_id_seq OWNER TO app_forex_agent_portal;
+ALTER SEQUENCE public.vkycs_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 drop table vkycs_log
 
@@ -1948,7 +1960,7 @@ CREATE TABLE public.vkycs_log (
     updated_at TIMESTAMPTZ
 );
 
-ALTER TABLE public.vkycs_log OWNER TO app_forex_agent_portal;
+ALTER TABLE public.vkycs_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main vkycs table
 
@@ -1991,7 +2003,7 @@ CREATE TABLE public.vkycs (
     updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
 );
 
-ALTER TABLE public.vkycs OWNER TO app_forex_agent_portal;
+ALTER TABLE public.vkycs OWNER TO app_forex_agent_portal_admin;
 
 -- Trigger to update timestamp
 CREATE TRIGGER last_updated
@@ -2183,4 +2195,61 @@ VALUES
     ('Card - Cashout', true, (SELECT id FROM public.users WHERE email = 'admin@dataseedtech.com' LIMIT 1), (SELECT id FROM public.users WHERE email = 'admin@dataseedtech.com' LIMIT 1));
 
 
+
+
+
+CREATE SEQUENCE IF NOT EXISTS public.fx_transaction_purpose_document_log_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+ALTER SEQUENCE public.fx_transaction_purpose_document_log_id_seq OWNER TO app_forex_agent_portal;
+
+CREATE TABLE public.fx_transaction_purpose_documents_log (
+    log_id BIGINT PRIMARY KEY,
+    dml_action CHAR(1) NOT NULL CHECK (dml_action IN ('I', 'D', 'U')),
+    log_timestamp TIMESTAMPTZ,
+    id UUID,
+    transaction_purpose_map_id UUID,
+    document_id UUID,
+    is_mandatory BOOLEAN,
+    is_back_required BOOLEAN,
+    created_by UUID,
+    created_at TIMESTAMPTZ,
+    updated_by UUID,
+    updated_at TIMESTAMPTZ
+);
+
+ALTER TABLE public.fx_transaction_purpose_documents_log OWNER TO app_forex_agent_portal;
+
+-- Create main fx_transaction_purpose_document_map table
+CREATE TABLE public.fx_transaction_purpose_documents (
+    id UUID PRIMARY KEY DEFAULT public.gen_random_uuid(),
+    transaction_purpose_map_id UUID NOT NULL REFERENCES public.fx_transaction_purpose_map(id) ON DELETE CASCADE,
+    document_id UUID NOT NULL REFERENCES public.fx_documents(id) ON DELETE CASCADE,
+    is_mandatory BOOLEAN DEFAULT true,
+    is_back_required BOOLEAN DEFAULT false,
+    created_by UUID,
+    created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC'),
+    updated_by UUID,
+    updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
+);
+
+ALTER TABLE public.fx_transaction_purpose_documents OWNER TO app_forex_agent_portal;
+
+-- Trigger to update timestamp
+CREATE TRIGGER last_updated
+BEFORE UPDATE
+ON public.fx_transaction_purpose_documents
+FOR EACH ROW
+EXECUTE PROCEDURE public.last_updated();
+
+-- Trigger for audit log
+CREATE TRIGGER instarem_audit
+AFTER INSERT OR UPDATE OR DELETE
+ON public.fx_transaction_purpose_documents
+FOR EACH ROW
+EXECUTE PROCEDURE public.instarem_audit('public.fx_transaction_purpose_document_log_id_seq');
 
