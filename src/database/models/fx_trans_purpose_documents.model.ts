@@ -12,7 +12,7 @@ import { FxDocuments } from './fx_document.model';
 import { FxTransactionPurposeMap } from './fx_trans-purpose.model';
 
 @Table({
-  tableName: 'fx_trans_purpose_documents',
+  tableName: 'fx_transaction_purpose_documents',
   timestamps: false,
 })
 export class FxTransPurposeDocuments extends Model<FxTransPurposeDocuments> {
