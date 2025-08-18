@@ -66,51 +66,70 @@ export class EkycController {
   ) {
     if (!partner_order_id) {
       throw new HttpException(
-        'Missing required partner_order_id in request data',
+        'Missing required parameter: partner_order_id',
         HttpStatus.BAD_REQUEST,
       );
     }
 
     this.logger.log(`Processing e-KYC request for order: ${partner_order_id}`);
+    const span = opentracing.globalTracer().startSpan('send-ekyc-link');
 
-    const span = opentracing
-      .globalTracer()
-      .startSpan('find-one-order-controller');
     try {
+      // 1. Validate headers
       await this.ordersService.validatePartnerHeaders(partner_id, api_key);
-      // Call the service method
+
+      // 2. Call service method
       const response = await this.ekycService.sendEkycRequest(
         partner_id,
         partner_order_id,
       );
 
-      // If response is successful, transform the output
+      // 3. Handle successful response
       if (response.success) {
+        const esignDetails =
+          response.data?.result?.source_output?.esign_details || [];
+        const activeEsign = esignDetails.find(
+          (e: any) => e.url_status === true,
+        );
+
+        if (!activeEsign) {
+          throw new HttpException(
+            'No active e-sign URL found in response',
+            HttpStatus.INTERNAL_SERVER_ERROR,
+          );
+        }
+
         return {
           success: true,
           message: 'E-sign link generated successfully',
-          e_sign_link:
-            response.data?.result?.source_output?.esign_details?.find(
-              (esign: { url_status: boolean }) => esign.url_status === true,
-            )?.esign_url || null,
-          e_sign_link_status:
-            response.data?.result?.source_output?.esign_details?.some(
-              (esign: { url_status: boolean }) => esign.url_status === true,
-            )
-              ? 'active'
-              : 'inactive',
-          e_sign_link_expires:
-            response.data?.result?.source_output?.esign_details?.find(
-              (esign: { url_status: boolean }) => esign.url_status === true,
-            )?.esign_expiry || null,
+          e_sign_link: activeEsign.esign_url,
+          e_sign_link_status: 'active',
+          e_sign_link_expires: activeEsign.esign_expiry || null,
           e_sign_status: 'pending',
         };
       }
 
-      // If response is unsuccessful, return the original response
+      // 4. Handle unsuccessful response from service
       return response;
     } catch (error) {
-      throw error;
+      this.logger.error(`Failed to generate e-sign link: ${error.message}`, {
+        partner_order_id,
+        error: error.stack,
+      });
+
+      const status =
+        error instanceof HttpException
+          ? error.getStatus()
+          : HttpStatus.INTERNAL_SERVER_ERROR;
+
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || 'Failed to generate e-sign link',
+          details: error.response?.data || null,
+        },
+        status,
+      );
     } finally {
       span.finish();
     }
