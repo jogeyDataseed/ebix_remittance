@@ -1737,16 +1737,17 @@ EXECUTE PROCEDURE public.instarem_audit('public.fx_transaction_purpose_map_log_i
 
 -----====================================fx_transaction_purpose_document_map===================================================
 
-CREATE SEQUENCE IF NOT EXISTS public.fx_transaction_purpose_document_map_log_id_seq
+
+CREATE SEQUENCE IF NOT EXISTS public.fx_transaction_purpose_documents_log_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.fx_transaction_purpose_document_map_log_id_seq OWNER TO app_forex_agent_portal_admin;
+ALTER SEQUENCE public.fx_transaction_purpose_documents_log_id_seq OWNER TO postgres;
 
-CREATE TABLE public.fx_transaction_purpose_document_map_log (
+CREATE TABLE public.fx_transaction_purpose_documents_log (
     log_id BIGINT PRIMARY KEY,
     dml_action CHAR(1) NOT NULL CHECK (dml_action IN ('I', 'D', 'U')),
     log_timestamp TIMESTAMPTZ,
@@ -1761,10 +1762,10 @@ CREATE TABLE public.fx_transaction_purpose_document_map_log (
     updated_at TIMESTAMPTZ
 );
 
-ALTER TABLE public.fx_transaction_purpose_document_map_log OWNER TO app_forex_agent_portal_admin;
+ALTER TABLE public.fx_transaction_purpose_documents_log OWNER TO postgres;
 
 -- Create main fx_transaction_purpose_document_map table
-CREATE TABLE public.fx_transaction_purpose_document_map (
+CREATE TABLE public.fx_transaction_purpose_documents (
     id UUID PRIMARY KEY DEFAULT public.gen_random_uuid(),
     transaction_purpose_map_id UUID NOT NULL REFERENCES public.fx_transaction_purpose_map(id) ON DELETE CASCADE,
     document_id UUID NOT NULL REFERENCES public.fx_documents(id) ON DELETE CASCADE,
@@ -1776,25 +1777,25 @@ CREATE TABLE public.fx_transaction_purpose_document_map (
     updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
 );
 
-ALTER TABLE public.fx_transaction_purpose_document_map OWNER TO app_forex_agent_portal_admin;
+ALTER TABLE public.fx_transaction_purpose_documents OWNER TO postgres;
 
 -- Trigger to update timestamp
 CREATE TRIGGER last_updated
 BEFORE UPDATE
-ON public.fx_transaction_purpose_document_map
+ON public.fx_transaction_purpose_documents
 FOR EACH ROW
 EXECUTE PROCEDURE public.last_updated();
 
 -- Trigger for audit log
 CREATE TRIGGER instarem_audit
 AFTER INSERT OR UPDATE OR DELETE
-ON public.fx_transaction_purpose_document_map
+ON public.fx_transaction_purpose_documents
 FOR EACH ROW
-EXECUTE PROCEDURE public.instarem_audit('public.fx_transaction_purpose_document_map_log_id_seq');
-
+EXECUTE PROCEDURE public.instarem_audit('public.fx_transaction_purpose_documents_log_id_seq');
 
 -----====================================esigns===================================================
 
+----=========================
 
 CREATE SEQUENCE IF NOT EXISTS public.esigns_log_id_seq
     START WITH 1

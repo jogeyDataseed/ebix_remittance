@@ -7,6 +7,8 @@ import {
   PrimaryKey,
   ForeignKey,
   HasMany,
+  NotNull,
+  AllowNull,
 } from 'sequelize-typescript';
 import { User } from './user.model';
 import { FxOrder } from './fx-order.model';
@@ -25,9 +27,11 @@ export class FxPurpose extends Model<FxPurpose> {
   @Column({ type: DataType.UUID })
   hashed_key: string;
 
+  @AllowNull(false)
   @Column({ type: DataType.STRING })
   purpose_name: string;
 
+  @AllowNull(false)
   @Column({ type: DataType.STRING })
   purpose_code: string;
 
