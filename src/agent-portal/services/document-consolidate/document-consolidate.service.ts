@@ -867,6 +867,7 @@ export class PdfService {
   }
 
   async mergeDocumentByOrderId(partner_id: string, partner_order_id: string) {
+    console.log(`Merging documents for order ID: ${partner_order_id}`);
     const order = await this.orderRepository.findOne({
       where: { partner_order_id },
     });
