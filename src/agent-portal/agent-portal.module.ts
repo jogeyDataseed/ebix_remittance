@@ -43,6 +43,7 @@ import { FxOrdersController } from './controllers/fx-order/fx-order.controller';
 import { FxOrdersService } from './services/fx-order/fx-order.service';
 import { FxTransactionPurposeMapController } from './controllers/fx_transaction-purpose-map/fx_transaction-purpose-map.controller';
 import { FxTransactionPurposeMapService } from './services/fx_transaction-purpose-map/fx_transaction-purpose-map.service';
+import { CryptoTestController } from './controllers/crypto/crypto.controller';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { FxTransactionPurposeMapService } from './services/fx_transaction-purpos
     FxController,
     FxOrdersController,
     FxTransactionPurposeMapController,
+    CryptoTestController,
   ],
   providers: [
     PartnerService,
