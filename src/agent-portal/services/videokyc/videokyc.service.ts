@@ -22,6 +22,7 @@ import { OrdersService } from '../order/order.service';
 import { Order } from '../../../database/models/order.model';
 import { ApiLoggerService } from '../api_logs/api_logs.service';
 import { FxOrdersService } from '../fx-order/fx-order.service';
+import { FxOrder } from 'src/database/models/fx-order.model';
 
 @Injectable()
 export class VideokycService {
@@ -36,8 +37,8 @@ export class VideokycService {
   private readonly s3: S3Client;
 
   constructor(
-    @Inject('ORDER_REPOSITORY')
-    private readonly orderRepository: typeof Order,
+    @Inject('FX_ORDER_REPOSITORY')
+    private readonly orderRepository: typeof FxOrder,
     @Inject('V_KYC_REPOSITORY')
     private readonly vkycRepository: typeof Vkyc,
     private readonly orderService: FxOrdersService,
