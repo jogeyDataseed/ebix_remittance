@@ -1380,8 +1380,8 @@ ALTER TABLE public.fx_purposes_log OWNER TO app_forex_agent_portal_admin;
 CREATE TABLE public.fx_purposes (
 	id uuid DEFAULT gen_random_uuid() NOT NULL,
 	hashed_key uuid DEFAULT gen_random_uuid() NULL,
-	purpose_name varchar NULL,
-	purpose_code varchar NULL,
+	purpose_name varchar NOT NULL,
+	purpose_code varchar NOT NULL,
 	is_active bool DEFAULT true NULL,
 	created_by uuid NULL,
 	created_at timestamp DEFAULT now() NULL,
