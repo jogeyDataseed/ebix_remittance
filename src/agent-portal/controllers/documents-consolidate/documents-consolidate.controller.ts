@@ -16,7 +16,7 @@ import {
   HttpStatus,
   HttpException,
 } from '@nestjs/common';
-import { OrdersService } from '../../services/order/order.service';
+import { FxOrdersService } from '../../services/fx-order/fx-order.service';
 import * as opentracing from 'opentracing';
 import { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -62,7 +62,7 @@ export class MergePdfDto {
 @Controller('documents')
 export class PdfController {
   constructor(
-    private readonly ordersService: OrdersService,
+    private readonly ordersService: FxOrdersService,
     private readonly pdfService: PdfService,
   ) {}
 
