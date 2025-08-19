@@ -145,63 +145,15 @@ export class EkycService {
 
   async sendEkycRequest(partner_id: string, orderId: string): Promise<any> {
     this.logger.info(`Processing e-KYC request for order: ${orderId}`);
-    const span = opentracing.globalTracer().startSpan('send-ekyc-request');
+
+    let orderDetails: any;
 
     try {
-      // 1. Fetch order details
-      const orderDetails = await this.getValidatedOrderDetails(orderId);
+      const span = opentracing.globalTracer()?.startSpan('fetch-order-details');
 
-      // 2. Check e-Sign requirement
-      if (!orderDetails.dataValues.is_esign_required) {
-        this.logger.info('e-Sign not required', { orderId });
-        return {
-          success: false,
-          message: 'e-Sign is not required for this order',
-        };
-      }
+      orderDetails = await this.orderService?.findOne(span, orderId);
 
-      // 3. Prepare and send request
-      const { requestData, signedUrl } = await this.prepareEkycRequest(
-        orderId,
-        orderDetails,
-      );
-      const responseData = await this.sendEkycApiRequest(orderId, requestData);
-
-      // 4. Handle response
-      return await this.handleEkycResponse(
-        orderId,
-        partner_id,
-        orderDetails,
-        requestData,
-        responseData,
-        signedUrl,
-      );
-    } catch (error) {
-      this.logger.error(`E-KYC processing failed: ${error.message}`);
-
-      const status =
-        error instanceof HttpException
-          ? error.getStatus()
-          : HttpStatus.INTERNAL_SERVER_ERROR;
-
-      throw new HttpException(
-        {
-          success: false,
-          message: error.message || 'E-KYC processing failed',
-          details: error.response?.data || null,
-        },
-        status,
-      );
-    } finally {
-      span.finish();
-    }
-  }
-
-  // Helper Methods
-  private async getValidatedOrderDetails(orderId: string) {
-    const span = opentracing.globalTracer().startSpan('fetch-order-details');
-    try {
-      const orderDetails = await this.orderService.findOne(span, orderId);
+      span?.finish();
 
       if (!orderDetails) {
         throw new HttpException(
@@ -209,54 +161,81 @@ export class EkycService {
           HttpStatus.NOT_FOUND,
         );
       }
+      // ✅ **Check if e-Sign is required** ✅
+      if (!orderDetails?.dataValues?.is_esign_required) {
+        this.logger.info('Event: e-Sign not required, skipping request', {
+          orderId,
+        });
+        return {
+          success: false,
+          message: 'e-Sign is not required for this order.',
+        };
+      }
 
-      return orderDetails;
-    } finally {
-      span.finish();
+      this.logger.info(`Fetched order details successfully for ${orderId}`);
+    } catch (error) {
+      this.logger.error(
+        `Error fetching order details: ${error?.message}`,
+        error?.stack,
+      );
+
+      throw new HttpException(
+        {
+          success: false,
+          message: error?.message,
+          details: 'Failed to fetch order details',
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
-  }
 
-  private async prepareEkycRequest(orderId: string, orderDetails: any) {
     const { base64: mergedPdfBase64, signedUrl } =
       await this.getMergedPdfBase64(orderId);
-
-    return {
-      requestData: {
-        task_id: orderDetails.dataValues.partner_order_id,
-        group_id: orderDetails.dataValues.partner_id,
-        order_id: orderId,
-        data: {
-          flow_type: 'PDF',
-          user_key: process.env.E_ESIGN_USER_KEY,
-          verify_aadhaar_details: false,
-          esign_file_details: {
-            esign_profile_id: this.PROFILE_ID,
-            file_name: orderDetails.dataValues.partner_order_id,
-            esign_file: mergedPdfBase64,
-            esign_fields: {
-              esign_fields: orderDetails.dataValues.esign_fields || {},
-            },
-            esign_additional_files:
-              orderDetails.dataValues.esign_additional_files || [],
-            esign_allow_fill: orderDetails.dataValues.esign_allow_fill || false,
+    // **Prepare Request Payload**
+    const requestData = {
+      task_id: orderDetails?.dataValues?.partner_order_id,
+      group_id: orderDetails?.dataValues?.partner_id,
+      order_id: orderId,
+      data: {
+        flow_type: 'PDF',
+        user_key: process.env?.E_ESIGN_USER_KEY,
+        verify_aadhaar_details: false,
+        esign_file_details: {
+          esign_profile_id: this.PROFILE_ID,
+          file_name: `${orderDetails?.dataValues?.partner_order_id}`,
+          esign_file: mergedPdfBase64,
+          esign_fields: {
+            esign_fields: orderDetails?.dataValues?.esign_fields || {},
           },
-          esign_invitees: [
-            {
-              esigner_name: orderDetails.dataValues.customer_name,
-              esigner_email: orderDetails.dataValues.customer_email,
-              esigner_phone: orderDetails.dataValues.customer_phone,
-            },
-          ],
+          esign_additional_files:
+            orderDetails?.dataValues?.esign_additional_files || [],
+          esign_allow_fill: orderDetails?.dataValues?.esign_allow_fill || false,
         },
+        esign_stamp_details: {
+          esign_stamp_series: '',
+          esign_series_group: '',
+          esign_stamp_value: '',
+        },
+        esign_invitees: [
+          {
+            esigner_name: orderDetails?.dataValues?.customer_name,
+            esigner_email: orderDetails?.dataValues?.customer_email,
+            esigner_phone: orderDetails?.dataValues?.customer_phone,
+            aadhaar_esign_verification: {
+              aadhaar_pincode: '',
+              aadhaar_yob: '',
+              aadhaar_gender: '',
+            },
+          },
+        ],
       },
-      signedUrl,
     };
-  }
 
-  private async sendEkycApiRequest(orderId: string, requestData: any) {
-    const logData = { ...requestData };
-    delete logData.data.esign_file_details.esign_file;
+    const logData = JSON.parse(JSON.stringify(requestData));
+    delete logData?.data?.esign_file_details?.esign_file;
 
+    // **Step 1: Make e-KYC request first**
+    let responseData: any;
     try {
       const response = await axios.post(this.REQUEST_API_URL, requestData, {
         headers: {
@@ -266,195 +245,239 @@ export class EkycService {
         },
       });
 
-      await this.apiLogger.logApiCall(
+      await this.apiLogger?.logApiCall(
         'generate-e-sign',
         {
           url: this.REQUEST_API_URL,
           method: 'POST',
           body: logData,
-          headers: { 'api-key': '*****', 'account-id': this.ACCOUNT_ID },
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
           order_id: orderId,
         },
         {
-          status: response.status,
-          body: response.data,
+          status: response?.status,
+          body: response?.data,
         },
       );
 
-      return response.data;
+      responseData = response?.data;
+      this.logger.info(`e-KYC API request completed for order: ${orderId}`);
     } catch (error) {
-      await this.logFailedApiCall(orderId, logData, error);
-      throw this.handleApiError(error);
-    }
-  }
-
-  private async handleEkycResponse(
-    orderId: string,
-    partner_id: string,
-    orderDetails: any,
-    requestData: any,
-    responseData: any,
-    signedUrl: string,
-  ) {
-    const isSuccess =
-      responseData?.status === 'completed' &&
-      responseData?.result?.source_output?.status === 'Success';
-
-    // 1. Create ESign record
-    const attemptNumber = await this.createEsignRecord(
-      orderId,
-      partner_id,
-      orderDetails,
-      requestData,
-      responseData,
-      signedUrl,
-      isSuccess,
-    );
-
-    // 2. Update order if successful
-    if (isSuccess) {
-      await this.updateOrderWithEsignDetails(
-        orderId,
-        responseData,
-        attemptNumber,
+      this.logger.error(
+        `e-KYC API Error: ${
+          error?.response
+            ? JSON.stringify(error?.response?.data)
+            : error?.message
+        }`,
       );
-    }
-
-    // 3. Return appropriate response
-    if (!isSuccess) {
-      throw new HttpException(
+      await this.apiLogger?.logApiCall(
+        'generate-e-sign-failed',
         {
-          success: false,
-          message: 'E-KYC request completed with unexpected status',
-          details: responseData,
+          url: this.REQUEST_API_URL,
+          method: 'POST',
+          body: logData,
+          headers: {
+            'api-key': '*****',
+            'account-id': this.ACCOUNT_ID,
+            'Content-Type': 'application/json',
+          },
+          order_id: orderId,
         },
-        HttpStatus.BAD_REQUEST,
+        error?.response
+          ? {
+              status: error?.response?.status,
+              body: error?.response?.data,
+              headers: error?.response?.headers,
+            }
+          : undefined,
+        error,
+      );
+
+      let errorMessage = error?.message;
+      let errorDetails = null;
+      let httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
+
+      if (error?.response) {
+        const { status, data } = error?.response;
+        errorMessage = data?.message || 'e-KYC request failed';
+        errorDetails = data;
+        httpStatus = status || HttpStatus.INTERNAL_SERVER_ERROR;
+      } else {
+        errorMessage = 'Network error: Unable to reach e-KYC service';
+        errorDetails = error?.message;
+        httpStatus = HttpStatus.SERVICE_UNAVAILABLE;
+      }
+
+      this.logger.error('Failure Response:', error);
+
+      const previousAttempts = await ESign?.count({
+        where: { partner_order_id: orderId },
+      });
+      const attemptNumber = previousAttempts + 1;
+
+      await ESign?.create({
+        partner_order_id: orderId,
+        attempt_number: attemptNumber,
+        task_id: requestData?.task_id,
+        group_id: requestData?.group_id,
+        esign_file_details: requestData?.data?.esign_file_details,
+        esign_stamp_details: requestData?.data?.esign_stamp_details,
+        esign_invitees: requestData?.data?.esign_invitees,
+        status:
+          responseData?.status === 'completed' &&
+          responseData?.result?.source_output?.status === 'Success'
+            ? 'completed'
+            : 'failed',
+        esign_details: responseData?.result?.source_output || responseData,
+        esign_doc_id: responseData?.result?.source_output?.esign_doc_id || null,
+        request_id: responseData?.request_id || null,
+        completed_at: responseData?.status === 'completed' ? new Date() : null,
+        esign_expiry: responseData?.result?.source_output?.expiry || null,
+        active:
+          responseData?.status === 'completed' &&
+          responseData?.result?.source_output?.status === 'Success',
+        expired: false,
+        rejected: false,
+        created_by: partner_id,
+        updated_by: partner_id,
+      });
+
+      throw new HttpException(
+        { success: false, message: errorMessage, details: errorDetails },
+        httpStatus,
       );
     }
 
-    return {
-      success: true,
-      data: responseData,
-      message: 'e-KYC document generation completed successfully',
-    };
-  }
-
-  private async createEsignRecord(
-    orderId: string,
-    partner_id: string,
-    orderDetails: any,
-    requestData: any,
-    responseData: any,
-    signedUrl: string,
-    isSuccess: boolean,
-  ) {
-    const previousAttempts = await ESign.count({
+    const previousAttempts = await ESign?.count({
       where: { partner_order_id: orderId },
     });
     const attemptNumber = previousAttempts + 1;
 
-    await ESign.create({
-      order_id: orderDetails.dataValues.id,
-      partner_order_id: orderId,
-      attempt_number: attemptNumber,
-      task_id: requestData.task_id,
-      group_id: requestData.group_id,
-      esign_file_details: {
-        ...requestData.data.esign_file_details,
-        esign_file: signedUrl,
-      },
-      esign_stamp_details: requestData.data.esign_stamp_details,
-      esign_invitees: requestData.data.esign_invitees,
-      status: isSuccess ? 'completed' : 'failed',
-      esign_details: responseData.result?.source_output || responseData,
-      esign_doc_id: responseData.result?.source_output?.esign_doc_id || null,
-      request_id: responseData.request_id || null,
-      completed_at: isSuccess ? new Date() : null,
-      esign_expiry: responseData.result?.source_output?.expiry || null,
-      active: isSuccess,
-      created_by: partner_id,
-      updated_by: partner_id,
-    });
-
-    return attemptNumber;
-  }
-
-  private async updateOrderWithEsignDetails(
-    orderId: string,
-    responseData: any,
-    attemptNumber: number,
-  ) {
-    const span = opentracing.globalTracer().startSpan('update-order-esign');
+    let esignRecord: ESign;
     try {
-      const esignDetails =
-        responseData.result?.source_output?.esign_details || [];
-      const validEsign = esignDetails.find((e: any) => e.url_status === true);
-
-      if (!validEsign) {
-        throw new HttpException(
-          'No valid e-sign details found in successful response',
-          HttpStatus.INTERNAL_SERVER_ERROR,
-        );
-      }
-
-      await this.orderService.updateOrder(span, orderId, {
-        e_sign_status: 'pending',
-        e_sign_link: validEsign.esign_url,
-        e_sign_link_status: 'active',
-        e_sign_link_expires: validEsign.esign_expiry
-          ? this.dateService.addDaysToCurrent(5)
-          : null,
-        e_sign_link_doc_id: responseData.result?.source_output?.esign_doc_id,
-        e_sign_link_request_id: responseData.request_id,
-        is_esign_regenerated: attemptNumber > 1,
+      esignRecord = await ESign?.create({
+        order_id: orderDetails?.dataValues?.id,
+        partner_order_id: orderId,
+        attempt_number: attemptNumber,
+        task_id: requestData?.task_id,
+        group_id: requestData?.group_id,
+        esign_file_details: {
+          ...requestData?.data?.esign_file_details,
+          esign_file: signedUrl,
+        },
+        esign_stamp_details: requestData?.data?.esign_stamp_details,
+        esign_invitees: requestData?.data?.esign_invitees,
+        status:
+          responseData?.status === 'completed' &&
+          responseData?.result?.source_output?.status === 'Success'
+            ? 'completed'
+            : 'failed',
+        esign_details: responseData?.result?.source_output || responseData,
+        esign_doc_id:
+          responseData?.result?.source_output?.esign_doc_id ||
+          responseData?.esign_doc_id ||
+          null,
+        request_id: responseData?.request_id || null,
+        completed_at: responseData?.status === 'completed' ? new Date() : null,
+        esign_expiry: responseData?.result?.source_output?.expiry || null,
+        active:
+          responseData?.status === 'completed' &&
+          responseData?.result?.source_output?.status === 'Success',
+        expired: false,
+        rejected: false,
+        created_by: partner_id,
+        updated_by: partner_id,
       });
-    } finally {
-      span.finish();
-    }
-  }
+    } catch (error) {
+      this.logger.error(
+        `Failed to save e-KYC request and response data: ${error?.message}`,
+        error,
+      );
 
-  private async logFailedApiCall(orderId: string, logData: any, error: any) {
-    this.logger.error(`E-KYC API Error: ${error.message}`);
-
-    await this.apiLogger.logApiCall(
-      'generate-e-sign-failed',
-      {
-        url: this.REQUEST_API_URL,
-        method: 'POST',
-        body: logData,
-        headers: { 'api-key': '*****', 'account-id': this.ACCOUNT_ID },
-        order_id: orderId,
-      },
-      error.response
-        ? {
-            status: error.response.status,
-            body: error.response.data,
-          }
-        : undefined,
-      error,
-    );
-  }
-
-  private handleApiError(error: any) {
-    if (error.response) {
-      return new HttpException(
+      throw new HttpException(
         {
           success: false,
-          message: error.response.data?.message || 'E-KYC request failed',
-          details: error.response.data,
+          message: error?.message,
+          details: 'Failed to save e-KYC request and response data',
         },
-        error.response.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
 
-    return new HttpException(
-      {
-        success: false,
-        message:
-          error.message || 'Network error: Unable to reach e-KYC service',
-      },
-      HttpStatus.SERVICE_UNAVAILABLE,
+    const esignDetails =
+      responseData?.result?.source_output?.esign_details || [];
+    const validEsign = esignDetails?.find(
+      (esign: { url_status: boolean }) => esign?.url_status === true,
     );
+
+    if (validEsign) {
+      const span = opentracing
+        .globalTracer()
+        ?.startSpan('update-order-controller');
+      const childSpan = span
+        ?.tracer()
+        ?.startSpan('update-e-sign', { childOf: span });
+
+      try {
+        await this.orderService?.updateOrder(childSpan, orderId, {
+          e_sign_status: 'pending',
+          e_sign_link: validEsign?.esign_url,
+          e_sign_link_status: 'active',
+          e_sign_link_expires: validEsign?.esign_expiry
+            ? this.dateService?.addDaysToCurrent(5)
+            : null,
+          e_sign_link_doc_id: responseData?.result?.source_output?.esign_doc_id,
+          e_sign_link_request_id: responseData?.request_id,
+          is_esign_regenerated: attemptNumber > 1,
+        });
+
+        this.logger.info(`updated order ${orderId} with e-sign details`);
+      } catch (error) {
+        childSpan?.log({ event: 'error', message: error?.message });
+        this.logger.error(
+          `Failed to update order ${orderId} with e-sign details: ${error?.message}`,
+          error?.stack,
+        );
+        throw new HttpException(
+          {
+            success: false,
+            message: error?.message,
+            details: 'Failed to update order with e-sign details',
+          },
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      } finally {
+        childSpan?.finish();
+      }
+    }
+
+    if (
+      responseData?.status === 'completed' &&
+      responseData?.result?.source_output?.status === 'Success'
+    ) {
+      return {
+        success: true,
+        data: responseData,
+        message: 'e-KYC document generation completed successfully',
+      };
+    } else {
+      this.logger.info(
+        `e-KYC request completed with unexpected status for order: ${orderId}`,
+        responseData,
+      );
+      throw new HttpException(
+        {
+          success: false,
+          message: responseData,
+          details: 'Unexpected e-KYC response',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
   }
 
   async getTaskDetails(token: string, requestId: string) {
