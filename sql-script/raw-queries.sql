@@ -1378,15 +1378,17 @@ ALTER TABLE public.fx_purposes_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main fx_purpose table
 CREATE TABLE public.fx_purposes (
-    id UUID PRIMARY KEY NOT NULL DEFAULT public.gen_random_uuid(),
-    hashed_key uuid DEFAULT gen_random_uuid() NULL,
+	id uuid DEFAULT gen_random_uuid() NOT NULL,
+	hashed_key uuid DEFAULT gen_random_uuid() NULL,
 	purpose_name varchar NULL,
 	purpose_code varchar NULL,
-    is_active BOOLEAN DEFAULT true,
-    created_by UUID NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC'),
-    updated_by UUID NOT NULL,
-    updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
+	is_active bool DEFAULT true NULL,
+	created_by uuid NULL,
+	created_at timestamp DEFAULT now() NULL,
+	updated_by uuid NULL,
+	updated_at timestamp DEFAULT now() NULL,
+	CONSTRAINT fx_purpose_pkey PRIMARY KEY (id),
+	CONSTRAINT fx_purposes_name_code_unique UNIQUE (purpose_name, purpose_code)
 );
 
 ALTER TABLE public.fx_purposes OWNER TO app_forex_agent_portal_admin;
@@ -1446,22 +1448,24 @@ ALTER TABLE public.fx_documents_log OWNER TO app_forex_agent_portal_admin;
 drop table fx_documents
 
 
+
 CREATE TABLE public.fx_documents (
-	id uuid NOT NULL DEFAULT public.gen_random_uuid(),
-	hashed_key uuid NOT NULL DEFAULT public.gen_random_uuid(),
+	id uuid DEFAULT public.gen_random_uuid() NOT NULL,
+	hashed_key uuid DEFAULT public.gen_random_uuid() NOT NULL,
 	"name" varchar NULL,
+	display_name varchar NULL,
+	code varchar NULL,
 	"type" varchar NULL,
-	is_active bool NULL DEFAULT true,
+	is_active bool DEFAULT true NULL,
 	fields_required json NULL,
 	description text NULL,
-	is_back_required bool NULL DEFAULT false,
-	code varchar NULL,
-	display_name varchar NULL,
-	is_deleted bool NULL DEFAULT false,
+	is_back_required bool DEFAULT false NULL,
+	is_deleted bool DEFAULT false NULL,
 	created_by uuid NULL,
-	created_at timestamptz NULL DEFAULT (now() AT TIME ZONE 'UTC'::text),
+	created_at timestamptz DEFAULT (now() AT TIME ZONE 'UTC'::text) NULL,
 	updated_by uuid NULL,
-	updated_at timestamptz NULL DEFAULT (now() AT TIME ZONE 'UTC'::text),
+	updated_at timestamptz DEFAULT (now() AT TIME ZONE 'UTC'::text) NULL,
+	CONSTRAINT fx_documents_display_name_code_unique UNIQUE (display_name, code),
 	CONSTRAINT fx_documents_hashed_key_key UNIQUE (hashed_key),
 	CONSTRAINT fx_documents_pkey PRIMARY KEY (id)
 );
