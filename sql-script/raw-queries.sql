@@ -1606,66 +1606,74 @@ CREATE TABLE public.fx_orders_log (
     created_at TIMESTAMPTZ,
     updated_by UUID,
     updated_at TIMESTAMPTZ,
-    transaction_type UUID
+    transaction_type UUID,
+    agent_id UUID
 );
 
 ALTER TABLE public.fx_orders_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main fx_orders table
+-- public.fx_orders definition
+
+-- Drop table
+
+-- DROP TABLE public.fx_orders;
+
 CREATE TABLE public.fx_orders (
-    id UUID PRIMARY KEY DEFAULT public.gen_random_uuid() NOT NULL,
-    hashed_key UUID DEFAULT public.gen_random_uuid() NOT NULL,
-    partner_id VARCHAR(255) NOT NULL,
-    partner_order_id VARCHAR(255) NOT NULL,
-    purpose_type UUID,
-    is_esign_required BOOLEAN DEFAULT false NOT NULL,
-    is_v_kyc_required BOOLEAN DEFAULT false NOT NULL,
-    customer_name VARCHAR(255) NOT NULL,
-    customer_email VARCHAR(255) NOT NULL,
-    customer_phone VARCHAR(255) NOT NULL,
-    customer_pan VARCHAR(255) NOT NULL,
-    order_status VARCHAR(255),
-    e_sign_status VARCHAR(255),
-    e_sign_link VARCHAR(255),
-    e_sign_link_status VARCHAR(255),
-    e_sign_link_expires TIMESTAMPTZ,
-    e_sign_completed_by_customer BOOLEAN,
-    e_sign_customer_completion_date TIMESTAMPTZ,
-    e_sign_doc_comments VARCHAR(255),
-    v_kyc_status VARCHAR(255),
-    v_kyc_link VARCHAR(255),
-    v_kyc_link_status VARCHAR(255),
-    v_kyc_link_expires TIMESTAMPTZ,
-    v_kyc_completed_by_customer BOOLEAN,
-    v_kyc_customer_completion_date TIMESTAMPTZ,
-    v_kyc_comments VARCHAR(255),
-    is_esign_regenerated BOOLEAN DEFAULT false,
-    is_esign_regenerated_details JSONB,
-    is_video_kyc_link_regenerated BOOLEAN DEFAULT false,
-    is_video_kyc_link_regenerated_details JSONB,
-    checker_id UUID,
-    merged_document JSONB,
-    e_sign_link_doc_id VARCHAR(255),
-    e_sign_link_request_id VARCHAR(255),
-    v_kyc_reference_id VARCHAR(255),
-    v_kyc_profile_id VARCHAR(255),
-    incident_status BOOLEAN,
-    incident_checker_comments VARCHAR(255),
-    nium_order_id VARCHAR(255),
-    nium_invoice_number VARCHAR(255),
-    date_of_departure DATE,
-    incident_completion_date DATE,
-    partner_hashed_api_key VARCHAR(255),
-    partner_hashed_key VARCHAR(255),
-    serial_number SERIAL NOT NULL,
-    paid_by VARCHAR(50) CHECK (paid_by IN ('self', 'father', 'mother', 'brother', 'sister')),
-    created_by UUID NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC'),
-    updated_by UUID NOT NULL,
-    updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC'),
-    transaction_type UUID,
-    CONSTRAINT fx_orders_hashed_key_key UNIQUE (hashed_key),
-    CONSTRAINT fx_orders_partner_order_id_key UNIQUE (partner_order_id)
+	id uuid DEFAULT public.gen_random_uuid() NOT NULL,
+	hashed_key uuid DEFAULT public.gen_random_uuid() NOT NULL,
+	partner_id varchar(255) NOT NULL,
+	partner_order_id varchar(255) NOT NULL,
+	purpose_type uuid NULL,
+	is_esign_required bool DEFAULT false NOT NULL,
+	is_v_kyc_required bool DEFAULT false NOT NULL,
+	customer_name varchar(255) NOT NULL,
+	customer_email varchar(255) NOT NULL,
+	customer_phone varchar(255) NOT NULL,
+	customer_pan varchar(255) NOT NULL,
+	order_status varchar(255) NULL,
+	e_sign_status varchar(255) NULL,
+	e_sign_link varchar(255) NULL,
+	e_sign_link_status varchar(255) NULL,
+	e_sign_link_expires timestamptz NULL,
+	e_sign_completed_by_customer bool NULL,
+	e_sign_customer_completion_date timestamptz NULL,
+	e_sign_doc_comments varchar(255) NULL,
+	v_kyc_status varchar(255) NULL,
+	v_kyc_link varchar(255) NULL,
+	v_kyc_link_status varchar(255) NULL,
+	v_kyc_link_expires timestamptz NULL,
+	v_kyc_completed_by_customer bool NULL,
+	v_kyc_customer_completion_date timestamptz NULL,
+	v_kyc_comments varchar(255) NULL,
+	is_esign_regenerated bool DEFAULT false NULL,
+	is_esign_regenerated_details jsonb NULL,
+	is_video_kyc_link_regenerated bool DEFAULT false NULL,
+	is_video_kyc_link_regenerated_details jsonb NULL,
+	checker_id uuid NULL,
+	merged_document jsonb NULL,
+	e_sign_link_doc_id varchar(255) NULL,
+	e_sign_link_request_id varchar(255) NULL,
+	v_kyc_reference_id varchar(255) NULL,
+	v_kyc_profile_id varchar(255) NULL,
+	incident_status bool NULL,
+	incident_checker_comments varchar(255) NULL,
+	nium_order_id varchar(255) NULL,
+	nium_invoice_number varchar(255) NULL,
+	date_of_departure date NULL,
+	incident_completion_date date NULL,
+	partner_hashed_api_key varchar(255) NULL,
+	partner_hashed_key varchar(255) NULL,
+	serial_number serial4 NOT NULL,
+	paid_by varchar(50) NULL,
+	created_by uuid NOT NULL,
+	created_at timestamptz DEFAULT (now() AT TIME ZONE 'UTC'::text) NULL,
+	updated_by uuid NOT NULL,
+	updated_at timestamptz DEFAULT (now() AT TIME ZONE 'UTC'::text) NULL,
+	transaction_type uuid NULL,
+	agent_id uuid NULL,
+	CONSTRAINT fx_orders_paid_by_check1 CHECK (((paid_by)::text = ANY ((ARRAY['self'::character varying, 'father'::character varying, 'mother'::character varying, 'brother'::character varying, 'sister'::character varying])::text[]))),
+	CONSTRAINT fx_orders_pkey1 PRIMARY KEY (id)
 );
 
 ALTER TABLE public.fx_orders OWNER TO app_forex_agent_portal_admin;
@@ -1713,14 +1721,20 @@ ALTER TABLE public.fx_transaction_purpose_map_log OWNER TO app_forex_agent_porta
 
 -- Create main fx_transaction_purpose_map table
 CREATE TABLE public.fx_transaction_purpose_map (
-    id UUID PRIMARY KEY DEFAULT public.gen_random_uuid(),
-    transaction_type_id UUID NOT NULL REFERENCES public.transaction_type(id) ON DELETE CASCADE,
-    purpose_id UUID NOT NULL REFERENCES public.fx_purposes(id) ON DELETE CASCADE,
-    created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC'),
-    updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC'),
-    created_by UUID,
-    updated_by UUID
+	id uuid DEFAULT gen_random_uuid() NOT NULL,
+	transaction_type_id uuid NOT NULL,
+	purpose_id uuid NOT NULL,
+	created_at timestamp DEFAULT now() NULL,
+	updated_at timestamp DEFAULT now() NULL,
+	created_by uuid NULL,
+	updated_by uuid NULL,
+	CONSTRAINT fx_transaction_purpose_map_pkey PRIMARY KEY (id),
+	CONSTRAINT fx_transaction_purpose_map_unique UNIQUE (transaction_type_id, purpose_id)
 );
+
+ALTER TABLE public.fx_transaction_purpose_map ADD CONSTRAINT fx_transaction_purpose_map_purpose_id_fkey FOREIGN KEY (purpose_id) REFERENCES public.fx_purposes(id);
+ALTER TABLE public.fx_transaction_purpose_map ADD CONSTRAINT fx_transaction_purpose_map_transaction_type_id_fkey FOREIGN KEY (transaction_type_id) REFERENCES public.transaction_type(id);
+
 
 ALTER TABLE public.fx_transaction_purpose_map OWNER TO app_forex_agent_portal_admin;
 
