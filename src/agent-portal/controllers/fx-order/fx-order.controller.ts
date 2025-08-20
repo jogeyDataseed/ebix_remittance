@@ -57,6 +57,36 @@ export class FxOrdersController {
     }
   }
 
+  @UseGuards(JwtGuard)
+  @Get('maker')
+  @UseInterceptors(AESEncryptionInterceptor)
+  @ApiResponse({ status: 200, description: 'Paginated list of orders' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  async findAllPaginatedMaker(
+    @Req() req: Request,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 100,
+  ) {
+    const makerId = (req as any).user?.sub;
+
+    const span = opentracing
+      .globalTracer()
+      .startSpan('find-all-orders-controller');
+    try {
+      return await this.FxOrdersService.findAllMaker(
+        span,
+        page,
+        limit,
+        makerId,
+      );
+    } catch (error) {
+      throw error;
+    } finally {
+      span.finish();
+    }
+  }
+
   @Post('generate-order')
   @UseInterceptors(AESEncryptionInterceptor)
   async createOrder(
@@ -77,6 +107,40 @@ export class FxOrdersController {
         span,
         createOrderDto,
         partnerId,
+      );
+      return order;
+    } catch (error) {
+      throw error;
+    } finally {
+      span.finish();
+    }
+  }
+
+  @UseGuards(JwtGuard)
+  @Post('generate-order-maker')
+  @UseInterceptors(AESEncryptionInterceptor)
+  async createOrderMaker(
+    @Req() req: Request,
+    @Headers('api_key') api_key: string,
+    @Headers('partner_id') partner_id: string,
+    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
+    createOrderDto: CreateOrderDto,
+  ) {
+    const agentId = (req as any).user?.sub;
+
+    const tracer = opentracing.globalTracer();
+    const span = tracer.startSpan('create-order-controller');
+    try {
+      let partnerId = await this.FxOrdersService.validatePartnerHeaders(
+        partner_id,
+        api_key,
+      );
+
+      const order = await this.FxOrdersService.createOrderMaker(
+        span,
+        createOrderDto,
+        partnerId,
+        agentId,
       );
       return order;
     } catch (error) {

@@ -306,6 +306,8 @@ export class PdfService {
     const documentType = await this.documentTypeRepository.findOne({
       where: { id: document_type_id },
     });
+
+    console.log('Document type:', documentType?.toJSON());
     if (!documentType) {
       throw new BadRequestException(
         `Invalid document_type_id: ${document_type_id}`,
@@ -347,10 +349,22 @@ export class PdfService {
     }
 
     const buffer = Buffer.from(base64Data, 'base64');
-    const MAX_SIZE_BYTES = 1 * 1024 * 1024; // 1MB
+    // default max size = 1MB
+    let MAX_SIZE_BYTES = 1 * 1024 * 1024;
+
+    // if documentType.code === "ALL", increase to 5MB
+    if (documentType?.code?.toLowerCase() === 'all') {
+      MAX_SIZE_BYTES = 5 * 1024 * 1024;
+    }
+
     if (buffer.length > MAX_SIZE_BYTES) {
-      this.logger.log('Uploaded file size exceeds 1MB limit');
-      throw new BadRequestException('File size must be ≤ 1MB');
+      this.logger.log(
+        `Uploaded file size exceeds limit for ${documentType?.code}. ` +
+          `Allowed: ${MAX_SIZE_BYTES / (1024 * 1024)}MB, Got: ${(buffer.length / (1024 * 1024)).toFixed(2)}MB`,
+      );
+      throw new BadRequestException(
+        `File size must be ≤ ${MAX_SIZE_BYTES / (1024 * 1024)}MB`,
+      );
     }
 
     const existingDocument = await this.documentRepository.findOne({
