@@ -181,6 +181,98 @@ export class FxOrdersService {
     }
   }
 
+  async createOrderMaker(
+    span: opentracing.Span,
+    createOrderDto: CreateOrderDto,
+    partnerId: string,
+    agentId: string,
+  ): Promise<{
+    message: string;
+    partner_order_id: string;
+    nium_forex_order_id: string;
+  }> {
+    const childSpan = span
+      .tracer()
+      .startSpan('create-order', { childOf: span });
+
+    try {
+      // Check for existing order with the same partner_order_id
+      const existingOrder = await this.fxOrderRepository.findOne({
+        where: { partner_order_id: createOrderDto.partner_order_id },
+      });
+      if (existingOrder) {
+        throw new ConflictException('Order ID already exists');
+      }
+
+      const partner = await this.partnerConf.findOne({
+        where: { id: partnerId },
+        attributes: ['id', 'api_key'], // Fetch only necessary fields
+      });
+
+      if (!partner) {
+        throw new BadRequestException('Invalid partner ID');
+      }
+      // Validate purpose_type_id exists and is active
+      const purposeType = await this.fxPurposeRepository.findOne({
+        where: { hashed_key: createOrderDto.purpose_type_id, is_active: true },
+      });
+      if (!purposeType) {
+        throw new BadRequestException('Invalid or inactive purpose_type_id');
+      }
+
+      // Validate transaction_type_id exists and is active
+      const transactionType = await this.transactionTypeRepository.findOne({
+        where: {
+          hashed_key: createOrderDto.transaction_type_id,
+          isActive: true,
+        },
+      });
+      if (!transactionType) {
+        throw new BadRequestException(
+          'Invalid or inactive transaction_type_id',
+        );
+      }
+
+      // Generate a unique nium_order_id
+      const niumOrderId = await this.generateOrderId();
+
+      const orderData = {
+        partner_id: partner?.id,
+        partner_order_id: createOrderDto.partner_order_id,
+        transaction_type: createOrderDto.transaction_type_id,
+        is_esign_required: createOrderDto.is_e_sign_required,
+        is_v_kyc_required: createOrderDto.is_v_kyc_required,
+        purpose_type: createOrderDto.purpose_type_id,
+        customer_name: createOrderDto.customer_name,
+        customer_email: createOrderDto.customer_email,
+        customer_phone: createOrderDto.customer_phone,
+        customer_pan: createOrderDto.customer_pan,
+        nium_order_id: niumOrderId, // Assigning the generated nium_order_id
+        order_status: 'pending', // Default value
+        e_sign_status: createOrderDto.is_e_sign_required ? 'pending' : 'N/A',
+        v_kyc_status: createOrderDto.is_v_kyc_required ? 'pending' : 'N/A',
+        created_by: partner?.id,
+        agent_id: agentId,
+        updated_by: partner?.id,
+        paid_by: createOrderDto.paid_by,
+      };
+
+      const order = await this.fxOrderRepository.create(orderData);
+      // Return structured response
+      return {
+        message: 'Order created successfully',
+        partner_order_id: order.partner_order_id,
+        nium_forex_order_id: order.nium_order_id, // Return generated nium_order_id
+      };
+      // return order;
+    } catch (error) {
+      childSpan.log({ event: 'error', message: error.message });
+      throw error;
+    } finally {
+      childSpan.finish();
+    }
+  }
+
   normalizeStatus = (status: any) => {
     if (typeof status === 'string') return status.toLowerCase();
     if (typeof status === 'boolean')
@@ -209,6 +301,106 @@ export class FxOrdersService {
         await this.fxOrderRepository.findAndCountAll({
           offset,
           limit,
+          order: [['created_at', 'DESC']],
+          attributes: {
+            include: [
+              'incident_completion_date',
+              'e_sign_customer_completion_date',
+              'v_kyc_customer_completion_date',
+              'incident_status',
+              'e_sign_status',
+              'v_kyc_status',
+              'transaction_type',
+              'e_sign_link_doc_id',
+            ],
+          },
+          include: [
+            {
+              model: this.transactionTypeRepository,
+              as: 'transaction_type_name',
+              required: false,
+              attributes: ['id', 'name', 'hashed_key'],
+            },
+            {
+              model: this.fxPurposeRepository,
+              as: 'purpose_type_name', // Must match the 'as' in BelongsTo
+              required: false,
+              attributes: ['id', 'purpose_name', 'hashed_key'],
+            },
+            {
+              model: this.esignRepository,
+              as: 'esigns',
+              required: false,
+              attributes: ['esign_doc_id', 'status'],
+            },
+          ],
+        });
+
+      // Normalize and map orders
+      const transformedOrders = orders.map((order) => {
+        const jsonOrder = order.toJSON() as any;
+
+        const incidentStatus = this.normalizeStatus(jsonOrder.incident_status);
+        const vkycStatus = this.normalizeStatus(jsonOrder.v_kyc_status);
+        const esignStatus = this.normalizeStatus(jsonOrder.e_sign_status);
+
+        return {
+          ...jsonOrder,
+          incident_completion_date:
+            incidentStatus === 'completed'
+              ? jsonOrder.incident_completion_date
+              : 'N/A',
+          v_kyc_customer_completion_date:
+            vkycStatus === 'completed'
+              ? jsonOrder.v_kyc_customer_completion_date
+              : 'N/A',
+          e_sign_customer_completion_date:
+            esignStatus === 'completed'
+              ? jsonOrder.e_sign_customer_completion_date
+              : 'N/A',
+          esign_doc_id: jsonOrder.esign_doc_id,
+        };
+      });
+
+      return {
+        message: `Orders fetched successfully`,
+        data: transformedOrders,
+        total: count,
+        page,
+        limit,
+      };
+    } catch (error) {
+      childSpan.log({ event: 'error', message: error.message });
+      throw new Error(`Failed to fetch orders: ${error.message}`);
+    } finally {
+      childSpan.finish();
+    }
+  }
+
+  async findAllMaker(
+    span: opentracing.Span,
+    page: number = 1,
+    limit: number = 10,
+    agentId: string,
+  ): Promise<{
+    data: any[];
+    total: number;
+    page: number;
+    limit: number;
+    message: string;
+  }> {
+    const childSpan = span
+      .tracer()
+      .startSpan('get-orders-by-checker', { childOf: span });
+
+    try {
+      const offset = (page - 1) * limit;
+
+      const { rows: orders, count } =
+        await this.fxOrderRepository.findAndCountAll({
+          offset,
+          limit,
+          where: { agent_id: agentId },
           order: [['created_at', 'DESC']],
           attributes: {
             include: [

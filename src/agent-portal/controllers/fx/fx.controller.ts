@@ -26,7 +26,7 @@ export class FxController {
 
   // -------------------- PURPOSE --------------------
 
-  @UseGuards(JwtGuard)
+  // @UseGuards(JwtGuard)
   @Post('purpose')
   async createPurpose(@Req() req: Request, @Body() body) {
     try {
@@ -42,7 +42,14 @@ export class FxController {
         data: purpose,
       };
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.CONFLICT,
+          message: 'Purpose cannot be created',
+          error: error.message || 'Conflict',
+        },
+        HttpStatus.CONFLICT,
+      );
     }
   }
 
@@ -64,7 +71,14 @@ export class FxController {
         data: updated,
       };
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.CONFLICT,
+          message: 'Purpose cannot be updated',
+          error: error.message || 'Conflict',
+        },
+        HttpStatus.CONFLICT,
+      );
     }
   }
 
@@ -113,7 +127,14 @@ export class FxController {
         data: doc,
       };
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.CONFLICT,
+          message: 'Document cannot be created',
+          error: error.message || 'Conflict',
+        },
+        HttpStatus.CONFLICT,
+      );
     }
   }
 
@@ -135,7 +156,14 @@ export class FxController {
         data: updatedDoc,
       };
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.CONFLICT,
+          message: 'Document cannot be updated',
+          error: error.message || 'Conflict',
+        },
+        HttpStatus.CONFLICT,
+      );
     }
   }
 

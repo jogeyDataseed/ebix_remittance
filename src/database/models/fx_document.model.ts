@@ -50,7 +50,7 @@ export class FxDocuments extends Model<FxDocuments> {
   @Column(DataType.BOOLEAN)
   is_active: boolean;
 
-  @Default(true)
+  @Default(false)
   @Column(DataType.BOOLEAN)
   is_deleted: boolean;
 

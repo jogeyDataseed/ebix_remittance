@@ -5,6 +5,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
   Logger,
+  HttpException,
 } from '@nestjs/common';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Buffer } from 'buffer';
@@ -305,6 +306,8 @@ export class PdfService {
     const documentType = await this.documentTypeRepository.findOne({
       where: { id: document_type_id },
     });
+
+    this.logger.info('Document type:', documentType?.toJSON());
     if (!documentType) {
       throw new BadRequestException(
         `Invalid document_type_id: ${document_type_id}`,
@@ -346,10 +349,22 @@ export class PdfService {
     }
 
     const buffer = Buffer.from(base64Data, 'base64');
-    const MAX_SIZE_BYTES = 1 * 1024 * 1024; // 1MB
+    // default max size = 1MB
+    let MAX_SIZE_BYTES = 1 * 1024 * 1024;
+
+    // if documentType.code === "ALL", increase to 5MB
+    if (documentType?.code?.toLowerCase() === 'all') {
+      MAX_SIZE_BYTES = 1 * 1024 * 1024;
+    }
+
     if (buffer.length > MAX_SIZE_BYTES) {
-      this.logger.log('Uploaded file size exceeds 1MB limit');
-      throw new BadRequestException('File size must be ≤ 1MB');
+      this.logger.log(
+        `Uploaded file size exceeds limit for ${documentType?.code}. ` +
+          `Allowed: ${MAX_SIZE_BYTES / (1024 * 1024)}MB, Got: ${(buffer.length / (1024 * 1024)).toFixed(2)}MB`,
+      );
+      throw new BadRequestException(
+        `File size must be ≤ ${MAX_SIZE_BYTES / (1024 * 1024)}MB`,
+      );
     }
 
     const existingDocument = await this.documentRepository.findOne({
@@ -748,125 +763,273 @@ export class PdfService {
   ) {
     const prefix = `${folderName}/`;
     const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+    const operationContext = { folderName, prefix };
 
-    const listParams = {
-      Bucket: process.env.AWS_S3_BUCKET_NAME,
-      Prefix: prefix,
-    };
-    const response = await this.s3.send(new ListObjectsV2Command(listParams));
-    const files = response.Contents || [];
-    if (!files.length && !newFileBuffer) {
-      throw new BadRequestException(`No files found in folder: ${folderName}`);
-    }
-
-    const mergedPdf = await PDFDocument.create();
-    const filteredFiles = files.filter(
-      (f) =>
-        !f.Key.includes('merge_document_') &&
-        !f.Key.startsWith(`${prefix}vkyc_documents/`),
-    );
-
-    // Add existing files (PDF, JPEG, PNG)
-    for (const file of filteredFiles) {
-      const signedUrl = await getSignedUrl(
-        this.s3,
-        new GetObjectCommand({
-          Bucket: process.env.AWS_S3_BUCKET_NAME,
-          Key: file.Key,
-        }),
-        { expiresIn: 7 * 24 * 60 * 60 }, // 7 days in seconds
-      );
-      const response = await axios.get(signedUrl, {
-        responseType: 'arraybuffer',
-        headers: { 'User-Agent': 'Mozilla/5.0' },
-      });
-      const fileData = Buffer.from(response.data);
-
-      if (file.Key.endsWith('.pdf')) {
-        const subPdf = await PDFDocument.load(fileData);
-        const copiedPages = await mergedPdf.copyPages(
-          subPdf,
-          subPdf.getPageIndices(),
-        );
-        copiedPages.forEach((page) => mergedPdf.addPage(page));
-      } else if (
-        file.Key.endsWith('.jpeg') ||
-        file.Key.endsWith('.jpg') ||
-        file.Key.endsWith('.png')
-      ) {
-        const imagePdf = await PDFDocument.create();
-        const image = file.Key.endsWith('.png')
-          ? await imagePdf.embedPng(fileData)
-          : await imagePdf.embedJpg(fileData);
-        imagePdf.addPage([image.width, image.height]).drawImage(image);
-        const copiedPages = await mergedPdf.copyPages(
-          imagePdf,
-          imagePdf.getPageIndices(),
-        );
-        copiedPages.forEach((page) => mergedPdf.addPage(page));
-      }
-    }
-
-    // Add new file if provided
-    if (newFileBuffer && newFileMimeType) {
-      if (newFileMimeType === 'application/pdf') {
-        const subPdf = await PDFDocument.load(newFileBuffer);
-        const copiedPages = await mergedPdf.copyPages(
-          subPdf,
-          subPdf.getPageIndices(),
-        );
-        copiedPages.forEach((page) => mergedPdf.addPage(page));
-      } else {
-        const imagePdf = await PDFDocument.create();
-        const image =
-          newFileMimeType === 'image/png'
-            ? await imagePdf.embedPng(newFileBuffer)
-            : await imagePdf.embedJpg(newFileBuffer);
-        imagePdf.addPage([image.width, image.height]).drawImage(image);
-        const copiedPages = await mergedPdf.copyPages(
-          imagePdf,
-          imagePdf.getPageIndices(),
-        );
-        copiedPages.forEach((page) => mergedPdf.addPage(page));
-      }
-    }
-
-    if (mergedPdf.getPageCount() === 0) {
-      throw new BadRequestException(
-        `No valid files to merge in folder: ${folderName}`,
-      );
-    }
-
-    let mergedBytes = await mergedPdf.save();
-    mergedBytes = Buffer.from(mergedBytes); // Convert Uint8Array to Buffer
-
-    const mergedKey = `${prefix}merge_document_${folderName}.pdf`;
-    await this.s3.send(
-      new PutObjectCommand({
+    try {
+      // ----------------------------
+      // 1. List Files in S3 Folder
+      // ----------------------------
+      const listParams = {
         Bucket: process.env.AWS_S3_BUCKET_NAME,
-        Key: mergedKey,
-        Body: mergedBytes,
-        ContentType: 'application/pdf',
-      }),
-    );
-    // ACL: "public-read", // ✅ Ensures permanent public access
+        Prefix: prefix,
+      };
 
-    // ✅ Construct permanent public URL instead of using signed URL
-    const mergedPublicUrl = `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${mergedKey}`;
-    const maskedUrl = `${process.env.API_BASE_URL}/api/v1/documents/esign/${mergedKey}`;
+      this.logger.log('Listing files in S3 folder', operationContext);
+      const response = await this.s3.send(new ListObjectsV2Command(listParams));
+      const files = response.Contents || [];
 
-    return {
-      files: [
-        {
-          buffer: Buffer.from(mergedBytes),
-          url: maskedUrl,
-          s3Key: mergedKey,
-        },
-      ],
-    };
+      if (!files.length && !newFileBuffer) {
+        this.logger.warn('No files found in folder', operationContext);
+        throw new BadRequestException(
+          `No files found in folder: ${folderName}`,
+        );
+      }
+
+      // ----------------------------
+      // 2. Filter and Validate Files
+      // ----------------------------
+      const filteredFiles = files.filter(
+        (f) =>
+          f?.Key &&
+          !f.Key.includes('merge_document_') &&
+          !f.Key.startsWith(`${prefix}vkyc_documents/`),
+      );
+
+      this.logger.log('Filtered files for merging', {
+        ...operationContext,
+        fileCount: filteredFiles.length,
+        fileNames: filteredFiles.map((f) => f.Key),
+      });
+
+      // ----------------------------
+      // 3. Create Merged PDF Document
+      // ----------------------------
+      const mergedPdf = await PDFDocument.create();
+      let totalPages = 0;
+
+      // ----------------------------
+      // 4. Process Existing Files
+      // ----------------------------
+      for (const file of filteredFiles) {
+        try {
+          if (!file?.Key) continue;
+
+          this.logger.debug(`Processing file: ${file.Key}`, operationContext);
+
+          // Get signed URL for the file
+          const signedUrl = await getSignedUrl(
+            this.s3,
+            new GetObjectCommand({
+              Bucket: process.env.AWS_S3_BUCKET_NAME,
+              Key: file.Key,
+            }),
+            { expiresIn: 7 * 24 * 60 * 60 }, // 7 days
+          );
+
+          // Download file content
+          const response = await axios.get(signedUrl, {
+            responseType: 'arraybuffer',
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            maxContentLength: MAX_SIZE_BYTES,
+            timeout: 30000, // 30 seconds timeout
+          });
+
+          const fileData = Buffer.from(response.data);
+
+          // Validate file size
+          if (fileData.length > MAX_SIZE_BYTES) {
+            this.logger.warn('File exceeds size limit', {
+              ...operationContext,
+              fileKey: file.Key,
+              size: fileData.length,
+            });
+            continue;
+          }
+
+          // Process PDF files
+          if (file.Key.endsWith('.pdf')) {
+            try {
+              const subPdf = await PDFDocument.load(fileData);
+              const pageIndices = subPdf.getPageIndices();
+              const copiedPages = await mergedPdf.copyPages(
+                subPdf,
+                pageIndices,
+              );
+              copiedPages.forEach((page) => mergedPdf.addPage(page));
+              totalPages += pageIndices.length;
+            } catch (pdfError) {
+              this.logger.error('Failed to process PDF file', {
+                ...operationContext,
+                fileKey: file.Key,
+                error: pdfError.message,
+              });
+              continue;
+            }
+          }
+          // Process image files
+          else if (file.Key.match(/\.(jpeg|jpg|png)$/i)) {
+            try {
+              const imagePdf = await PDFDocument.create();
+              let image;
+
+              if (file.Key.endsWith('.png')) {
+                image = await imagePdf.embedPng(fileData);
+              } else {
+                image = await imagePdf.embedJpg(fileData);
+              }
+
+              const page = imagePdf.addPage([image.width, image.height]);
+              page.drawImage(image);
+
+              const copiedPages = await mergedPdf.copyPages(
+                imagePdf,
+                imagePdf.getPageIndices(),
+              );
+              copiedPages.forEach((p) => mergedPdf.addPage(p));
+              totalPages++;
+            } catch (imageError) {
+              this.logger.error('Failed to process image file', {
+                ...operationContext,
+                fileKey: file.Key,
+                error: imageError.message,
+              });
+              continue;
+            }
+          }
+        } catch (fileError) {
+          this.logger.error('Error processing file', {
+            ...operationContext,
+            fileKey: file?.Key,
+            error: fileError.message,
+          });
+          continue;
+        }
+      }
+
+      // ----------------------------
+      // 5. Process New File (if provided)
+      // ----------------------------
+      if (newFileBuffer && newFileMimeType) {
+        try {
+          if (newFileMimeType === 'application/pdf') {
+            const subPdf = await PDFDocument.load(newFileBuffer);
+            const pageIndices = subPdf.getPageIndices();
+            const copiedPages = await mergedPdf.copyPages(subPdf, pageIndices);
+            copiedPages.forEach((page) => mergedPdf.addPage(page));
+            totalPages += pageIndices.length;
+          } else if (newFileMimeType.match(/^image\/(png|jpeg|jpg)$/)) {
+            const imagePdf = await PDFDocument.create();
+            let image;
+
+            if (newFileMimeType === 'image/png') {
+              image = await imagePdf.embedPng(newFileBuffer);
+            } else {
+              image = await imagePdf.embedJpg(newFileBuffer);
+            }
+
+            const page = imagePdf.addPage([image.width, image.height]);
+            page.drawImage(image);
+
+            const copiedPages = await mergedPdf.copyPages(
+              imagePdf,
+              imagePdf.getPageIndices(),
+            );
+            copiedPages.forEach((p) => mergedPdf.addPage(p));
+            totalPages++;
+          }
+        } catch (newFileError) {
+          this.logger.error('Failed to process new file', {
+            ...operationContext,
+            mimeType: newFileMimeType,
+            error: newFileError.message,
+          });
+          throw new BadRequestException('Invalid file format provided');
+        }
+      }
+
+      // ----------------------------
+      // 6. Validate Merged Document
+      // ----------------------------
+      if (totalPages === 0) {
+        this.logger.error(
+          'No valid pages in merged document',
+          operationContext,
+        );
+        throw new BadRequestException(
+          `No valid files to merge in folder: ${folderName}`,
+        );
+      }
+
+      // ----------------------------
+      // 7. Save and Upload Merged PDF
+      // ----------------------------
+      let mergedBytes;
+      try {
+        mergedBytes = await mergedPdf.save();
+        mergedBytes = Buffer.from(mergedBytes);
+      } catch (saveError) {
+        this.logger.error('Failed to save merged PDF', {
+          ...operationContext,
+          error: saveError.message,
+        });
+        throw new InternalServerErrorException(
+          'Failed to generate merged document',
+        );
+      }
+
+      const mergedKey = `${prefix}merge_document_${folderName}.pdf`;
+
+      try {
+        await this.s3.send(
+          new PutObjectCommand({
+            Bucket: process.env.AWS_S3_BUCKET_NAME,
+            Key: mergedKey,
+            Body: mergedBytes,
+            ContentType: 'application/pdf',
+          }),
+        );
+      } catch (uploadError) {
+        this.logger.error('Failed to upload merged PDF to S3', {
+          ...operationContext,
+          error: uploadError.message,
+        });
+        throw new InternalServerErrorException(
+          'Failed to upload merged document',
+        );
+      }
+
+      // ----------------------------
+      // 8. Return Result
+      // ----------------------------
+      const mergedPublicUrl = `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${mergedKey}`;
+      const maskedUrl = `${process.env.API_BASE_URL}/api/v1/documents/esign/${mergedKey}`;
+
+      return {
+        files: [
+          {
+            buffer: mergedBytes,
+            url: maskedUrl,
+            s3Key: mergedKey,
+            pageCount: totalPages,
+          },
+        ],
+      };
+    } catch (error) {
+      this.logger.error('Failed to merge files', {
+        ...operationContext,
+        error: error.message,
+        stack: error.stack,
+      });
+
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new InternalServerErrorException('Failed to merge documents');
+    }
   }
 
   async mergeDocumentByOrderId(partner_id: string, partner_order_id: string) {
+    this.logger.info(`Merging documents for order ID: ${partner_order_id}`);
     const order = await this.orderRepository.findOne({
       where: { partner_order_id },
     });

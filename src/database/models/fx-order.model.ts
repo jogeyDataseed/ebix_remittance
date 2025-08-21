@@ -227,6 +227,11 @@ export class FxOrder extends Model<FxOrder> {
   @Column({ type: DataType.UUID, field: 'created_by' })
   created_by: string;
 
+  // User Tracking (created_by and updated_by)
+
+  @Column({ type: DataType.UUID, field: 'agent_id' })
+  agent_id: string;
+
   @ForeignKey(() => Partner)
   @Column({ type: DataType.UUID, field: 'updated_by' })
   updated_by: string;
