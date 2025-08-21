@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PartnerService } from './partner.service';
+import { PartnerService } from '../partner/partner.service';
 import { SharedModule } from '../../../shared/shared.module';
 import { repositoryProviders } from '../../../database/providers/model-repository.provider';
 import { databaseProviders } from '../../../database/providers/database.provider';
