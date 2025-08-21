@@ -1763,7 +1763,7 @@ CREATE SEQUENCE IF NOT EXISTS public.fx_transaction_purpose_documents_log_id_seq
     NO MAXVALUE
     CACHE 1;
 
-ALTER SEQUENCE public.fx_transaction_purpose_documents_log_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.fx_transaction_purpose_documents_log_id_seq OWNER TO app_forex_agent_portal_admin;
 
 CREATE TABLE public.fx_transaction_purpose_documents_log (
     log_id BIGINT PRIMARY KEY,
@@ -1780,7 +1780,7 @@ CREATE TABLE public.fx_transaction_purpose_documents_log (
     updated_at TIMESTAMPTZ
 );
 
-ALTER TABLE public.fx_transaction_purpose_documents_log OWNER TO postgres;
+ALTER TABLE public.fx_transaction_purpose_documents_log OWNER TO app_forex_agent_portal_admin;
 
 -- Create main fx_transaction_purpose_document_map table
 CREATE TABLE public.fx_transaction_purpose_documents (
@@ -1795,7 +1795,7 @@ CREATE TABLE public.fx_transaction_purpose_documents (
     updated_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'UTC')
 );
 
-ALTER TABLE public.fx_transaction_purpose_documents OWNER TO postgres;
+ALTER TABLE public.fx_transaction_purpose_documents OWNER TO app_forex_agent_portal_admin;
 
 -- Trigger to update timestamp
 CREATE TRIGGER last_updated

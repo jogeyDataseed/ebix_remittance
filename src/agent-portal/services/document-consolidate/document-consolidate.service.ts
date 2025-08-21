@@ -307,7 +307,7 @@ export class PdfService {
       where: { id: document_type_id },
     });
 
-    console.log('Document type:', documentType?.toJSON());
+    this.logger.info('Document type:', documentType?.toJSON());
     if (!documentType) {
       throw new BadRequestException(
         `Invalid document_type_id: ${document_type_id}`,
@@ -1029,7 +1029,7 @@ export class PdfService {
   }
 
   async mergeDocumentByOrderId(partner_id: string, partner_order_id: string) {
-    console.log(`Merging documents for order ID: ${partner_order_id}`);
+    this.logger.info(`Merging documents for order ID: ${partner_order_id}`);
     const order = await this.orderRepository.findOne({
       where: { partner_order_id },
     });
