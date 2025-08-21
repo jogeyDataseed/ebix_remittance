@@ -354,7 +354,7 @@ export class PdfService {
 
     // if documentType.code === "ALL", increase to 5MB
     if (documentType?.code?.toLowerCase() === 'all') {
-      MAX_SIZE_BYTES = 5 * 1024 * 1024;
+      MAX_SIZE_BYTES = 1 * 1024 * 1024;
     }
 
     if (buffer.length > MAX_SIZE_BYTES) {
