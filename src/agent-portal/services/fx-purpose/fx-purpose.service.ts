@@ -1,5 +1,5 @@
 // fx-purpose.service.ts
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { FxPurpose } from '../../../database/models/fx_purpose.model';
 
 @Injectable()
@@ -15,6 +15,23 @@ export class FxPurposeService {
     created_by: string;
     updated_by: string;
   }) {
+    const existing = await this.purposeModel.findOne({
+      where: {
+        purpose_name: dto.purpose_name,
+        purpose_code: dto.purpose_code,
+      },
+    });
+
+    if (existing) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.CONFLICT,
+          message: 'Purpose with the same name and code already exists',
+          error: 'Conflict',
+        },
+        HttpStatus.CONFLICT,
+      );
+    }
     return this.purposeModel.create(dto);
   }
 
