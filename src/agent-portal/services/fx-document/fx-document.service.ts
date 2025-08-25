@@ -38,7 +38,7 @@ export class FxDocumentService {
 
   async getAllDocuments() {
     return this.docModel.findAll({
-      where: { is_active: true, is_deleted: false }, // Only fetch active documents
+      where: { is_deleted: false }, // Only fetch active documents
     });
   }
   async updateDocument(id: string, body: any) {
