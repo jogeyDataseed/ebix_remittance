@@ -1,5 +1,5 @@
 // fx-document.service.ts
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { FxDocuments } from '../../../database/models/fx_document.model';
 
 @Injectable()
@@ -13,11 +13,26 @@ export class FxDocumentService {
     name: string;
     type: string;
     code: string;
+    display_name: string;
     fields_required: object;
     description: string;
     created_by: string;
     updated_by: string;
   }) {
+    const existing = await this.docModel.findOne({
+      where: {
+        display_name: dto.display_name,
+        code: dto.code,
+      },
+    });
+
+    if (existing) {
+      throw new HttpException(
+        `Document with display_name "${dto.display_name}" and code "${dto.code}" already exists`,
+        HttpStatus.CONFLICT,
+      );
+    }
+
     return this.docModel.create(dto);
   }
 
