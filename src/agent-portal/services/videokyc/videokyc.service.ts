@@ -91,7 +91,7 @@ export class VideokycService {
       // Log the attempt number
 
       const timestamp = Date.now(); // Get the current timestamp in milliseconds
-      currentOrderId = `${orderId}-${timestamp}`; // Append the timestamp to the original orderId
+      currentOrderId = `${orderId}-${orderDetails?.dataValues?.nium_order_id}-${timestamp}`; // Append the timestamp to the original orderId
 
       // Prepare the API request data
       const requestData = {

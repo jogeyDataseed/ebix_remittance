@@ -271,4 +271,8 @@ export class FxOrder extends Model<FxOrder> {
   // Corrected Relationship (One Order -> Many ESigns)
   @HasMany(() => Vkyc, { foreignKey: 'order_id', sourceKey: 'id' })
   vkycs: Vkyc[];
+
+  @Default(false)
+  @Column(DataType.BOOLEAN)
+  is_deleted: boolean;
 }
