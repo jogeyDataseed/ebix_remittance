@@ -32,6 +32,7 @@ import { Op } from 'sequelize';
 import { PartnerConfiguration } from '../../../database/models/partner_configurations.model';
 import { DateService } from '../../../shared/services/datetime/date.service';
 import { FxPurpose } from '../../../database/models/fx_purpose.model';
+import { IS_ALPHA } from 'class-validator';
 
 // Define a new interface for the filtered order data
 export interface FilteredOrder {
@@ -314,6 +315,9 @@ export class FxOrdersService {
               'e_sign_link_doc_id',
             ],
           },
+          where: {
+            is_deleted: false,
+          },
           include: [
             {
               model: this.transactionTypeRepository,
@@ -400,7 +404,10 @@ export class FxOrdersService {
         await this.fxOrderRepository.findAndCountAll({
           offset,
           limit,
-          where: { agent_id: agentId },
+          where: {
+            is_deleted: false,
+            agent_id: agentId,
+          },
           order: [['created_at', 'DESC']],
           attributes: {
             include: [
@@ -414,6 +421,7 @@ export class FxOrdersService {
               'e_sign_link_doc_id',
             ],
           },
+
           include: [
             {
               model: this.transactionTypeRepository,
@@ -689,11 +697,13 @@ export class FxOrdersService {
       const order = await this.fxOrderRepository.findOne({
         where: { partner_order_id: orderId },
       });
+
       if (!order) {
         throw new NotFoundException(`Order with ID ${orderId} not found`);
       }
 
-      await order.destroy();
+      // ✅ Soft delete: update is_deleted instead of destroying
+      await order.update({ is_deleted: true });
     } catch (error) {
       childSpan.log({ event: 'error', message: error.message });
       throw error;
@@ -1042,7 +1052,7 @@ export class FxOrdersService {
     checkerId: string | number,
     transaction_type: string,
   ) {
-    const baseCondition = { checker_id: checkerId };
+    const baseCondition = { checker_id: checkerId, is_deleted: false };
 
     switch (transaction_type) {
       case 'completed':
@@ -1180,6 +1190,9 @@ export class FxOrdersService {
       const orders = await this.fxOrderRepository.findAll({
         where: {
           checker_id: null,
+
+          is_deleted: false,
+
           v_kyc_status: {
             [Op.or]: ['N/A', 'completed'],
           },
@@ -1314,7 +1327,7 @@ export class FxOrdersService {
       throw new Error('Failed to fetch dashboard data.');
     }
   }
-  async generateOrderId(): Promise<string> {
+  async generateOrderId_dep(): Promise<string> {
     // Step 1: Get current date and determine financial year
     const today = new Date();
     const year =
@@ -1347,6 +1360,27 @@ export class FxOrdersService {
     const orderId = `NIUM${financialYearCode}${seq.toString().padStart(2, '0')}`; // e.g., NIUM2501
 
     return orderId;
+  }
+
+  private async generateOrderId(): Promise<string> {
+    // Fetch the latest orderId
+    const latestOrder = await this.fxOrderRepository.findOne({
+      order: [['createdAt', 'DESC']], // assuming createdAt exists
+      attributes: ['nium_order_id'],
+    });
+
+    let nextNumber = 1;
+    if (latestOrder && latestOrder.nium_order_id) {
+      // Extract number part from "IN0001"
+      const lastNumber = parseInt(
+        latestOrder.nium_order_id.replace('IN', ''),
+        10,
+      );
+      nextNumber = lastNumber + 1;
+    }
+
+    // Pad to 4 digits -> IN0001
+    return `IN${nextNumber.toString().padStart(4, '0')}`;
   }
 
   // async generateOrderId() {

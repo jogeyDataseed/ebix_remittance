@@ -116,7 +116,7 @@ export class DocumentTypeService {
       where: { is_active: true, is_deleted: false }, // Only fetch active documents
     });
     return document.map((document) => ({
-      id: document.hashed_key,
+      id: document.id,
       text: document.name,
     }));
   }

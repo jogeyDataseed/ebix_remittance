@@ -229,7 +229,7 @@ export class EkycService {
         verify_aadhaar_details: false,
         esign_file_details: {
           esign_profile_id: this.PROFILE_ID,
-          file_name: `${orderDetails?.dataValues?.partner_order_id}`,
+          file_name: `${orderDetails?.dataValues?.partner_order_id}|${orderDetails?.dataValues?.nium_order_id}`,
           esign_file: mergedPdfData.base64,
           esign_fields: {
             esign_fields: orderDetails?.dataValues?.esign_fields || {},
