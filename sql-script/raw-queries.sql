@@ -2276,6 +2276,9 @@ EXECUTE PROCEDURE public.instarem_audit('public.fx_transaction_purpose_document_
 ALTER TABLE public.fx_orders
 ADD COLUMN is_deleted BOOLEAN DEFAULT FALSE;
 
+ALTER TABLE public.fx_orders_log
+ADD COLUMN is_deleted BOOLEAN;
+
 ALTER TABLE fx_transaction_purpose_map
 ADD CONSTRAINT fx_transaction_purpose_map_unique
 UNIQUE (transaction_type_id, purpose_id);
