@@ -405,7 +405,6 @@ export class FxOrdersService {
           offset,
           limit,
           where: {
-            is_deleted: false,
             agent_id: agentId,
           },
           order: [['created_at', 'DESC']],
@@ -703,7 +702,7 @@ export class FxOrdersService {
       }
 
       // ✅ Soft delete: update is_deleted instead of destroying
-      await order.update({ is_deleted: true });
+      await order.update({ order_status: 'deleted', is_deleted: true });
     } catch (error) {
       childSpan.log({ event: 'error', message: error.message });
       throw error;
