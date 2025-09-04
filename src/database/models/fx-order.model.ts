@@ -26,7 +26,8 @@ import { FxPurpose } from './fx_purpose.model';
 
 @Table({
   tableName: 'fx_orders',
-  timestamps: false,
+  timestamps: true,
+  underscored: true,
 })
 export class FxOrder extends Model<FxOrder> {
   @Column({
