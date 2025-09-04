@@ -2282,3 +2282,8 @@ ADD COLUMN is_deleted BOOLEAN;
 ALTER TABLE fx_transaction_purpose_map
 ADD CONSTRAINT fx_transaction_purpose_map_unique
 UNIQUE (transaction_type_id, purpose_id);
+
+
+ALTER TABLE public.fx_transaction_purpose_documents
+ADD CONSTRAINT fx_transaction_purpose_documents_unique
+UNIQUE (transaction_purpose_map_id, document_id);
