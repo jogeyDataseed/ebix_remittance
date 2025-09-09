@@ -95,7 +95,7 @@ export class EkycController {
         if (!activeEsign) {
           throw new HttpException(
             'No active e-sign URL found in response',
-            HttpStatus.INTERNAL_SERVER_ERROR,
+            HttpStatus.BAD_REQUEST,
           );
         }
 
@@ -120,7 +120,7 @@ export class EkycController {
       const status =
         error instanceof HttpException
           ? error.getStatus()
-          : HttpStatus.INTERNAL_SERVER_ERROR;
+          : HttpStatus.BAD_REQUEST;
 
       throw new HttpException(
         {
@@ -213,7 +213,7 @@ export class EkycController {
           success: false,
           message: error.message || 'Internal Server Error',
         },
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        error.status || HttpStatus.BAD_REQUEST,
       );
     }
   }
@@ -283,7 +283,7 @@ export class EkycController {
           message: error.message,
           details: error.details || error.message,
         },
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        error.status || HttpStatus.BAD_REQUEST,
       );
     }
   }

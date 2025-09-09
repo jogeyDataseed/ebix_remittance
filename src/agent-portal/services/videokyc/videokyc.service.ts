@@ -234,7 +234,7 @@ export class VideokycService {
             message: error.message,
             details: 'Failed to update order with v-kyc details',
           },
-          HttpStatus.INTERNAL_SERVER_ERROR,
+          HttpStatus.BAD_REQUEST,
         );
       } finally {
         childSpan.finish();
@@ -265,7 +265,7 @@ export class VideokycService {
           message: error.message,
           details: 'Failed to generate vkyc',
         },
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        HttpStatus.BAD_REQUEST,
       );
     }
   }
@@ -322,19 +322,20 @@ export class VideokycService {
       responseData = await this.retrieveVideokycData(
         requestData,
         v_kyc_profile_id,
+        order?.dataValues?.partner_order_id,
       ); // Call the function to retrieve data
     } catch (error) {
       this.logger.error(`Failed to retrieve VKYC data: ${error.message}`);
       throw new HttpException(
         'Failed to retrieve VKYC data',
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        HttpStatus.BAD_REQUEST,
       );
     }
 
     if (!responseData) {
       throw new HttpException(
         'VKYC data retrieval returned empty response',
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        HttpStatus.BAD_REQUEST,
       );
     }
     const resources = responseData?.resources || {};
@@ -676,7 +677,11 @@ export class VideokycService {
     return uploadedFiles;
   }
 
-  async retrieveVideokycData(requestData: any, profile_id: string) {
+  async retrieveVideokycData(
+    requestData: any,
+    profile_id: string,
+    partnerOrderId?: string,
+  ) {
     try {
       // Construct the URL with the request_id
       const url = `https://api.kyc.idfy.com/profiles/${requestData.request_id}`;
@@ -701,6 +706,7 @@ export class VideokycService {
             'account-id': this.ACCOUNT_ID,
             'Content-Type': 'application/json',
           },
+          order_id: partnerOrderId,
           profile_id: profile_id,
         },
         {
@@ -746,8 +752,7 @@ export class VideokycService {
   private handleError(error: AxiosError) {
     const errorMessage =
       error.response?.data || 'An error occurred during the request';
-    const statusCode =
-      error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR;
+    const statusCode = error.response?.status || HttpStatus.BAD_REQUEST;
     throw new HttpException(errorMessage, statusCode);
   }
 }
