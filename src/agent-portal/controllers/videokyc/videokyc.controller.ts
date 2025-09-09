@@ -283,7 +283,7 @@ export class VideokycController {
     }
   }
 
-  @Get('retrieve/:profile_id')
+  @Get('retrieve-vkyc-data/:profile_id')
   @ApiOperation({
     summary: 'Retrieve video KYC data',
     description: 'Retrieves completed video KYC verification data',
@@ -316,6 +316,7 @@ export class VideokycController {
     @Param('profile_id') profileId: string, // Accept profile_id as a URL parameter
   ) {
     try {
+      console.log('first+++++++++++', profileId);
       // Pass the profile_id as part of the request data
       const requestData = { request_id: profileId }; // Creating requestData object with profile_id
 
