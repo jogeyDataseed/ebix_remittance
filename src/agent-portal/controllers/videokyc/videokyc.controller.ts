@@ -145,7 +145,7 @@ export class VideokycController {
     } catch (error) {
       throw new HttpException(
         { success: false, message: error.message },
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        error.status || HttpStatus.BAD_REQUEST,
       );
     }
   }
@@ -209,7 +209,7 @@ export class VideokycController {
         ? error
         : new HttpException(
             'Failed to process sync profiles request',
-            HttpStatus.INTERNAL_SERVER_ERROR,
+            HttpStatus.BAD_REQUEST,
           );
     }
   }
@@ -278,12 +278,12 @@ export class VideokycController {
         ? error
         : new HttpException(
             'Failed to retrieve task details',
-            HttpStatus.INTERNAL_SERVER_ERROR,
+            HttpStatus.BAD_REQUEST,
           );
     }
   }
 
-  @Get('retrieve/:profile_id')
+  @Get('retrieve-vkyc-data')
   @ApiOperation({
     summary: 'Retrieve video KYC data',
     description: 'Retrieves completed video KYC verification data',
@@ -313,15 +313,30 @@ export class VideokycController {
     description: 'Internal server error',
   })
   async retrieveVideokyc(
-    @Param('profile_id') profileId: string, // Accept profile_id as a URL parameter
+    @Query('profile_id') profileId?: string, // Accept profile_id as a URL parameter
+    @Query('partner_order_id') partnerOrderId?: string,
   ) {
     try {
-      // Pass the profile_id as part of the request data
-      const requestData = { request_id: profileId }; // Creating requestData object with profile_id
+      let finalProfileId = profileId;
+      if (!profileId) {
+        let orderDetails = await this.ordersService.getOrder(
+          profileId,
+          partnerOrderId,
+        );
+        if (!orderDetails || !orderDetails.v_kyc_profile_id) {
+          throw new HttpException(
+            'Missing required profile_id and no associated order found',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+        finalProfileId = orderDetails.v_kyc_profile_id;
+      }
 
+      const requestData = { request_id: finalProfileId };
       const result = await this.videokycService.retrieveVideokycData(
         requestData,
-        profileId,
+        finalProfileId,
+        partnerOrderId,
       );
       return {
         success: true,
@@ -332,7 +347,7 @@ export class VideokycController {
         ? error
         : new HttpException(
             'Failed to retrieve video KYC data',
-            HttpStatus.INTERNAL_SERVER_ERROR,
+            HttpStatus.BAD_REQUEST,
           );
     }
   }

@@ -138,7 +138,7 @@ export class EkycService {
           message: error.message,
           details: `Failed to process PDFs for order: ${orderId}`,
         },
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        HttpStatus.BAD_REQUEST,
       );
     }
   }
@@ -189,7 +189,7 @@ export class EkycService {
           message: 'Failed to fetch order details',
           details: error?.message,
         },
-        error?.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        error?.status || HttpStatus.BAD_REQUEST,
       );
     }
 
@@ -200,7 +200,7 @@ export class EkycService {
       if (!mergedPdfData?.base64) {
         throw new HttpException(
           'Failed to generate PDF document',
-          HttpStatus.INTERNAL_SERVER_ERROR,
+          HttpStatus.BAD_REQUEST,
         );
       }
     } catch (error) {
@@ -214,7 +214,7 @@ export class EkycService {
           message: 'Failed to generate document',
           details: error?.message,
         },
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        HttpStatus.BAD_REQUEST,
       );
     }
 
@@ -299,8 +299,7 @@ export class EkycService {
         error?.response?.data?.message ||
         error?.message ||
         'e-KYC API request failed';
-      const statusCode =
-        error?.response?.status || HttpStatus.INTERNAL_SERVER_ERROR;
+      const statusCode = error?.response?.status || HttpStatus.BAD_REQUEST;
 
       this.logger.error(
         `e-KYC API Error for order ${orderId}: ${errorMessage}`,
@@ -426,7 +425,7 @@ export class EkycService {
           message: 'Failed to save e-KYC transaction',
           details: error?.message,
         },
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        HttpStatus.BAD_REQUEST,
       );
     }
 
@@ -529,7 +528,7 @@ export class EkycService {
     } catch (error) {
       throw new HttpException(
         error.response?.data || 'Failed to retrieve task details',
-        error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }
   }
@@ -846,7 +845,7 @@ export class EkycService {
       );
       throw new HttpException(
         error.response?.data || 'Failed to retrieve e-KYC data',
-        error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }
   }
@@ -1024,7 +1023,7 @@ export class EkycService {
           errorMessage = 'Invalid or expired X-API-Key token';
         } else if (status === HttpStatus.FORBIDDEN) {
           errorMessage = 'Access denied: Check API key or account permissions';
-        } else if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
+        } else if (status === HttpStatus.BAD_REQUEST) {
           errorMessage = 'e-KYC service encountered an internal error';
         }
 
@@ -1035,7 +1034,7 @@ export class EkycService {
             details: errorMessage,
             request_id: apiResponse.request_id,
           },
-          status || HttpStatus.INTERNAL_SERVER_ERROR,
+          status || HttpStatus.BAD_REQUEST,
         );
       }
 
@@ -1049,7 +1048,7 @@ export class EkycService {
         },
         axiosError.request
           ? HttpStatus.SERVICE_UNAVAILABLE
-          : HttpStatus.INTERNAL_SERVER_ERROR,
+          : HttpStatus.BAD_REQUEST,
       );
     }
   }

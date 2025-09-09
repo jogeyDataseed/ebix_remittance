@@ -6,6 +6,8 @@ import {
   BadRequestException,
   NotFoundException,
   UnauthorizedException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
 import { Sequelize, QueryTypes } from 'sequelize';
 // import { Sequelize } from 'sequelize-typescript';
@@ -1392,4 +1394,40 @@ export class FxOrdersService {
   //   const orderId = `NIUMF${seq.toString().padStart(6, '0')}`;
   //   return orderId;
   // }
+
+  async getOrder(profileId?: string, partnerOrderId?: string): Promise<any> {
+    let order;
+
+    if (partnerOrderId) {
+      order = await this.fxOrderRepository.findOne({
+        where: { partner_order_id: partnerOrderId },
+      });
+
+      if (!order) {
+        throw new HttpException(
+          `Order not found for partner_order_id: ${partnerOrderId}`,
+          HttpStatus.NOT_FOUND,
+        );
+      }
+    } else if (profileId) {
+      // fallback to search by profile_id
+      order = await this.fxOrderRepository.findOne({
+        where: { v_kyc_profile_id: profileId },
+      });
+
+      if (!order) {
+        throw new HttpException(
+          `Order not found for profile_id: ${profileId}`,
+          HttpStatus.NOT_FOUND,
+        );
+      }
+    } else {
+      throw new HttpException(
+        'Either profile_id or partner_order_id must be provided',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    return order;
+  }
 }
