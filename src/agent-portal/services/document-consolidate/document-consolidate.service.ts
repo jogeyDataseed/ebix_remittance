@@ -314,15 +314,16 @@ export class PdfService {
       );
     }
 
-    function isValidBase64(str: string): boolean {
-      const base64Regex =
-        /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
-      return base64Regex.test(str);
-    }
+    // commented this to avoid to validate base64 every time
+    // function isValidBase64(str: string): boolean {
+    //   const base64Regex =
+    //     /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+    //   return base64Regex.test(str);
+    // }
 
-    if (!isValidBase64(base64File)) {
-      throw new BadRequestException('Invalid Base64 encoding.');
-    }
+    // if (!isValidBase64(base64File)) {
+    //   throw new BadRequestException('Invalid Base64 encoding.');
+    // }
 
     let mimeType: string, base64Data: string;
     const fileMatch = base64File.match(
@@ -354,7 +355,7 @@ export class PdfService {
 
     // if documentType.code === "ALL", increase to 5MB
     if (documentType?.code?.toLowerCase() === 'all') {
-      MAX_SIZE_BYTES = 1 * 1024 * 1024;
+      MAX_SIZE_BYTES = 5 * 1024 * 1024;
     }
 
     if (buffer.length > MAX_SIZE_BYTES) {

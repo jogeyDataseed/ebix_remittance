@@ -6,7 +6,7 @@ import { LoggerService } from './shared/services/logger/logger.service';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import * as morgan from 'morgan';
 import helmet from 'helmet';
-import { json } from 'express'; // Import express json middleware
+import { json, urlencoded } from 'express'; // Import express json middleware
 import { ConfigService } from '@nestjs/config';
 import * as httpProxy from 'http-proxy-middleware';
 import { Request, Response, NextFunction } from 'express';
@@ -39,8 +39,8 @@ async function bootstrap() {
   });
 
   app.use(helmet());
-  // Increase the JSON body size limit to 1MB (or adjust as needed)
-  app.use(json({ limit: '5mb' })); // 5mb = 5120 * 1024 bytes
+
+  app.use(json({ limit: '10mb' }));
   app.setGlobalPrefix('/api/v1');
   app.use(contextService.middleware('request'));
 
