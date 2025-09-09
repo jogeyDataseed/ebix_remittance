@@ -95,10 +95,7 @@ export class UserService {
       };
     } catch (error) {
       this.logger.error(`Error creating user: ${error.message}`);
-      throw new HttpException(
-        'Internal Server Error',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+      throw new HttpException('Internal Server Error', HttpStatus.BAD_REQUEST);
     } finally {
       childSpan.finish();
     }
