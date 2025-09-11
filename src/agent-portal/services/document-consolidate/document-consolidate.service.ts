@@ -320,9 +320,9 @@ export class PdfService {
     //   return base64Regex.test(str);
     // }
 
-    // if (!isValidBase64(base64File)) {
-    //   throw new BadRequestException('Invalid Base64 encoding.');
-    // }
+    if (!this.isValidBase64(base64File)) {
+      throw new BadRequestException('Invalid Base64 encoding.');
+    }
 
     let mimeType: string, base64Data: string;
     const fileMatch = base64File.match(
@@ -354,7 +354,8 @@ export class PdfService {
 
     // if documentType.code === "ALL", increase to 5MB
     if (documentType?.code?.toLowerCase() === 'all') {
-      MAX_SIZE_BYTES = 5 * 1024 * 1024;
+      const envMaxSize = Number(process.env.ALL_DOC_MAX_SIZE_BYTES) || 1;
+      MAX_SIZE_BYTES = envMaxSize * 1024 * 1024;
     }
 
     if (buffer.length > MAX_SIZE_BYTES) {
@@ -1118,5 +1119,25 @@ export class PdfService {
     return {
       message: 'Document  merged successfully',
     };
+  }
+
+  async isValidBase64(str: string): Promise<boolean> {
+    if (!str || str.length % 4 !== 0) {
+      return false;
+    }
+
+    // quick character check
+    const notBase64 = /[^A-Za-z0-9+/=]/;
+    if (notBase64.test(str)) {
+      return false;
+    }
+
+    try {
+      // try decoding
+      Buffer.from(str, 'base64').toString('utf-8');
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
