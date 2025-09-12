@@ -16,7 +16,7 @@ import { FxPurposeService } from '../../services/fx-purpose/fx-purpose.service';
 import { FxDocumentService } from '../../services/fx-document/fx-document.service';
 import { JwtGuard } from '../../../auth/jwt.guard';
 import { Request } from 'express';
-import { ApiLoggerService } from 'src/agent-portal/services/api_logs/api_logs.service';
+import { ApiLoggerService } from '../../../agent-portal/services/api_logs/api_logs.service';
 
 @Controller('fx')
 export class FxController {
