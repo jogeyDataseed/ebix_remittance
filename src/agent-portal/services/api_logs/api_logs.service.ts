@@ -50,4 +50,33 @@ export class ApiLoggerService {
       throw loggerError;
     }
   }
+  async getLogsFromTable(
+    tableName: string,
+    orderBy: string,
+    limit: number,
+    whereClause: Record<string, any> = {},
+  ) {
+    const query = this.apiLogModel.sequelize.getQueryInterface().queryGenerator;
+
+    // Build WHERE condition
+    const whereCondition = Object.keys(whereClause).length
+      ? `WHERE ${Object.entries(whereClause)
+          .map(([key, value]) =>
+            typeof value === 'string'
+              ? `"${key}" = '${value}'`
+              : `"${key}" = ${value}`,
+          )
+          .join(' AND ')}`
+      : '';
+
+    const sql = `
+    SELECT * FROM "${tableName}"
+    ${whereCondition}
+    ORDER BY "${orderBy}" DESC
+    LIMIT ${limit};
+  `;
+
+    const [results] = await this.apiLogModel.sequelize.query(sql);
+    return results;
+  }
 }

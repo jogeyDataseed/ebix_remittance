@@ -16,12 +16,14 @@ import { FxPurposeService } from '../../services/fx-purpose/fx-purpose.service';
 import { FxDocumentService } from '../../services/fx-document/fx-document.service';
 import { JwtGuard } from '../../../auth/jwt.guard';
 import { Request } from 'express';
+import { ApiLoggerService } from 'src/agent-portal/services/api_logs/api_logs.service';
 
 @Controller('fx')
 export class FxController {
   constructor(
     private readonly purposeService: FxPurposeService,
     private readonly documentService: FxDocumentService,
+    private readonly apiLogger: ApiLoggerService,
   ) {}
 
   // -------------------- PURPOSE --------------------
@@ -189,6 +191,44 @@ export class FxController {
         statusCode: HttpStatus.OK,
         message: 'Documents fetched successfully',
         data: documents,
+      };
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  @Post('table')
+  async getTableData(
+    @Body()
+    body: {
+      tableName: string;
+      orderBy?: string;
+      limit?: number;
+      whereClause?: Record<string, any>;
+    },
+  ) {
+    try {
+      if (process.env.ALLOW_DEBUG_MODE !== 'true') {
+        throw new HttpException('Debug mode is disabled', HttpStatus.FORBIDDEN);
+      }
+      const {
+        tableName,
+        orderBy = 'created_at',
+        limit = 10,
+        whereClause = {},
+      } = body;
+
+      const logs = await this.apiLogger.getLogsFromTable(
+        tableName,
+        orderBy,
+        limit,
+        whereClause,
+      );
+
+      return {
+        statusCode: HttpStatus.OK,
+        message: `Data fetched successfully from ${tableName}`,
+        data: logs,
       };
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
