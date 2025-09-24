@@ -356,9 +356,10 @@ export class VideokycService {
 
     // Extract videos
     const vkycVideosAgent =
-      resources.videos?.find((video) => video.attr === 'agent') || null;
-    const vkycVideosCustomer =
-      resources.videos?.find((video) => video.attr === 'customer') || null;
+      resources.videos?.find((video) => video.attr === 'combined_video') ||
+      null;
+    // const vkycVideosCustomer =
+    //   resources.videos?.find((video) => video.attr === 'customer') || null;
 
     // Ensure resources.text is always an array before calling find()
     const textResources = Array.isArray(resources.text) ? resources.text : [];
@@ -383,7 +384,7 @@ export class VideokycService {
       },
       videos: {
         agent: vkycVideosAgent?.value || null,
-        customer: vkycVideosCustomer?.value || null,
+        // customer: vkycVideosCustomer?.value || null,
       },
     };
 
@@ -605,7 +606,7 @@ export class VideokycService {
 
     // Extract videos
     const vkycVideosAgent = resources.videos?.agent || null;
-    const vkycVideosCustomer = resources.videos?.customer || null;
+    // const vkycVideosCustomer = resources.videos?.customer || null;
 
     // Upload files to S3 with specific filenames
     const uploadedFiles = {
@@ -663,14 +664,15 @@ export class VideokycService {
               'agent.mp4',
             )
           : null,
-        customer: vkycVideosCustomer
-          ? await this.downloadAndUpload(
-              vkycVideosCustomer,
-              'video/mp4',
-              `${pathString}/videos`,
-              'customer.mp4',
-            )
-          : null,
+        // ,
+        // customer: vkycVideosCustomer
+        //   ? await this.downloadAndUpload(
+        //       vkycVideosCustomer,
+        //       'video/mp4',
+        //       `${pathString}/videos`,
+        //       'customer.mp4',
+        //     )
+        //   : null,
       },
     };
 
