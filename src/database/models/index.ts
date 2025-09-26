@@ -21,6 +21,12 @@ import { FxPurpose } from './fx_purpose.model';
 import { FxTransPurposeDocuments } from './fx_trans_purpose_documents.model';
 import { FxOrder } from './fx-order.model';
 import { FxTransactionPurposeMap } from './fx_trans-purpose.model';
+import { RemUser } from './rem-users.model';
+import { RemRole } from './rem-roles.model';
+import { SuperCheckerMapping } from './rem-superchecker-agents.model';
+import { Agent } from './rem-agents.model';
+import { AgentUser } from './rem-agent-users.model';
+import { UserRole } from './rem-user-roles.model';
 
 export const models = [
   Role,
@@ -46,4 +52,10 @@ export const models = [
   FxTransPurposeDocuments,
   FxOrder,
   FxTransactionPurposeMap,
+  RemUser,
+  RemRole,
+  Agent,
+  AgentUser,
+  UserRole,
+  SuperCheckerMapping,
 ];

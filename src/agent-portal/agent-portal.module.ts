@@ -44,6 +44,17 @@ import { FxOrdersService } from './services/fx-order/fx-order.service';
 import { FxTransactionPurposeMapController } from './controllers/fx_transaction-purpose-map/fx_transaction-purpose-map.controller';
 import { FxTransactionPurposeMapService } from './services/fx_transaction-purpose-map/fx_transaction-purpose-map.service';
 import { CryptoTestController } from './controllers/crypto/crypto.controller';
+import { RemUserController } from './controllers/rem-user/rem-user.controller';
+import { RemUserService } from './services/rem-user/rem-user.service';
+import { RemRole } from 'src/database/models/rem-roles.model';
+import { RemRoleController } from './controllers/rem-role/rem-role.controller';
+import { RemRoleService } from './services/rem-role/rem-role.service';
+import { AgentController } from './controllers/rem-agent/rem-agent.controller';
+import { AgentService } from './services/rem-agent/rem-agent.service';
+import { UserRoleService } from './services/rem-user-role/rem-user-role.service';
+import { UserRoleController } from './controllers/rem-user-role/rem-user-role.controller';
+import { AgentUserController } from './controllers/rem-agent-user/rem-agent-user.controller';
+import { AgentUserService } from './services/rem-agent-user/rem-agent-user.service';
 
 @Module({
   imports: [
@@ -57,6 +68,7 @@ import { CryptoTestController } from './controllers/crypto/crypto.controller';
     RoleController,
     ProductController,
     UserController,
+    RemUserController,
     PartnerController,
     PartnerConfController,
     OrdersController,
@@ -73,11 +85,16 @@ import { CryptoTestController } from './controllers/crypto/crypto.controller';
     FxOrdersController,
     FxTransactionPurposeMapController,
     CryptoTestController,
+    RemRoleController,
+    AgentController,
+    UserRoleController,
+    AgentUserController,
   ],
   providers: [
     PartnerService,
     PartnerConfService,
     UserService,
+    RemUserService,
     RoleService,
     BankAccountService,
     MailerService,
@@ -96,11 +113,16 @@ import { CryptoTestController } from './controllers/crypto/crypto.controller';
     FxPurposeService,
     FxOrdersService,
     FxTransactionPurposeMapService,
+    RemRoleService,
+    AgentService,
+    UserRoleService,
+    AgentUserService,
   ],
   exports: [
     PartnerService,
     PartnerConfService,
     UserService,
+    RemUserService,
     RoleService,
     BankAccountService,
     MailerService,
@@ -119,6 +141,11 @@ import { CryptoTestController } from './controllers/crypto/crypto.controller';
     FxPurposeService,
     FxOrdersService,
     FxTransactionPurposeMapService,
+
+    RemRoleService,
+    AgentService,
+    UserRoleService,
+    AgentUserService,
   ],
 })
 export class AgentPortalModule {}

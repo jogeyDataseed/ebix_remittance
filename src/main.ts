@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import * as httpProxy from 'http-proxy-middleware';
 import { Request, Response, NextFunction } from 'express';
 import { createProxyMiddleware, Options } from 'http-proxy-middleware';
+import { ValidationPipe } from '@nestjs/common';
 const contextService = require('request-context');
 
 async function bootstrap() {
@@ -27,6 +28,14 @@ async function bootstrap() {
   const config = app.get<ConfigService>(ConfigService);
   app.useGlobalFilters(new GlobalExceptionFilter(logger));
 
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
   // app use global middleware
   app.use(
     morgan(':method :url :status :res[content-length] - :response-time ms', {
@@ -41,7 +50,7 @@ async function bootstrap() {
   app.use(helmet());
   // Increase the JSON body size limit to 1MB (or adjust as needed)
   app.use(json({ limit: '10mb' })); // 5mb = 5120 * 1024 bytes
-  app.setGlobalPrefix('/api/v1');
+  app.setGlobalPrefix('/api/v2');
   app.use(contextService.middleware('request'));
 
   const proxyOptions = {

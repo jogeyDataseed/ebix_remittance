@@ -1,0 +1,155 @@
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsBoolean,
+  IsUUID,
+  IsArray,
+  IsEnum,
+  ArrayNotEmpty,
+} from 'class-validator';
+import { Is, IsNull } from 'sequelize-typescript';
+
+export class CreateUserDto {
+  @IsEmail()
+  email: string;
+
+  @IsNotEmpty()
+  @IsString()
+  password: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+
+  @IsOptional()
+  @IsUUID('4', { each: true })
+  roleIds?: string[];
+
+  @IsOptional()
+  @IsUUID('4', { each: true })
+  agentUserIds?: string[];
+}
+
+export class UpdateUserDto {
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  password?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+
+  @IsOptional()
+  @IsUUID('4', { each: true })
+  roleIds?: string[];
+
+  @IsOptional()
+  @IsUUID('4', { each: true })
+  agentUserIds?: string[];
+}
+
+export class SendEmailDto {
+  @IsEmail()
+  to: string;
+
+  @IsNotEmpty()
+  subject: string;
+
+  @IsOptional()
+  text?: string;
+
+  @IsOptional()
+  html?: string;
+}
+
+export enum ProductType {
+  CARD_BUY = 'Card-Buy',
+  CARD_SELL = 'Card-Sell',
+  CARD_BUYSELL = 'Card-BuySell',
+}
+export class CreateSuperCheckerDto {
+  @IsEmail()
+  email: string;
+
+  @IsString()
+  password: string;
+
+  @IsString()
+  full_name: string;
+
+  @IsNotEmpty()
+  @IsString()
+  phone_number: string;
+
+  @IsArray()
+  @ArrayNotEmpty({ message: 'Product types are required' })
+  @IsEnum(ProductType, {
+    each: true,
+    message: `Product type must be one of the following values: ${Object.values(ProductType).join(', ')}`,
+  })
+  product_types: ProductType[];
+
+  @IsOptional()
+  @IsBoolean()
+  status?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  agent_ids?: string[];
+}
+
+export class CreateBranchAgentDto {
+  @IsString()
+  full_name: string;
+
+  @IsNotEmpty()
+  @IsEmail()
+  email: string;
+
+  @IsNotEmpty()
+  @IsString()
+  password: string;
+
+  @IsString()
+  address_city: string;
+
+  @IsString()
+  address_state: string;
+
+  @IsString()
+  address_branch: string;
+
+  @IsString()
+  phone_number: string;
+
+  @IsNotEmpty({
+    message:
+      'Role must be one of the predefined values such as super_checker, admin_agent, branch_agent_checker, superadmin, branch_agent_both, branch_agent_maker, branch_agent_admin',
+  })
+  @IsEnum([
+    'super_checker',
+    'admin_agent',
+    'branch_agent_checker',
+    'superadmin',
+    'branch_agent_both',
+    'branch_agent_maker',
+    'branch_agent_admin',
+  ])
+  role: string;
+
+  @IsOptional()
+  @IsBoolean()
+  status?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  agent_ids?: string[];
+}

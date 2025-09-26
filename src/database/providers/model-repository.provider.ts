@@ -20,6 +20,12 @@ import { FxPurpose } from '../models/fx_purpose.model';
 import { FxOrder } from '../models/fx-order.model';
 import { FxTransactionPurposeMap } from '../models/fx_trans-purpose.model';
 import { FxTransPurposeDocuments } from '../models/fx_trans_purpose_documents.model';
+import { RemUser } from '../models/rem-users.model';
+import { RemRole } from '../models/rem-roles.model';
+import { Agent } from '../models/rem-agents.model';
+import { AgentUser } from '../models/rem-agent-users.model';
+import { UserRole } from '../models/rem-user-roles.model';
+import { SuperCheckerMapping } from '../models/rem-superchecker-agents.model';
 
 export const repositoryProviders = [
   {
@@ -111,5 +117,33 @@ export const repositoryProviders = [
   {
     provide: 'FX_TRANS_PURPOSE_MAP_REPOSITORY',
     useValue: FxTransactionPurposeMap,
+  },
+
+  {
+    provide: 'REM_USER_REPOSITORY',
+    useValue: RemUser,
+  },
+
+  {
+    provide: 'REM_ROLE_REPOSITORY',
+    useValue: RemRole,
+  },
+
+  {
+    provide: 'REM_AGENT_REPOSITORY',
+    useValue: Agent,
+  },
+
+  {
+    provide: 'REM_AGENT_USER_REPOSITORY',
+    useValue: AgentUser,
+  },
+  {
+    provide: 'REM_USER_ROLE_REPOSITORY',
+    useValue: UserRole,
+  },
+  {
+    provide: 'REM_SUPER_CHECKER_MAPPING_REPOSITORY',
+    useValue: SuperCheckerMapping,
   },
 ];
