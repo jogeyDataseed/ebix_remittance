@@ -305,7 +305,7 @@ export class FxOrdersService {
       const { rows: orders, count } =
         await this.fxOrderRepository.findAndCountAll({
           offset,
-          limit,
+          limit: validLimit,
           order: [['created_at', 'DESC']],
           attributes: {
             include: [
@@ -409,7 +409,7 @@ export class FxOrdersService {
       const { rows: orders, count } =
         await this.fxOrderRepository.findAndCountAll({
           offset,
-          limit,
+          limit: validLimit,
           where: {
             agent_id: agentId,
           },
