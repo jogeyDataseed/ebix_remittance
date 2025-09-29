@@ -23,6 +23,7 @@ import { Order } from '../../../database/models/order.model';
 import { ApiLoggerService } from '../api_logs/api_logs.service';
 import { FxOrdersService } from '../fx-order/fx-order.service';
 import { FxOrder } from 'src/database/models/fx-order.model';
+import { addAbortListener } from 'events';
 
 @Injectable()
 export class VideokycService {
@@ -351,6 +352,8 @@ export class VideokycService {
       resources.images?.find((img) => img.type === 'selfie') || null;
     const vkycImagesDataPan =
       resources.images?.find((img) => img.type === 'ind_pan') || null;
+    const vkycImagesDataAadhaar =
+      resources.images?.find((img) => img.type === 'ind_aadhaar') || null;
     const vkycImagesDataOthers =
       resources.images?.filter((img) => img.type === 'others') || [];
 
@@ -380,6 +383,7 @@ export class VideokycService {
       images: {
         selfie: vkycImagesDataSelfie?.value || null,
         pan: vkycImagesDataPan?.value || null,
+        aadhaar: vkycImagesDataAadhaar?.value || null,
         others: vkycImagesDataOthers.map((img) => img.value) || [],
       },
       videos: {
@@ -459,6 +463,7 @@ export class VideokycService {
       resources_images_files: [
         uploadedFiles.images.selfie,
         uploadedFiles.images.pan,
+        uploadedFiles.images?.aadhaar,
         ...uploadedFiles.images.others,
       ].filter(Boolean), // File URLs
       resources_videos: responseData.resources?.videos || [], // Metadata
@@ -540,7 +545,7 @@ export class VideokycService {
             Bucket: process.env.AWS_S3_BUCKET_NAME!,
             Key: finalFileName,
           }),
-          { expiresIn: 432000 }, // 5 days expiration
+          { expiresIn: 315360000 }, // 5 days expiration
           // { expiresIn: 3600 },
         ); // 1-hour expiration
         return signedUrl;
@@ -597,6 +602,7 @@ export class VideokycService {
     // Extract images
     const vkycImagesDataSelfie = resources.images?.selfie || null;
     const vkycImagesDataPan = resources.images?.pan || null;
+    const vkycImagesDataAadhaar = resources.images?.aadhaar || null;
     const vkycImagesDataOthers = Array.isArray(resources.images?.others)
       ? resources.images.others
       : [];
@@ -630,6 +636,14 @@ export class VideokycService {
               'image/jpeg',
               `${pathString}/images`,
               'ind_pan.jpg',
+            )
+          : null,
+        aadhaar: vkycImagesDataAadhaar
+          ? await this.downloadAndUpload(
+              vkycImagesDataAadhaar,
+              'image/jpeg',
+              `${pathString}/images`,
+              'ind_aadhaar.jpg',
             )
           : null,
         others: await Promise.all(
