@@ -298,7 +298,9 @@ export class FxOrdersService {
       .startSpan('get-orders-by-checker', { childOf: span });
 
     try {
-      const offset = (page - 1) * limit;
+      const validPage = isNaN(Number(page)) ? 1 : Number(page);
+      const validLimit = isNaN(Number(limit)) ? 10 : Number(limit);
+      const offset = (validPage - 1) * validLimit;
 
       const { rows: orders, count } =
         await this.fxOrderRepository.findAndCountAll({
