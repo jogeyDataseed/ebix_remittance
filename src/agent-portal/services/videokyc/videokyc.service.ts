@@ -23,6 +23,7 @@ import { Order } from '../../../database/models/order.model';
 import { ApiLoggerService } from '../api_logs/api_logs.service';
 import { FxOrdersService } from '../fx-order/fx-order.service';
 import { FxOrder } from 'src/database/models/fx-order.model';
+import { addAbortListener } from 'events';
 
 @Injectable()
 export class VideokycService {
@@ -351,14 +352,17 @@ export class VideokycService {
       resources.images?.find((img) => img.type === 'selfie') || null;
     const vkycImagesDataPan =
       resources.images?.find((img) => img.type === 'ind_pan') || null;
+    const vkycImagesDataAadhaar =
+      resources.images?.find((img) => img.type === 'ind_aadhaar') || null;
     const vkycImagesDataOthers =
       resources.images?.filter((img) => img.type === 'others') || [];
 
     // Extract videos
     const vkycVideosAgent =
-      resources.videos?.find((video) => video.attr === 'agent') || null;
-    const vkycVideosCustomer =
-      resources.videos?.find((video) => video.attr === 'customer') || null;
+      resources.videos?.find((video) => video.attr === 'combined_video') ||
+      null;
+    // const vkycVideosCustomer =
+    //   resources.videos?.find((video) => video.attr === 'customer') || null;
 
     // Ensure resources.text is always an array before calling find()
     const textResources = Array.isArray(resources.text) ? resources.text : [];
@@ -379,11 +383,12 @@ export class VideokycService {
       images: {
         selfie: vkycImagesDataSelfie?.value || null,
         pan: vkycImagesDataPan?.value || null,
+        aadhaar: vkycImagesDataAadhaar?.value || null,
         others: vkycImagesDataOthers.map((img) => img.value) || [],
       },
       videos: {
         agent: vkycVideosAgent?.value || null,
-        customer: vkycVideosCustomer?.value || null,
+        // customer: vkycVideosCustomer?.value || null,
       },
     };
 
@@ -458,13 +463,11 @@ export class VideokycService {
       resources_images_files: [
         uploadedFiles.images.selfie,
         uploadedFiles.images.pan,
+        uploadedFiles.images?.aadhaar,
         ...uploadedFiles.images.others,
       ].filter(Boolean), // File URLs
       resources_videos: responseData.resources?.videos || [], // Metadata
-      resources_videos_files: [
-        uploadedFiles.videos.agent,
-        uploadedFiles.videos.customer,
-      ].filter(Boolean), // File URLs
+      resources_videos_files: [uploadedFiles.videos.agent].filter(Boolean), // File URLs
       resources_text: responseData.resources?.text || null,
       location_info: vkycLocation || null,
       reviewer_action: responseData.reviewer_action || null,
@@ -542,7 +545,7 @@ export class VideokycService {
             Bucket: process.env.AWS_S3_BUCKET_NAME!,
             Key: finalFileName,
           }),
-          { expiresIn: 432000 }, // 5 days expiration
+          { expiresIn: 315360000 }, // 5 days expiration
           // { expiresIn: 3600 },
         ); // 1-hour expiration
         return signedUrl;
@@ -599,13 +602,14 @@ export class VideokycService {
     // Extract images
     const vkycImagesDataSelfie = resources.images?.selfie || null;
     const vkycImagesDataPan = resources.images?.pan || null;
+    const vkycImagesDataAadhaar = resources.images?.aadhaar || null;
     const vkycImagesDataOthers = Array.isArray(resources.images?.others)
       ? resources.images.others
       : [];
 
     // Extract videos
     const vkycVideosAgent = resources.videos?.agent || null;
-    const vkycVideosCustomer = resources.videos?.customer || null;
+    // const vkycVideosCustomer = resources.videos?.customer || null;
 
     // Upload files to S3 with specific filenames
     const uploadedFiles = {
@@ -632,6 +636,14 @@ export class VideokycService {
               'image/jpeg',
               `${pathString}/images`,
               'ind_pan.jpg',
+            )
+          : null,
+        aadhaar: vkycImagesDataAadhaar
+          ? await this.downloadAndUpload(
+              vkycImagesDataAadhaar,
+              'image/jpeg',
+              `${pathString}/images`,
+              'ind_aadhaar.jpg',
             )
           : null,
         others: await Promise.all(
@@ -663,14 +675,15 @@ export class VideokycService {
               'agent.mp4',
             )
           : null,
-        customer: vkycVideosCustomer
-          ? await this.downloadAndUpload(
-              vkycVideosCustomer,
-              'video/mp4',
-              `${pathString}/videos`,
-              'customer.mp4',
-            )
-          : null,
+        // ,
+        // customer: vkycVideosCustomer
+        //   ? await this.downloadAndUpload(
+        //       vkycVideosCustomer,
+        //       'video/mp4',
+        //       `${pathString}/videos`,
+        //       'customer.mp4',
+        //     )
+        //   : null,
       },
     };
 

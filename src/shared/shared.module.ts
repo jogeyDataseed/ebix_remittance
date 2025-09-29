@@ -16,7 +16,7 @@ import { DateService } from './services/datetime/date.service';
   providers: [
     LoggerService,
     ConfigService,
-    // RedisService,
+    RedisService,
     HttpWrapperService,
     TracerService,
     RequestStorageService,
@@ -27,7 +27,7 @@ import { DateService } from './services/datetime/date.service';
   ],
   exports: [
     LoggerService,
-    // RedisService,
+    RedisService,
     HttpWrapperService,
     // RabbitProducerService,
     TracerService,
