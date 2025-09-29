@@ -105,6 +105,34 @@ export class CreateSuperCheckerDto {
   agent_ids?: string[];
 }
 
+export class UpdateSuperCheckerDto {
+  @IsNotEmpty()
+  @IsEmail()
+  email: string; // used for finding user
+
+  @IsOptional()
+  @IsString()
+  full_name?: string;
+
+  @IsOptional()
+  @IsString()
+  password?: string;
+
+  @IsOptional()
+  @IsString()
+  phone_number?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  product_types?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  agent_ids?: string[];
+}
+
 export class CreateBranchAgentDto {
   @IsString()
   full_name: string;
@@ -147,6 +175,56 @@ export class CreateBranchAgentDto {
   @IsOptional()
   @IsBoolean()
   status?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  agent_ids?: string[];
+}
+
+export class UpdateBranchAgentDto {
+  @IsUUID()
+  user_id: string;
+
+  @IsOptional()
+  @IsString()
+  full_name?: string;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  address_city?: string;
+
+  @IsOptional()
+  @IsString()
+  address_state?: string;
+
+  @IsOptional()
+  @IsString()
+  address_branch?: string;
+
+  @IsOptional()
+  @IsString()
+  phone_number?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  status?: boolean;
+
+  @IsOptional()
+  @IsEnum([
+    'super_checker',
+    'admin_agent',
+    'branch_agent_checker',
+    'superadmin',
+    'branch_agent_both',
+    'branch_agent_maker',
+    'branch_agent_admin',
+  ])
+  role?: string;
 
   @IsOptional()
   @IsArray()

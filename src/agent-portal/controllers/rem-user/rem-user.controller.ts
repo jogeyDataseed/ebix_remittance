@@ -27,6 +27,8 @@ import {
   SendEmailDto,
   CreateSuperCheckerDto,
   CreateBranchAgentDto,
+  UpdateBranchAgentDto,
+  UpdateSuperCheckerDto,
 } from '../../dto/rem-user.dto';
 import {
   ApiTags,
@@ -284,5 +286,19 @@ export class RemUserController {
   @ApiResponse({ status: 404, description: 'User not found' })
   async getAllBranchAgents(@Query('email') email: string): Promise<RemUser> {
     return await this.userService.getAllBranchAgents();
+  }
+
+  @Put('update-branch-agent')
+  async updateBranchAgent(@Body() dto: UpdateBranchAgentDto) {
+    const tracer = opentracing.globalTracer();
+    const span = tracer.startSpan('update-branch-agent-request');
+    return this.userService.updateBranchAgent(span, dto);
+  }
+
+  @Put('update-super-checker')
+  async updateSuperChecker(@Body() dto: UpdateSuperCheckerDto) {
+    const tracer = opentracing.globalTracer();
+    const span = tracer.startSpan('update-super-checker-request');
+    return this.userService.updateSuperChecker(span, dto);
   }
 }

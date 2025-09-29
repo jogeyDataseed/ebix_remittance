@@ -29,7 +29,7 @@ export class AgentService {
     try {
       return await this.agentRepository.findAll({
         where: params,
-        include: { all: true },
+        // include: { all: true },
       });
     } finally {
       childSpan.finish();
@@ -43,7 +43,7 @@ export class AgentService {
     try {
       const agent = await this.agentRepository.findOne({
         where: { id: id },
-        include: { all: true },
+        // include: { all: true },
       });
       if (!agent) {
         throw new NotFoundException('Agent not found');

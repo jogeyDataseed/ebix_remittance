@@ -16,6 +16,8 @@ import {
   CreateBranchAgentDto,
   CreateSuperCheckerDto,
   CreateUserDto,
+  UpdateBranchAgentDto,
+  UpdateSuperCheckerDto,
   UpdateUserDto,
 } from '../../../agent-portal/dto/rem-user.dto';
 import * as bcrypt from 'bcryptjs';
@@ -415,5 +417,100 @@ export class RemUserService {
       role: a.role?.role_name || '-',
       type: a.user?.product_types ? a.user.product_types.join(', ') : '-',
     }));
+  }
+
+  async updateBranchAgent(span: Span, dto: UpdateBranchAgentDto): Promise<any> {
+    try {
+      // 1️⃣ Fetch the user
+      const user = await this.userModel.findByPk(dto.user_id);
+      if (!user) throw new NotFoundException('User not found');
+
+      // 2️⃣ Update basic info
+      const updateData: any = {};
+      if (dto.full_name) updateData.full_name = dto.full_name;
+      if (dto.email) updateData.email = dto.email;
+      if (dto.address_city) updateData.address_city = dto.address_city;
+      if (dto.address_state) updateData.address_state = dto.address_state;
+      if (dto.address_branch) updateData.address_branch = dto.address_branch;
+      if (dto.phone_number) updateData.phone_number = dto.phone_number;
+      if (dto.status !== undefined) updateData.is_active = dto.status;
+
+      await user.update(updateData);
+
+      // 3️⃣ Update Role (if changed)
+      let role;
+      if (dto.role) {
+        role = await this.roleRepository.findOne({
+          where: { role_name: dto.role },
+        });
+        if (!role) throw new NotFoundException(`${dto.role} role not found`);
+      }
+
+      // 4️⃣ Update agent mappings
+      if (dto.agent_ids && dto.agent_ids.length > 0) {
+        // Remove existing mappings for user
+        await this.agentUserRepository.destroy({
+          where: { user_id: dto.user_id },
+        });
+
+        // Add new mappings
+        for (const agentId of dto.agent_ids) {
+          await this.agentUserRepository.create({
+            user_id: dto.user_id,
+            agent_id: agentId,
+            role_id: role?.id || null,
+          });
+        }
+      }
+
+      return { message: 'Branch Agent updated successfully', user_id: user.id };
+    } finally {
+      span.finish();
+    }
+  }
+
+  async updateSuperChecker(
+    span: Span,
+    dto: UpdateSuperCheckerDto,
+  ): Promise<any> {
+    try {
+      // 1. Find user by email
+      const user = await this.userModel.findOne({
+        where: { email: dto.email },
+      });
+      if (!user) throw new NotFoundException('SuperChecker not found');
+
+      // 2. Prepare updated data
+      const updateData: any = {};
+
+      if (dto.full_name) updateData.full_name = dto.full_name;
+      if (dto.phone_number) updateData.phone_number = dto.phone_number;
+      if (dto.product_types) updateData.product_types = dto.product_types;
+      if (dto.password)
+        updateData.password = await bcrypt.hash(dto.password, 10);
+
+      // 3. Update user
+      await this.userModel.update(updateData, { where: { id: user.id } });
+
+      // 4. Update SuperChecker-Agent mapping if agent_ids provided
+      if (dto.agent_ids?.length) {
+        // Remove old mappings
+        await this.superCheckerMappingRepository.destroy({
+          where: { super_checker_id: user.id },
+        });
+
+        // Create new mappings
+        const mappings = dto.agent_ids.map((agentId) => ({
+          super_checker_id: user.id,
+          agent_id: agentId,
+        }));
+
+        await this.superCheckerMappingRepository.bulkCreate(mappings);
+      }
+
+      return { message: `${dto.email} SuperChecker updated successfully` };
+    } finally {
+      span.finish();
+    }
   }
 }

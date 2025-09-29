@@ -34,9 +34,9 @@ export class AgentController {
   constructor(private readonly agentService: AgentService) {}
 
   // 🔹 Get all agents
-  @UseGuards(JwtGuard)
+  // @UseGuards(JwtGuard)
   @Get()
-  @UseInterceptors(AESEncryptionInterceptor)
+  // @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Get all agents' })
   @ApiResponse({ status: 200, description: 'List of agents', type: [Agent] })
   async findAll(@Query() params: Record<string, any> = {}): Promise<Agent[]> {
@@ -52,7 +52,7 @@ export class AgentController {
   }
 
   // 🔹 Get one agent
-  @UseGuards(JwtGuard)
+  // @UseGuards(JwtGuard)
   @Get(':id')
   @ApiOperation({ summary: 'Get agent by ID' })
   @ApiResponse({ status: 200, description: 'Agent found', type: Agent })
@@ -91,9 +91,9 @@ export class AgentController {
   }
 
   // 🔹 Update agent
-  @UseGuards(JwtGuard)
+  // @UseGuards(JwtGuard)
   @Put(':id')
-  @UseInterceptors(AESEncryptionInterceptor)
+  // @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Update an agent' })
   @ApiBody({ type: UpdateAgentDto })
   @ApiResponse({ status: 200, description: 'Agent updated successfully' })
@@ -119,6 +119,7 @@ export class AgentController {
   @ApiResponse({ status: 200, description: 'Agent deleted successfully' })
   @ApiResponse({ status: 404, description: 'Agent not found' })
   async delete(@Param('id') id: string): Promise<{ message: string }> {
+    return;
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('delete-agent-request');
     try {
