@@ -9,7 +9,9 @@ CREATE TABLE rem_users (
 ALTER TABLE rem_users
 ADD COLUMN product_types TEXT[],
 ADD COLUMN phone_number VARCHAR;
-ADD COLUMN full_name VARCHAR;
+ADD COLUMN address_city VARCHAR;
+ADD COLUMN address_state VARCHAR;
+ADD COLUMN address_branch VARCHAR;
 
 
 

@@ -12,6 +12,7 @@ import {
   UnauthorizedException,
   BadRequestException,
   UseInterceptors,
+  Patch,
 } from '@nestjs/common';
 
 import {
@@ -49,6 +50,7 @@ export class RemUserController {
     private readonly userService: RemUserService,
     private readonly mailService: MailerService,
   ) {}
+
   @UseGuards(JwtGuard)
   @Get()
   @UseInterceptors(AESEncryptionInterceptor)
@@ -128,23 +130,6 @@ export class RemUserController {
 
     try {
       return await this.userService.updateUser(span, id, updateUserDto);
-    } finally {
-      span.finish();
-    }
-  }
-
-  @UseGuards(JwtGuard)
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete a user' })
-  @ApiResponse({ status: 200, description: 'User successfully deleted.' })
-  @ApiResponse({ status: 404, description: 'User not found.' })
-  async delete(@Param('id') id: string): Promise<{ message: string }> {
-    const tracer = opentracing.globalTracer();
-    const span = tracer.startSpan('delete-user-request');
-
-    try {
-      await this.userService.deleteUser(span, id);
-      return { message: 'User deleted successfully' };
     } finally {
       span.finish();
     }
@@ -288,17 +273,58 @@ export class RemUserController {
     return await this.userService.getAllBranchAgents();
   }
 
-  @Put('update-branch-agent')
-  async updateBranchAgent(@Body() dto: UpdateBranchAgentDto) {
+  @Patch('update-branch-agent/:id')
+  @ApiOperation({ summary: 'Update branch agent' })
+  @ApiResponse({
+    status: 200,
+    description: 'Branch agent updated successfully',
+  })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async updateBranchAgent(
+    @Param('id') id: string,
+    @Body() dto: UpdateBranchAgentDto,
+  ) {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('update-branch-agent-request');
-    return this.userService.updateBranchAgent(span, dto);
+    console.log('first', id);
+    return this.userService.updateBranchAgent(span, id, dto);
   }
 
-  @Put('update-super-checker')
-  async updateSuperChecker(@Body() dto: UpdateSuperCheckerDto) {
+  @Patch('update-super-checker/:id')
+  @ApiOperation({ summary: 'Update super checker' })
+  @ApiResponse({
+    status: 200,
+    description: 'Super checker updated successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Super checker not found' })
+  async updateSuperChecker(
+    @Param('id') id: string,
+    @Body() dto: UpdateSuperCheckerDto,
+  ) {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('update-super-checker-request');
-    return this.userService.updateSuperChecker(span, dto);
+    return this.userService.updateSuperChecker(span, id, dto);
+  }
+
+  // @UseGuards(JwtGuard)
+  @Patch('active-inactive/:id')
+  @ApiOperation({ summary: 'Deactivate a user' })
+  @ApiResponse({ status: 200, description: 'User successfully deactivated.' })
+  @ApiResponse({ status: 404, description: 'User not found.' })
+  async deactivate(
+    @Param('id') id: string,
+  ): Promise<{ message: string; data: any }> {
+    const tracer = opentracing.globalTracer();
+    const span = tracer.startSpan('deactivate-user-request');
+
+    try {
+      const updatedUser = await this.userService.deleteUser(span, id);
+      return {
+        message: 'User deactivated successfully',
+        data: updatedUser,
+      };
+    } finally {
+      span.finish();
+    }
   }
 }

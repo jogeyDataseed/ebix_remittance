@@ -72,6 +72,12 @@ export enum ProductType {
   CARD_BUY = 'Card-Buy',
   CARD_SELL = 'Card-Sell',
   CARD_BUYSELL = 'Card-BuySell',
+  CURRENCY_BUY = 'Currency-Buy',
+  CURRENCY_SELL = 'Currency-Sell',
+  CURRENCY_BUYSELL = 'Currency-BuySell',
+  REMIT_BUY = 'Remit-Buy',
+  REMIT_SELL = 'Remit-Sell',
+  REMIT_BUYSELL = 'Remit-BuySell',
 }
 export class CreateSuperCheckerDto {
   @IsEmail()
@@ -97,7 +103,7 @@ export class CreateSuperCheckerDto {
 
   @IsOptional()
   @IsBoolean()
-  status?: boolean;
+  is_active?: boolean;
 
   @IsOptional()
   @IsArray()
@@ -106,9 +112,9 @@ export class CreateSuperCheckerDto {
 }
 
 export class UpdateSuperCheckerDto {
-  @IsNotEmpty()
-  @IsEmail()
-  email: string; // used for finding user
+  // @IsNotEmpty()
+  // @IsEmail()
+  // email: string; // used for finding user
 
   @IsOptional()
   @IsString()
@@ -121,6 +127,10 @@ export class UpdateSuperCheckerDto {
   @IsOptional()
   @IsString()
   phone_number?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
 
   @IsOptional()
   @IsArray()
@@ -174,7 +184,7 @@ export class CreateBranchAgentDto {
 
   @IsOptional()
   @IsBoolean()
-  status?: boolean;
+  is_active?: boolean;
 
   @IsOptional()
   @IsArray()
@@ -190,9 +200,9 @@ export class UpdateBranchAgentDto {
   @IsString()
   full_name?: string;
 
-  @IsOptional()
-  @IsEmail()
-  email?: string;
+  // @IsOptional()
+  // @IsEmail()
+  // email?: string;
 
   @IsOptional()
   @IsString()
@@ -212,7 +222,7 @@ export class UpdateBranchAgentDto {
 
   @IsOptional()
   @IsBoolean()
-  status?: boolean;
+  is_active?: boolean;
 
   @IsOptional()
   @IsEnum([

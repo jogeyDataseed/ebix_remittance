@@ -6,6 +6,7 @@ import {
   HttpException,
   HttpStatus,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { WhereOptions } from 'sequelize';
@@ -28,6 +29,7 @@ import { Span } from 'opentracing';
 import { UserRole } from 'src/database/models/rem-user-roles.model';
 import { SuperCheckerMapping } from 'src/database/models/rem-superchecker-agents.model';
 import { Agent } from 'src/database/models/rem-agents.model';
+import { identity } from 'rxjs';
 
 export interface UserCreationResponse {
   message: string;
@@ -138,15 +140,20 @@ export class RemUserService {
     return user;
   }
 
-  async deleteUser(span: Span, id: string): Promise<void> {
-    span?.log({ event: 'delete-user', userId: id });
+  async deleteUser(span: Span, id: string): Promise<any> {
+    span?.log({ event: 'soft-delete-user', userId: id });
+
     const user = await this.userModel.findByPk(id);
     if (!user) {
       span?.log({ event: 'not-found', userId: id });
       throw new NotFoundException('User not found');
     }
-    await user.destroy();
-    span?.log({ event: 'deleted', userId: id });
+    const updatedUser = await user.update({
+      is_active: user.is_active ? false : true,
+    });
+
+    span?.log({ event: 'soft-deleted', userId: id });
+    return updatedUser;
   }
 
   async login(loginDto: LoginDto) {
@@ -267,7 +274,7 @@ export class RemUserService {
         product_types: dto.product_types,
         email: dto.email,
         password: await bcrypt.hash(dto.password, 10),
-        is_active: dto.status ?? true,
+        is_active: dto.is_active ?? true,
         created_at: new Date(),
       });
 
@@ -346,7 +353,7 @@ export class RemUserService {
       const user = await this.userModel.create({
         email: dto.email,
         password: await bcrypt.hash(dto.password, 10),
-        is_active: dto.status ?? true,
+        is_active: dto.is_active ?? true,
         created_at: new Date(),
       });
 
@@ -410,6 +417,7 @@ export class RemUserService {
     });
 
     return agents.map((a) => ({
+      id: a.user?.id || '-',
       agent_vendor_code: a.agent?.agent_code || '-',
       agent_entity_name: a.agent?.agent_name || '-',
       full_name: a.user?.full_name || '-',
@@ -419,51 +427,68 @@ export class RemUserService {
     }));
   }
 
-  async updateBranchAgent(span: Span, dto: UpdateBranchAgentDto): Promise<any> {
+  async updateBranchAgent(
+    span: Span,
+    userId: string,
+    dto: UpdateBranchAgentDto,
+  ): Promise<any> {
     try {
-      // 1️⃣ Fetch the user
-      const user = await this.userModel.findByPk(dto.user_id);
-      if (!user) throw new NotFoundException('User not found');
+      span?.log({ event: 'update-branch-agent', userId });
+      const user = await this.userModel.findByPk(userId);
+      if (!user) {
+        span?.log({ event: 'user-not-found', userId });
+        throw new NotFoundException('User not found');
+      }
 
-      // 2️⃣ Update basic info
       const updateData: any = {};
       if (dto.full_name) updateData.full_name = dto.full_name;
-      if (dto.email) updateData.email = dto.email;
       if (dto.address_city) updateData.address_city = dto.address_city;
       if (dto.address_state) updateData.address_state = dto.address_state;
       if (dto.address_branch) updateData.address_branch = dto.address_branch;
       if (dto.phone_number) updateData.phone_number = dto.phone_number;
-      if (dto.status !== undefined) updateData.is_active = dto.status;
+      if (dto.is_active !== undefined) updateData.is_active = dto.is_active;
 
       await user.update(updateData);
 
-      // 3️⃣ Update Role (if changed)
       let role;
       if (dto.role) {
         role = await this.roleRepository.findOne({
           where: { role_name: dto.role },
         });
-        if (!role) throw new NotFoundException(`${dto.role} role not found`);
+        if (!role) {
+          span?.log({ event: 'role-not-found', role: dto.role });
+          throw new NotFoundException(`${dto.role} role not found`);
+        }
       }
 
-      // 4️⃣ Update agent mappings
       if (dto.agent_ids && dto.agent_ids.length > 0) {
-        // Remove existing mappings for user
         await this.agentUserRepository.destroy({
-          where: { user_id: dto.user_id },
+          where: { user_id: userId },
         });
 
-        // Add new mappings
         for (const agentId of dto.agent_ids) {
           await this.agentUserRepository.create({
-            user_id: dto.user_id,
+            user_id: userId,
             agent_id: agentId,
             role_id: role?.id || null,
           });
         }
+        span?.log({
+          event: 'agent-mappings-updated',
+          agentCount: dto.agent_ids.length,
+        });
       }
 
-      return { message: 'Branch Agent updated successfully', user_id: user.id };
+      span?.log({ event: 'branch-agent-updated', userId });
+      return {
+        message: 'Branch Agent updated successfully',
+        user_id: userId,
+        updated_fields: Object.keys(updateData),
+      };
+    } catch (error) {
+      span?.setTag('error', true);
+      span?.log({ error: error.message });
+      throw error;
     } finally {
       span.finish();
     }
@@ -471,44 +496,61 @@ export class RemUserService {
 
   async updateSuperChecker(
     span: Span,
+    userId: string,
     dto: UpdateSuperCheckerDto,
   ): Promise<any> {
     try {
-      // 1. Find user by email
-      const user = await this.userModel.findOne({
-        where: { email: dto.email },
-      });
-      if (!user) throw new NotFoundException('SuperChecker not found');
+      span?.log({ event: 'update-super-checker', userId });
 
-      // 2. Prepare updated data
+      const user = await this.userModel.findByPk(userId);
+      if (!user) {
+        span?.log({ event: 'super-checker-not-found', userId });
+        throw new NotFoundException('Super checker not found');
+      }
+
       const updateData: any = {};
 
       if (dto.full_name) updateData.full_name = dto.full_name;
       if (dto.phone_number) updateData.phone_number = dto.phone_number;
       if (dto.product_types) updateData.product_types = dto.product_types;
-      if (dto.password)
+      if (dto.is_active !== undefined) updateData.is_active = dto.is_active;
+      if (dto.password) {
         updateData.password = await bcrypt.hash(dto.password, 10);
+      }
 
-      // 3. Update user
-      await this.userModel.update(updateData, { where: { id: user.id } });
+      // 4. Update user
+      await user.update(updateData);
 
-      // 4. Update SuperChecker-Agent mapping if agent_ids provided
-      if (dto.agent_ids?.length) {
+      // 5. Update SuperChecker-Agent mapping if agent_ids provided
+      if (dto.agent_ids && dto.agent_ids.length > 0) {
         // Remove old mappings
         await this.superCheckerMappingRepository.destroy({
-          where: { super_checker_id: user.id },
+          where: { super_checker_id: userId },
         });
 
         // Create new mappings
         const mappings = dto.agent_ids.map((agentId) => ({
-          super_checker_id: user.id,
+          super_checker_id: userId,
           agent_id: agentId,
         }));
 
         await this.superCheckerMappingRepository.bulkCreate(mappings);
+        span?.log({
+          event: 'agent-mappings-updated',
+          agentCount: dto.agent_ids.length,
+        });
       }
 
-      return { message: `${dto.email} SuperChecker updated successfully` };
+      span?.log({ event: 'super-checker-updated', userId });
+      return {
+        message: `${dto.full_name} Super checker updated successfully`,
+        user_id: userId,
+        updated_fields: Object.keys(updateData),
+      };
+    } catch (error) {
+      span?.setTag('error', true);
+      span?.log({ error: error.message });
+      throw error;
     } finally {
       span.finish();
     }
