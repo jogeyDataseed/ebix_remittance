@@ -1,3 +1,77 @@
+-- ++++++++++++++++++++++++++++++++++
+
+CREATE OR REPLACE FUNCTION public.create_partitions(start_date date, end_date date, tbl_name text)
+ RETURNS SETOF record
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+  current_dt date;
+  start_of_month date;
+  end_of_month date;
+  partition_name text;
+  partition_query text;
+BEGIN
+  current_dt := start_date;
+  WHILE current_dt <= end_date LOOP
+    start_of_month := DATE_TRUNC('month', current_dt);
+    end_of_month := (DATE_TRUNC('month', current_dt) + INTERVAL '1 month');
+	partition_name := REPLACE(LEFT(CAST(current_dt AS TEXT),-3),'-','_');
+	partition_query := 'CREATE TABLE IF NOT EXISTS '|| tbl_name ||'_'||partition_name|| ' PARTITION OF '||tbl_name ||' FOR VALUES FROM ('''||start_of_month||''') TO ('''||end_of_month||''');';
+	EXECUTE partition_query;
+
+    RETURN NEXT (start_of_month, end_of_month,partition_query);
+    current_dt := current_dt + INTERVAL '1 month';
+  END LOOP;
+  RETURN;
+END;
+$function$
+;
+
+---+++++++++++++++++++++++++++++++++++++++++++++++++
+create or replace
+function public.instarem_audit() returns trigger language plpgsql as $function$ declare begin if (TG_OP = 'UPDATE') then execute format('INSERT INTO %I.%I SELECT $1,''U'',now() AT TIME ZONE ''UTC'' , $2.*' ,
+TG_TABLE_SCHEMA,
+TG_TABLE_NAME || '_log')
+	using nextval(TG_ARGV[0] :: regclass),
+new;
+
+elsif (TG_OP = 'INSERT') then execute format('INSERT INTO %I.%I SELECT $1,''I'',now() AT TIME ZONE ''UTC'' , $2.*' ,
+TG_TABLE_SCHEMA,
+TG_TABLE_NAME || '_log')
+	using nextval(TG_ARGV[0] :: regclass),
+new;
+
+elseif (TG_OP = 'DELETE') then execute format('INSERT INTO %I.%I SELECT $1,''D'',now() AT TIME ZONE ''UTC'' , $2.*' ,
+TG_TABLE_SCHEMA,
+TG_TABLE_NAME || '_log')
+	using nextval(TG_ARGV[0] :: regclass),
+old;
+end if;
+
+return NULL;
+end;
+
+$function$ ;
+
+---+++++++++++++++++++++++++++++++++++++++++++++++++
+
+CREATE OR REPLACE FUNCTION public.last_updated()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    NEW.updated_at = now() AT TIME ZONE 'UTC';
+    RETURN NEW;
+END $function$
+;
+---+++++++++++++++++++++++++++++++++++++++++++++++++
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+---+++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+
 create sequence if NOT exists public.bank_account_log_id_seq
 start with
 1 increment by 1 no minvalue no maxvalue cache 1;
@@ -1426,13 +1500,13 @@ CREATE TABLE public.fx_documents_log (
 	id uuid NULL,
 	hashed_key uuid NULL,
 	"name" varchar NULL,
+	display_name varchar NULL,
+    code varchar NULL,
 	"type" varchar NULL,
 	is_active bool NULL,
 	fields_required json NULL,
 	description text NULL,
 	is_back_required bool NULL,
-	code varchar NULL,
-	display_name varchar NULL,
 	is_deleted bool NULL,
 	created_by uuid NULL,
 	created_at timestamptz NULL,
@@ -2287,3 +2361,18 @@ UNIQUE (transaction_type_id, purpose_id);
 ALTER TABLE public.fx_transaction_purpose_documents
 ADD CONSTRAINT fx_transaction_purpose_documents_unique
 UNIQUE (transaction_purpose_map_id, document_id);
+
+
+INSERT INTO public.partner_configurations
+(id, partner_id, pem_s3_key, webhook_url, created_at, updated_at, api_key, partner_name, is_active)
+VALUES (
+  public.gen_random_uuid(),                              
+  '5d554783-3e5c-4092-8a51-436ede02e6ea',                                  
+  's3Bucket-privatekey-Location',                   
+  'https://nium-api.thestorywallcafe.com/webhook/partner001',          
+  (now() AT TIME ZONE 'UTC'::text),                       
+  (now() AT TIME ZONE 'UTC'::text),                      
+  '63538c88-bda3-4b88-b7d9-d79c832affae',                                  
+  'Partner BMF',                                          
+  true                                                    
+);

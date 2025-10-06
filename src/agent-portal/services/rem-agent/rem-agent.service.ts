@@ -8,7 +8,7 @@ import * as opentracing from 'opentracing';
 import { WhereOptions } from 'sequelize';
 import { Agent } from 'src/database/models/rem-agents.model';
 import { CreateAgentDto } from '../../dto/rem-agent.dto';
-import { UpdateAgentDto } from '../../dto/rem-agent.dto';
+// import { UpdateAgentDto } from '../../dto/rem-agent.dto';
 
 @Injectable()
 export class AgentService {
@@ -55,31 +55,71 @@ export class AgentService {
   }
 
   // Create a new agent
-  async createAgent(
-    span: opentracing.Span,
-    createAgentDto: CreateAgentDto,
-  ): Promise<Agent> {
+  // async createAgentOld(
+  //   span: opentracing.Span,
+  //   createAgentDto: CreateAgentDto,
+  // ): Promise<Agent> {
+  //   const childSpan = span
+  //     .tracer()
+  //     .startSpan('create-agent', { childOf: span });
+
+  //   try {
+  //     // Check if agent code already exists
+  //     const existingAgent = await this.agentRepository.findOne({
+  //       where: { agent_code: createAgentDto.agent_code },
+  //     });
+  //     if (existingAgent) {
+  //       throw new ConflictException('Agent with this code already exists');
+  //     }
+
+  //     // Create new agent instance
+  //     const agent = this.agentRepository.build({
+  //       agent_code: createAgentDto.agent_code,
+  //       agent_name: createAgentDto.agent_name,
+  //     });
+
+  //     await agent.save();
+  //     return agent;
+  //   } finally {
+  //     childSpan.finish();
+  //   }
+  // }
+  async createAgent(span: opentracing.Span, dto: CreateAgentDto): Promise<any> {
     const childSpan = span
       .tracer()
       .startSpan('create-agent', { childOf: span });
-
     try {
-      // Check if agent code already exists
-      const existingAgent = await this.agentRepository.findOne({
-        where: { agent_code: createAgentDto.agent_code },
-      });
-      if (existingAgent) {
-        throw new ConflictException('Agent with this code already exists');
-      }
-
-      // Create new agent instance
-      const agent = this.agentRepository.build({
-        agent_code: createAgentDto.agent_code,
-        agent_name: createAgentDto.agent_name,
+      const basic = dto.basicInformation;
+      const existing = await this.agentRepository.findOne({
+        where: { agent_code: basic.agent_code },
       });
 
-      await agent.save();
-      return agent;
+      if (existing) throw new ConflictException('Agent already exists');
+
+      const agent = await this.agentRepository.create({
+        agent_code: basic.agent_code,
+        agent_name: basic.agent_name,
+        email: basic.emailId,
+        phone_number: basic.phoneNo,
+        agent_type: basic.agentType,
+        agent_branch_city: basic.agentBranchCity,
+        agent_ho_branch_state: basic.agentHOBranchState,
+        rm_name: basic.ebixRMName, // Changed from ebix_rm_name
+        rm_branch_name: basic.ebixRMBranchName, // Changed from ebix_rm_branch_name
+        system_code: basic.systemCode,
+        status: basic.status,
+        monthly_credit_limit: basic.monthlyCreditLimit,
+        total_credit_days: basic.totalCreditDays,
+
+        company_details: dto.companyDetails,
+        finance_details: dto.financeDetails,
+        documents: dto.documents,
+        product_purpose: dto.productPurpose,
+        rate_margin: dto.rateMargin,
+        commission: dto.commission,
+      });
+
+      return { message: 'Agent created successfully', id: agent.id };
     } finally {
       childSpan.finish();
     }
@@ -89,7 +129,7 @@ export class AgentService {
   async updateAgent(
     span: opentracing.Span,
     id: string,
-    updateAgentDto: UpdateAgentDto,
+    // updateAgentDto: UpdateAgentDto,
   ): Promise<Agent> {
     const childSpan = span
       .tracer()
@@ -101,10 +141,10 @@ export class AgentService {
         throw new NotFoundException('Agent not found');
       }
 
-      await agent.update({
-        agent_code: updateAgentDto.agent_code ?? agent.agent_code,
-        agent_name: updateAgentDto.agent_name ?? agent.agent_name,
-      });
+      // await agent.update({
+      //   agent_code: updateAgentDto.agent_code ?? agent.agent_code,
+      //   agent_name: updateAgentDto.agent_name ?? agent.agent_name,
+      // });
 
       return agent;
     } finally {

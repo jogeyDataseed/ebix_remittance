@@ -91,3 +91,23 @@ CREATE TABLE agent_users (
         FOREIGN KEY(agent_id) REFERENCES agents(id) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+-- Add new columns (keeping timestamps)
+ALTER TABLE agents 
+ADD COLUMN email VARCHAR(255),
+ADD COLUMN phone_number VARCHAR(255),
+ADD COLUMN agent_type VARCHAR(255),
+ADD COLUMN agent_branch_city VARCHAR(255),
+ADD COLUMN agent_ho_branch_state VARCHAR(255),
+ADD COLUMN rm_name VARCHAR(255),
+ADD COLUMN rm_branch_name VARCHAR(255),
+ADD COLUMN system_code VARCHAR(255),
+ADD COLUMN status VARCHAR(255),
+ADD COLUMN monthly_credit_limit DECIMAL(18,2),
+ADD COLUMN total_credit_days INTEGER,
+ADD COLUMN company_details JSONB,
+ADD COLUMN finance_details JSONB,
+ADD COLUMN documents JSONB,
+ADD COLUMN product_purpose JSONB,
+ADD COLUMN rate_margin JSONB,
+ADD COLUMN commission JSONB,
+ADD COLUMN corporate_onboarding JSONB;

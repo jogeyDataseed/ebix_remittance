@@ -25,7 +25,7 @@ import { AESEncryptionInterceptor } from '../../../middleware/encryption/encrypt
 import { Agent } from '../../../database/models/rem-agents.model';
 import { AgentService } from '../../services/rem-agent/rem-agent.service';
 import { CreateAgentDto } from '../../dto/rem-agent.dto';
-import { UpdateAgentDto } from '../../dto/rem-agent.dto';
+// import { UpdateAgentDto } from '../../dto/rem-agent.dto';
 
 @ApiTags('Agents')
 @Controller('agents')
@@ -95,18 +95,19 @@ export class AgentController {
   @Put(':id')
   // @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Update an agent' })
-  @ApiBody({ type: UpdateAgentDto })
+  // @ApiBody({ type: UpdateAgentDto })
   @ApiResponse({ status: 200, description: 'Agent updated successfully' })
   @ApiResponse({ status: 404, description: 'Agent not found' })
   async update(
     @Param('id') id: string,
-    @Body() updateAgentDto: UpdateAgentDto,
+    // @Body() updateAgentDto: UpdateAgentDto,
   ): Promise<Agent> {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('update-agent-request');
 
     try {
-      return await this.agentService.updateAgent(span, id, updateAgentDto);
+      return;
+      // return await this.agentService.updateAgent(span, id, updateAgentDto);
     } finally {
       span.finish();
     }

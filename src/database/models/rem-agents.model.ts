@@ -18,18 +18,93 @@ import { AgentUser } from './rem-agent-users.model';
 export class Agent extends Model<Agent> {
   @PrimaryKey
   @Default(DataType.UUIDV4)
-  @Column({ type: DataType.UUID, field: 'id' })
+  @Column({ type: DataType.UUID })
   id: string;
 
   @Unique
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'agent_code' })
+  @Column(DataType.STRING)
   agent_code: string;
 
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'agent_name' })
+  @Column(DataType.STRING)
   agent_name: string;
 
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  email?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  phone_number?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  agent_type?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  agent_branch_city?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  agent_ho_branch_state?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  rm_name?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  rm_branch_name?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  system_code?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  status?: string;
+
+  // 💰 Finance
+  @AllowNull(true)
+  @Column(DataType.DECIMAL(18, 2))
+  monthly_credit_limit?: number;
+
+  @AllowNull(true)
+  @Column(DataType.INTEGER)
+  total_credit_days?: number;
+
+  // 📦 JSON Tabs (Tab 2–8)
+  @AllowNull(true)
+  @Column(DataType.JSONB)
+  company_details?: object;
+
+  @AllowNull(true)
+  @Column(DataType.JSONB)
+  finance_details?: object;
+
+  @AllowNull(true)
+  @Column(DataType.JSONB)
+  documents?: object;
+
+  @AllowNull(true)
+  @Column(DataType.JSONB)
+  product_purpose?: object;
+
+  @AllowNull(true)
+  @Column(DataType.JSONB)
+  rate_margin?: object;
+
+  @AllowNull(true)
+  @Column(DataType.JSONB)
+  commission?: object;
+
+  @AllowNull(true)
+  @Column(DataType.JSONB)
+  corporate_onboarding?: object;
+
+  // Relation
   @HasMany(() => AgentUser)
   agent_users: AgentUser[];
 }
