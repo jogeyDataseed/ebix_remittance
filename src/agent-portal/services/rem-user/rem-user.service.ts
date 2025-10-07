@@ -163,8 +163,8 @@ export class RemUserService {
       include: [
         {
           model: RemRole,
-          through: { attributes: [] }, // hide UserRole join table fields
-          attributes: ['id', 'role_name'], // only select necessary fields
+          through: { attributes: [] },
+          attributes: ['id', 'role_name'],
         },
       ],
     });
@@ -267,7 +267,6 @@ export class RemUserService {
       });
       if (existing) throw new ConflictException('Email already exists');
 
-      //  console.log("first",dto);return
       const user = await this.userModel.create({
         full_name: dto.full_name,
         phone_number: dto.phone_number,
@@ -357,11 +356,11 @@ export class RemUserService {
         {
           model: SuperCheckerMapping,
           as: 'super_checker_mappings',
-          attributes: ['agent_id'], // ✅ select agent_id
+          attributes: ['agent_id'],
           include: [
             {
               model: RemUser,
-              attributes: ['id', 'full_name', 'email'], // optional
+              attributes: ['id', 'full_name', 'email'],
             },
           ],
         },
@@ -393,31 +392,31 @@ export class RemUserService {
 
   async createBranchAgent(span: Span, dto: CreateBranchAgentDto): Promise<any> {
     try {
-      // 1. Check if user already exists
       const existing = await this.userModel.findOne({
         where: { email: dto.email },
       });
       if (existing) throw new ConflictException('Email already exists');
 
-      // 2. Create the user
       const user = await this.userModel.create({
         email: dto.email,
+        full_name: dto.full_name,
+        phone_number: dto.phone_number,
+        address_city: dto.address_city,
+        address_state: dto.address_state,
+        address_branch: dto.address_branch,
         password: await bcrypt.hash(dto.password, 10),
         is_active: dto.is_active ?? true,
         created_at: new Date(),
       });
 
-      // 3. Get the role dynamically from DTO
       const role = await this.roleRepository.findOne({
         where: { role_name: dto.role },
       });
       if (!role) throw new NotFoundException(`${dto.role} role not found`);
 
-      // 4. Map agents if applicable
       if (dto.agent_ids?.length) {
-        // Prepare AgentUser entries
         await this.agentUserRepository.create({
-          agent_id: dto.agent_ids ? dto.agent_ids[0] : null, // take first agent if exists
+          agent_id: dto.agent_ids ? dto.agent_ids[0] : null,
           user_id: user.id,
           role_id: role.id,
         });
@@ -447,6 +446,9 @@ export class RemUserService {
             'full_name',
             'email',
             'phone_number',
+            'address_state',
+            'address_city',
+            'address_branch',
             'product_types',
             'is_active',
             'created_at',
@@ -472,6 +474,9 @@ export class RemUserService {
       agent_entity_name: a.agent?.agent_name || '-',
       full_name: a.user?.full_name || '-',
       email: a.user?.email || '-',
+      address_state: a.user?.address_state || '-',
+      address_city: a.user?.address_city || '-',
+      address_branch: a.user?.address_branch || '-',
       role: a.role?.role_name || '-',
       type: a.user?.product_types ? a.user.product_types.join(', ') : '-',
     }));
@@ -569,17 +574,13 @@ export class RemUserService {
         updateData.password = await bcrypt.hash(dto.password, 10);
       }
 
-      // 4. Update user
       await user.update(updateData);
 
-      // 5. Update SuperChecker-Agent mapping if agent_ids provided
       if (dto.agent_ids && dto.agent_ids.length > 0) {
-        // Remove old mappings
         await this.superCheckerMappingRepository.destroy({
           where: { super_checker_id: userId },
         });
 
-        // Create new mappings
         const mappings = dto.agent_ids.map((agentId) => ({
           super_checker_id: userId,
           agent_id: agentId,

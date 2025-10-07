@@ -39,6 +39,15 @@ export class RemUser extends Model<RemUser> {
   @Column({ type: DataType.STRING, field: 'password' })
   password: string;
 
+  @Column({ type: DataType.STRING, allowNull: true })
+  address_city: string;
+
+  @Column({ type: DataType.STRING, allowNull: true })
+  address_state: string;
+
+  @Column({ type: DataType.STRING, allowNull: true })
+  address_branch: string;
+
   @AllowNull(true)
   @Column({ type: DataType.STRING, field: 'phone_number' })
   phone_number: string;
