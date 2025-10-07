@@ -303,6 +303,44 @@ export class RemUserService {
     }
   }
 
+  // async getAllSuperCheckers(): Promise<any> {
+  //   const role = await this.roleRepository.findOne({
+  //     where: { role_name: 'super_checker' },
+  //   });
+  //   if (!role) throw new NotFoundException('SuperChecker role not found');
+
+  //   const superCheckers = await this.userModel.findAll({
+  //     include: [
+  //       {
+  //         model: UserRole,
+  //         where: { role_id: role.id },
+  //         attributes: [],
+  //       },
+  //       {
+  //         model: SuperCheckerMapping,
+  //         as: 'super_checker_mappings',
+  //         include: [
+  //           {
+  //             model: RemUser,
+  //           },
+  //         ],
+  //         attributes: [],
+  //       },
+  //     ],
+  //     attributes: [
+  //       'id',
+  //       'full_name',
+  //       'email',
+  //       'phone_number',
+  //       'product_types',
+  //       'is_active',
+  //       'created_at',
+  //     ],
+  //   });
+
+  //   return superCheckers;
+  // }
+
   async getAllSuperCheckers(): Promise<any> {
     const role = await this.roleRepository.findOne({
       where: { role_name: 'super_checker' },
@@ -319,12 +357,13 @@ export class RemUserService {
         {
           model: SuperCheckerMapping,
           as: 'super_checker_mappings',
+          attributes: ['agent_id'], // ✅ select agent_id
           include: [
             {
               model: RemUser,
+              attributes: ['id', 'full_name', 'email'], // optional
             },
           ],
-          attributes: [],
         },
       ],
       attributes: [
@@ -338,7 +377,18 @@ export class RemUserService {
       ],
     });
 
-    return superCheckers;
+    const formatted = superCheckers.map((sc: any) => ({
+      id: sc.id,
+      full_name: sc.full_name,
+      email: sc.email,
+      phone_number: sc.phone_number,
+      product_types: sc.product_types,
+      is_active: sc.is_active,
+      created_at: sc.created_at,
+      agent_ids: sc.super_checker_mappings.map((m: any) => m.agent_id),
+    }));
+
+    return formatted;
   }
 
   async createBranchAgent(span: Span, dto: CreateBranchAgentDto): Promise<any> {
@@ -446,6 +496,7 @@ export class RemUserService {
       if (dto.address_state) updateData.address_state = dto.address_state;
       if (dto.address_branch) updateData.address_branch = dto.address_branch;
       if (dto.phone_number) updateData.phone_number = dto.phone_number;
+      if (dto.password) updateData.password = dto.password;
       if (dto.is_active !== undefined) updateData.is_active = dto.is_active;
 
       await user.update(updateData);

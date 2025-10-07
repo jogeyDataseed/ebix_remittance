@@ -193,8 +193,8 @@ export class CreateBranchAgentDto {
 }
 
 export class UpdateBranchAgentDto {
-  @IsUUID()
-  user_id: string;
+  // @IsUUID()
+  // user_id: string;
 
   @IsOptional()
   @IsString()
@@ -203,6 +203,9 @@ export class UpdateBranchAgentDto {
   // @IsOptional()
   // @IsEmail()
   // email?: string;
+  @IsOptional()
+  @IsString()
+  password: string;
 
   @IsOptional()
   @IsString()
