@@ -138,11 +138,28 @@ class DocumentsDto {
   @IsString()
   @IsNotEmpty()
   extensionMonth: string;
+
+  @IsOptional()
+  @IsString()
+  agreementCopy: string;
+
+  @IsOptional()
+  @IsString()
+  rbiLicenseCopy: string;
 }
 
-class ProductPurposeDto {
+export class ProductPurposeDto {
   @IsBoolean()
-  addOnMargin: boolean;
+  addOnForexMargin: boolean;
+
+  @IsBoolean()
+  addOnNostroMargin: boolean;
+
+  @IsBoolean()
+  addOnTTMargin: boolean;
+
+  @IsBoolean()
+  addOnOtherChargersMargin: boolean;
 
   @IsBoolean()
   esignDocumentDownload: boolean;
