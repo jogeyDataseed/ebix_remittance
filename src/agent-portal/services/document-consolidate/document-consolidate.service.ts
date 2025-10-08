@@ -1140,4 +1140,59 @@ export class PdfService {
       return false;
     }
   }
+
+  async uploadFileToS3(file: Express.Multer.File): Promise<any> {
+    const allowedTypes = [
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'application/pdf',
+    ];
+    if (!allowedTypes.includes(file.mimetype)) {
+      throw new BadRequestException('Only JPEG, JPG, PNG ,pdf  are allowed.');
+    }
+
+    // Optional: Max size check (10MB)
+    const MAX_SIZE_BYTES = 10 * 1024 * 1024;
+    if (file.size > MAX_SIZE_BYTES) {
+      throw new BadRequestException(
+        `File size must be ≤ ${MAX_SIZE_BYTES / (1024 * 1024)}MB`,
+      );
+    }
+
+    const timestamp = Date.now();
+    const fileExtension = file.originalname.split('.').pop();
+
+    const fileNameWithoutExt = file.originalname.replace(/\.[^/.]+$/, '');
+    const sanitizedFileName = fileNameWithoutExt.replace(/\s+/g, '_');
+
+    const s3Key = `remittance/${sanitizedFileName}_${timestamp}.${fileExtension}`;
+
+    await this.s3.send(
+      new PutObjectCommand({
+        Bucket: process.env.AWS_S3_BUCKET_NAME,
+        Key: s3Key,
+        Body: file.buffer,
+        ContentType: file.mimetype,
+      }),
+    );
+
+    let url = await this.generatePresignedUrl(
+      process.env.AWS_S3_BUCKET_NAME,
+      s3Key,
+      3600,
+    );
+
+    return { s3Key, url };
+  }
+
+  async generatePresignedUrl(bucketName, s3Key, expiresIn = 3600) {
+    const command = new GetObjectCommand({
+      Bucket: bucketName,
+      Key: s3Key,
+    });
+
+    const url = await getSignedUrl(this.s3, command, { expiresIn });
+    return url;
+  }
 }

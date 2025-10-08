@@ -370,4 +370,23 @@ export class PdfController {
       span.finish();
     }
   }
+  @Post('uploadRemittanceImage')
+  @ApiOperation({ summary: 'Upload image to remittance folder' })
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadImage(
+    @Headers('partner_id') partner_id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) {
+      throw new BadRequestException('No file provided.');
+    }
+
+    const { s3Key, url } = await this.pdfService.uploadFileToS3(file);
+
+    return {
+      message: 'Image uploaded successfully',
+      s3_key: s3Key,
+      url: url,
+    };
+  }
 }

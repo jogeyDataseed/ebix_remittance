@@ -25,7 +25,6 @@ import { AESEncryptionInterceptor } from '../../../middleware/encryption/encrypt
 import { Agent } from '../../../database/models/rem-agents.model';
 import { AgentService } from '../../services/rem-agent/rem-agent.service';
 import { CreateAgentDto, UpdateAgentDto } from '../../dto/rem-agent.dto';
-// import { UpdateAgentDto } from '../../dto/rem-agent.dto';
 
 @ApiTags('Agents')
 @Controller('agents')
@@ -33,10 +32,7 @@ import { CreateAgentDto, UpdateAgentDto } from '../../dto/rem-agent.dto';
 export class AgentController {
   constructor(private readonly agentService: AgentService) {}
 
-  // 🔹 Get all agents
-  // @UseGuards(JwtGuard)
   @Get()
-  // @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Get all agents' })
   @ApiResponse({ status: 200, description: 'List of agents', type: [Agent] })
   async findAll(@Query() params: Record<string, any> = {}): Promise<Agent[]> {
@@ -51,8 +47,6 @@ export class AgentController {
     }
   }
 
-  // 🔹 Get one agent
-  // @UseGuards(JwtGuard)
   @Get(':id')
   @ApiOperation({ summary: 'Get agent by ID' })
   @ApiResponse({ status: 200, description: 'Agent found', type: Agent })
@@ -68,10 +62,7 @@ export class AgentController {
     }
   }
 
-  // 🔹 Create agent
-  // @UseGuards(JwtGuard)
   @Post()
-  // @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Create a new agent' })
   @ApiBody({ type: CreateAgentDto })
   @ApiResponse({
@@ -90,12 +81,9 @@ export class AgentController {
     }
   }
 
-  // 🔹 Update agent
-  // @UseGuards(JwtGuard)
   @Put(':id')
-  // @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Update an agent' })
-  // @ApiBody({ type: UpdateAgentDto })
+  @ApiBody({ type: UpdateAgentDto })
   @ApiResponse({ status: 200, description: 'Agent updated successfully' })
   @ApiResponse({ status: 404, description: 'Agent not found' })
   async update(
@@ -112,7 +100,6 @@ export class AgentController {
     }
   }
 
-  // 🔹 Delete agent
   @UseGuards(JwtGuard)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete an agent' })
