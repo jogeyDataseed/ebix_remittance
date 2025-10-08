@@ -1746,9 +1746,14 @@ CREATE TABLE public.fx_orders (
 	updated_at timestamptz DEFAULT (now() AT TIME ZONE 'UTC'::text) NULL,
 	transaction_type uuid NULL,
 	agent_id uuid NULL,
-	CONSTRAINT fx_orders_paid_by_check1 CHECK (((paid_by)::text = ANY ((ARRAY['self'::character varying, 'father'::character varying, 'mother'::character varying, 'brother'::character varying, 'sister'::character varying])::text[]))),
-	CONSTRAINT fx_orders_pkey1 PRIMARY KEY (id)
-);
+	CONSTRAINT fx_orders_paid_by_check1 CHECK (
+		(paid_by)::text = ANY (
+			ARRAY['self', 'father', 'mother', 'brother', 'sister']
+		)
+	),
+	CONSTRAINT fx_orders_pkey_partitioned PRIMARY KEY (id, created_at)
+)
+PARTITION BY RANGE (created_at);
 
 ALTER TABLE public.fx_orders OWNER TO app_forex_agent_portal_admin;
 

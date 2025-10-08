@@ -473,6 +473,8 @@ export class RemUserService {
       agent_vendor_code: a.agent?.agent_code || '-',
       agent_entity_name: a.agent?.agent_name || '-',
       full_name: a.user?.full_name || '-',
+      phone_number: a.user?.phone_number || '-',
+      is_active: a.user?.is_active,
       email: a.user?.email || '-',
       address_state: a.user?.address_state || '-',
       address_city: a.user?.address_city || '-',
