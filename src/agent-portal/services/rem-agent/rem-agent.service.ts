@@ -7,7 +7,7 @@ import {
 import * as opentracing from 'opentracing';
 import { WhereOptions } from 'sequelize';
 import { Agent } from 'src/database/models/rem-agents.model';
-import { CreateAgentDto } from '../../dto/rem-agent.dto';
+import { CreateAgentDto, UpdateAgentDto } from '../../dto/rem-agent.dto';
 // import { UpdateAgentDto } from '../../dto/rem-agent.dto';
 
 @Injectable()
@@ -126,27 +126,65 @@ export class AgentService {
   }
 
   // Update an agent
+  // async updateAgent(
+  //   span: opentracing.Span,
+  //   id: string,
+  //   // updateAgentDto: UpdateAgentDto,
+  // ): Promise<Agent> {
+  //   const childSpan = span
+  //     .tracer()
+  //     .startSpan('update-agent', { childOf: span });
+
+  //   try {
+  //     const agent = await this.agentRepository.findOne({ where: { id } });
+  //     if (!agent) {
+  //       throw new NotFoundException('Agent not found');
+  //     }
+
+  //     // await agent.update({
+  //     //   agent_code: updateAgentDto.agent_code ?? agent.agent_code,
+  //     //   agent_name: updateAgentDto.agent_name ?? agent.agent_name,
+  //     // });
+
+  //     return agent;
+  //   } finally {
+  //     childSpan.finish();
+  //   }
+  // }
+
   async updateAgent(
     span: opentracing.Span,
-    id: string,
-    // updateAgentDto: UpdateAgentDto,
-  ): Promise<Agent> {
+    id,
+    dto: UpdateAgentDto,
+  ): Promise<any> {
     const childSpan = span
       .tracer()
       .startSpan('update-agent', { childOf: span });
 
     try {
-      const agent = await this.agentRepository.findOne({ where: { id } });
-      if (!agent) {
-        throw new NotFoundException('Agent not found');
-      }
+      const existing = await this.agentRepository.findOne({
+        where: { id: id },
+      });
+      console.log('Existing Agent:', id);
+      if (!existing) throw new NotFoundException('Agent not found');
 
-      // await agent.update({
-      //   agent_code: updateAgentDto.agent_code ?? agent.agent_code,
-      //   agent_name: updateAgentDto.agent_name ?? agent.agent_name,
-      // });
+      // Merge updates
+      const updatedAgent = await this.agentRepository.update(
+        {
+          ...dto.basicInformation,
+          company_details: dto.companyDetails,
+          finance_details: dto.financeDetails,
+          documents: dto.documents,
+          product_purpose: dto.productPurpose,
+          rate_margin: dto.rateMargin,
+          commission: dto.commission,
+        },
+        {
+          where: { id: id },
+        },
+      );
 
-      return agent;
+      return { message: 'Agent updated successfully', id: id };
     } finally {
       childSpan.finish();
     }

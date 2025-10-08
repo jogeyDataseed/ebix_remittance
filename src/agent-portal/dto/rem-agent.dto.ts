@@ -8,6 +8,7 @@ import {
   IsBoolean,
   IsEnum,
   IsObject,
+  IsUUID,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -317,5 +318,9 @@ export class CreateAgentDto {
   @Type(() => CommissionDto)
   commission: CommissionDto;
 }
-
-// export class UpdateAgentDto extends CreateAgentDto {}
+import { PartialType } from '@nestjs/mapped-types';
+// export class UpdateAgentDto extends PartialType(CreateAgentDto) {
+//   @IsUUID()
+//   id: string;
+// }
+export class UpdateAgentDto extends CreateAgentDto {}
