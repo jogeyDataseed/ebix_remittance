@@ -38,13 +38,15 @@ export class BankAccountService {
   /**
    * Get a single bank account by ID.
    */
-  async findOne(span: opentracing.Span, id: string): Promise<bank_account> {
+  async findOne(span: opentracing.Span, id: string): Promise<bank_account[]> {
     const childSpan = span
       .tracer()
       .startSpan('find-bank-account', { childOf: span });
 
     try {
-      const account = await this.bankAccountRepository.findByPk(id);
+      const account = await this.bankAccountRepository.findAll({
+        where: { owner_id: id },
+      });
       if (!account) {
         throw new NotFoundException('Bank account not found');
       }
@@ -89,8 +91,6 @@ export class BankAccountService {
 
       const account = this.bankAccountRepository.build({
         ...createBankAccountDto,
-        created_by: '03576faa-ffb9-4dbc-8ee0-261962590f33',
-        updated_by: '03576faa-ffb9-4dbc-8ee0-261962590f33',
       });
 
       await account.save();
@@ -149,5 +149,26 @@ export class BankAccountService {
   private generateHashedKey(accountNumber: string): string {
     const crypto = require('crypto');
     return crypto.createHash('sha256').update(accountNumber).digest('hex');
+  }
+
+  async findAllBankAccount(
+    span: opentracing.Span,
+    id: string,
+  ): Promise<bank_account[]> {
+    const childSpan = span
+      .tracer()
+      .startSpan('find-bank-account', { childOf: span });
+
+    try {
+      const account = await this.bankAccountRepository.findAll({
+        where: { owner_id: id },
+      });
+      if (!account) {
+        throw new NotFoundException('Bank account not found');
+      }
+      return account;
+    } finally {
+      childSpan.finish();
+    }
   }
 }

@@ -53,7 +53,7 @@ export class bank_account extends Model<bank_account> {
   @Column(DataType.BOOLEAN)
   is_beneficiary: boolean;
 
-  @AllowNull(false)
+  @AllowNull(true)
   @Column(DataType.UUID)
   created_by: string;
 

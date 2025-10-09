@@ -69,24 +69,19 @@ export class BankAccountController {
   /**
    * Get a single bank account by ID.
    */
-  @UseGuards(JwtGuard)
-  @Get(':id')
-  @ApiOperation({ summary: 'Get a bank account by ID' })
-  @ApiParam({ name: 'id', description: 'Bank Account ID', type: 'string' })
-  @ApiResponse({
-    status: 200,
-    description: 'Bank Account details',
-    type: bank_account,
-  })
-  @ApiResponse({ status: 404, description: 'Bank Account not found' })
-  async findOne(@Param('id') id: string): Promise<bank_account> {
+
+  @Get('findBankAccounts/:id')
+  async findAllBankAccount(@Param('id') id: string): Promise<bank_account[]> {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('find-bank-account-by-id-request');
 
     try {
       span.log({ event: 'searching-bank-account', accountId: id });
 
-      const account = await this.bankAccountService.findOne(span, id);
+      const account = await this.bankAccountService.findAllBankAccount(
+        span,
+        id,
+      );
 
       span.log({ event: 'bank-account-found', accountId: id });
 
@@ -211,6 +206,28 @@ export class BankAccountController {
     } catch (error) {
       span.setTag('error', true);
       span.log({ event: 'delete-failed', error: error.message });
+      throw error;
+    } finally {
+      span.finish();
+    }
+  }
+
+  @Get('findBankAccounts/:id')
+  async findBankAccounts(@Param('id') id: string): Promise<bank_account[]> {
+    const tracer = opentracing.globalTracer();
+    const span = tracer.startSpan('find-bank-account-by-id-request');
+
+    try {
+      span.log({ event: 'searching-bank-account', owner_id: id });
+
+      const account = await this.bankAccountService.findOne(span, id);
+
+      span.log({ event: 'bank-account-found', accountId: id });
+
+      return account;
+    } catch (error) {
+      span.setTag('error', true);
+      span.log({ event: 'bank-account-not-found', error: error.message });
       throw error;
     } finally {
       span.finish();
