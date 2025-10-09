@@ -16,9 +16,9 @@ import { User } from './user.model';
 import * as crypto from 'crypto';
 
 @Table({
-  tableName: 'document_type', // Matches migration table name
-  timestamps: false, // Enables created_at & updated_at
-  underscored: true, // Uses snake_case for DB columns
+  tableName: 'document_type',
+  timestamps: false,
+  underscored: true,
 })
 export class DocumentType extends Model<DocumentType> {
   @PrimaryKey
@@ -51,16 +51,14 @@ export class DocumentType extends Model<DocumentType> {
   updated_at: Date;
 
   @ForeignKey(() => User)
-  @AllowNull(true) // Make it optional
+  @AllowNull(true)
   @Column({ type: DataType.UUID, field: 'created_by' })
   created_by?: string;
 
   @ForeignKey(() => User)
-  @AllowNull(true) // Make it optional
+  @AllowNull(true)
   @Column({ type: DataType.UUID, field: 'updated_by' })
   updated_by?: string;
-
-  // Associations
 
   @BelongsTo(() => User, { foreignKey: 'created_by' })
   creator: User;

@@ -15,7 +15,6 @@ import * as crypto from 'crypto';
 import { User } from './user.model';
 import { Purpose } from './purpose.model';
 
-// Document Master Model
 @Table({
   tableName: 'document_master',
   timestamps: false,

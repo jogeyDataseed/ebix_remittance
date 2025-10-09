@@ -1,5 +1,3 @@
-// order.model.ts
-
 import {
   Table,
   Column,
@@ -85,7 +83,6 @@ export class FxOrder extends Model<FxOrder> {
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   is_v_kyc_required: boolean;
 
-  // Customer Details
   @Column({ type: DataType.STRING, allowNull: false })
   customer_name: string;
 
@@ -102,15 +99,13 @@ export class FxOrder extends Model<FxOrder> {
   @Optional()
   paid_by: string;
 
-  // Order Details
   @Column({ type: DataType.STRING, allowNull: true })
   @Optional()
   order_status: string;
 
-  // E-Sign Details
   @Column({ type: DataType.STRING, allowNull: true })
   @Optional()
-  e_sign_status: string; // Values: "Pending", "Completed"
+  e_sign_status: string;
 
   @Column({ type: DataType.STRING, allowNull: true })
   @Optional()
@@ -154,7 +149,7 @@ export class FxOrder extends Model<FxOrder> {
 
   @Column({ type: DataType.STRING, allowNull: true })
   @Optional()
-  v_kyc_status: string; // Values: "Pending", "Completed"
+  v_kyc_status: string;
 
   @Column({ type: DataType.STRING, allowNull: true })
   @Optional()
@@ -223,12 +218,9 @@ export class FxOrder extends Model<FxOrder> {
   @Optional()
   is_video_kyc_link_regenerated_details: any;
 
-  // User Tracking (created_by and updated_by)
   @ForeignKey(() => Partner)
   @Column({ type: DataType.UUID, field: 'created_by' })
   created_by: string;
-
-  // User Tracking (created_by and updated_by)
 
   @Column({ type: DataType.UUID, field: 'agent_id' })
   agent_id: string;
@@ -239,7 +231,7 @@ export class FxOrder extends Model<FxOrder> {
 
   @ForeignKey(() => User)
   @Column({ type: DataType.UUID, field: 'checker_id' })
-  checker_id: string; // Added for checker (user) details
+  checker_id: string;
 
   // Associations
   @BelongsTo(() => Partner, { foreignKey: 'created_by' })
@@ -251,7 +243,7 @@ export class FxOrder extends Model<FxOrder> {
   @BelongsTo(() => User, { foreignKey: 'checker_id' })
   checker: User;
 
-  @Column({ type: DataType.JSONB, allowNull: true }) // Store structured data
+  @Column({ type: DataType.JSONB, allowNull: true })
   @Optional()
   merged_document: {
     url: string;
@@ -265,11 +257,9 @@ export class FxOrder extends Model<FxOrder> {
   @Column({ type: DataType.DATE, field: 'created_at' })
   created_at: Date;
 
-  // Corrected Relationship (One Order -> Many ESigns)
   @HasMany(() => ESign, { foreignKey: 'order_id', sourceKey: 'id' })
   esigns: ESign[];
 
-  // Corrected Relationship (One Order -> Many ESigns)
   @HasMany(() => Vkyc, { foreignKey: 'order_id', sourceKey: 'id' })
   vkycs: Vkyc[];
 

@@ -7,7 +7,7 @@ import {
   AllowNull,
   ForeignKey,
   BelongsTo,
-  BeforeValidate, // ✅ Change from BeforeCreate
+  BeforeValidate,
   Unique,
   DataType,
 } from 'sequelize-typescript';

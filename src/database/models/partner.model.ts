@@ -17,12 +17,10 @@ import { Role } from './role.model';
 import { Products } from './products.model';
 import { User } from './user.model';
 import { PartnerProducts } from './partner_products.model';
-import * as crypto from 'crypto'; // Import Node.js crypto module
-import { PartnerConfiguration } from './partner_configurations.model';
 
 @Table({
   tableName: 'partners',
-  timestamps: false, // Sequelize will automatically manage created_at and updated_at
+  timestamps: false,
 })
 export class Partner extends Model<Partner> {
   @PrimaryKey
@@ -55,7 +53,7 @@ export class Partner extends Model<Partner> {
   last_name: string;
 
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'password' }) // Hash this before saving
+  @Column({ type: DataType.STRING, field: 'password' })
   password: string;
 
   @Unique
@@ -82,7 +80,6 @@ export class Partner extends Model<Partner> {
   @Column({ type: DataType.UUID, field: 'updated_by' })
   updated_by: string;
 
-  // Associations
   @BelongsTo(() => Role)
   role: Role;
 

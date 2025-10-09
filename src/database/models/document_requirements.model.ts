@@ -12,7 +12,7 @@ import {
 } from 'sequelize-typescript';
 import { User } from './user.model';
 import * as crypto from 'crypto';
-// Document Requirements Model
+
 @Table({
   tableName: 'document_requirements',
   timestamps: false,

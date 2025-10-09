@@ -72,7 +72,6 @@ export class User extends Model<User> {
   @Column({ type: DataType.UUID, field: 'updated_by' })
   updated_by: string;
 
-  // Associations
   @BelongsTo(() => Role)
   role: Role;
 
@@ -81,9 +80,6 @@ export class User extends Model<User> {
 
   @BelongsTo(() => bank_account)
   bank_account: bank_account;
-
-  // @BelongsTo(() => Products)
-  // product: Products;
 
   @BelongsTo(() => User, { foreignKey: 'created_by', as: 'creator' })
   creator: User;

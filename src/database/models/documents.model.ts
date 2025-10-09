@@ -11,7 +11,6 @@ import {
   BelongsTo,
 } from 'sequelize-typescript';
 
-// import { createHash } from 'crypto'; // For generating hashed keys
 import { User } from './user.model';
 import { DocumentType } from './documentType.model';
 import { Purpose } from './purpose.model';
@@ -23,8 +22,8 @@ import { FxDocuments } from './fx_document.model';
 })
 export class Documents extends Model<Documents> {
   @Column({
-    type: DataType.UUID, // Change to UUID
-    defaultValue: DataType.UUIDV4, // Auto-generate UUID v4
+    type: DataType.UUID,
+    defaultValue: DataType.UUIDV4,
     field: 'id',
   })
   documentId: string;
@@ -57,7 +56,6 @@ export class Documents extends Model<Documents> {
   @Column({ type: DataType.STRING, field: 'document_name' })
   document_name: string;
 
-  // Store file details as JSON (e.g., URL, MIME type, size)
   @AllowNull(false)
   @Column({
     type: DataType.JSON,
@@ -72,9 +70,9 @@ export class Documents extends Model<Documents> {
   })
   document_url: {
     url: string;
-    mimeType?: string; // e.g., "application/pdf"
-    size?: number; // Size in bytes
-    uploadedAt?: string; // ISO timestamp
+    mimeType?: string;
+    size?: number;
+    uploadedAt?: string;
   };
 
   @Default('pending')

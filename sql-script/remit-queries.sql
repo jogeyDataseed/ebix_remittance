@@ -111,3 +111,8 @@ ADD COLUMN product_purpose JSONB,
 ADD COLUMN rate_margin JSONB,
 ADD COLUMN commission JSONB,
 ADD COLUMN corporate_onboarding JSONB;
+
+
+ALTER TABLE bank_accounts
+ADD COLUMN owner_id UUID,
+ADD COLUMN owner_type VARCHAR(50);

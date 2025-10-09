@@ -1,5 +1,3 @@
-// //esign.model.ts
-
 import {
   Table,
   Column,
@@ -36,11 +34,11 @@ export class ESign extends Model<ESign> {
   hashed_key: string;
 
   @Column({ type: DataType.STRING, allowNull: false })
-  partner_order_id: string; // 🔥 This is just for storing user input
+  partner_order_id: string;
 
   @ForeignKey(() => FxOrder)
   @Column({ type: DataType.UUID, allowNull: false })
-  order_id: string; // 🔥 This will store the actual primary key of Order
+  order_id: string;
 
   @BelongsTo(() => FxOrder, { foreignKey: 'order_id', targetKey: 'id' })
   order: FxOrder;
@@ -90,7 +88,6 @@ export class ESign extends Model<ESign> {
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   rejected: boolean;
 
-  // 🔥 New Fields
   @Column({ type: DataType.JSONB, allowNull: true })
   result: object;
 

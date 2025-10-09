@@ -8,6 +8,7 @@ import { bank_account } from '../../../database/models/bank_account.model';
 import * as opentracing from 'opentracing';
 import { CreateBankAccountDto } from '../../dto/bank-account.dto';
 import { WhereOptions } from 'sequelize';
+import { Agent } from 'src/database/models/rem-agents.model';
 
 @Injectable()
 export class BankAccountService {
@@ -66,28 +67,43 @@ export class BankAccountService {
       .startSpan('create-bank-account', { childOf: span });
 
     try {
+      const { owner_id, owner_type, account_number } = createBankAccountDto;
+
       const existingAccount = await this.bankAccountRepository.findOne({
-        where: { account_number: createBankAccountDto.account_number },
+        where: { account_number },
       });
 
       if (existingAccount) {
         throw new ConflictException('Bank account already exists');
       }
 
+      const count = await this.bankAccountRepository.count({
+        where: { owner_id, owner_type },
+      });
+
+      if (count >= 3) {
+        throw new ConflictException(
+          `${owner_type} cannot have more than 3 bank accounts`,
+        );
+      }
+
       const account = this.bankAccountRepository.build({
         ...createBankAccountDto,
+        created_by: '03576faa-ffb9-4dbc-8ee0-261962590f33',
+        updated_by: '03576faa-ffb9-4dbc-8ee0-261962590f33',
       });
 
       await account.save();
-      return account;
+
+      return await this.bankAccountRepository.findOne({
+        where: { id: account.id },
+        include: [],
+      });
     } finally {
       childSpan.finish();
     }
   }
 
-  /**
-   * Update a bank account.
-   */
   async updateBankAccount(
     span: opentracing.Span,
     id: string,

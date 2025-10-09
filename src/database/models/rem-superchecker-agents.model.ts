@@ -29,7 +29,6 @@ export class SuperCheckerMapping extends Model<SuperCheckerMapping> {
   @Column({ type: DataType.UUID })
   agent_id: string;
 
-  // Associations
   @BelongsTo(() => RemUser, 'super_checker_id')
   super_checker: RemUser;
 

@@ -25,7 +25,7 @@ import { JwtGuard } from '../../../auth/jwt.guard';
 
 @ApiTags('Bank Accounts')
 @Controller('bank-accounts')
-@ApiBearerAuth('access_token')
+// @ApiBearerAuth('access_token')
 export class BankAccountController {
   constructor(private readonly bankAccountService: BankAccountService) {}
 
@@ -103,7 +103,7 @@ export class BankAccountController {
   /**
    * Create a new bank account.
    */
-  @UseGuards(JwtGuard)
+  // @UseGuards(JwtGuard)
   @Post()
   @ApiOperation({ summary: 'Create a new bank account' })
   @ApiResponse({

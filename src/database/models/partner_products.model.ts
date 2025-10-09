@@ -10,7 +10,7 @@ import { Products } from './products.model';
 
 @Table({
   tableName: 'partner_products',
-  timestamps: false, // Enable timestamps for this table
+  timestamps: false,
 })
 export class PartnerProducts extends Model<PartnerProducts> {
   @ForeignKey(() => Partner)

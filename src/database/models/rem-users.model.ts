@@ -59,7 +59,6 @@ export class RemUser extends Model<RemUser> {
   @Column({ type: DataType.ARRAY(DataType.STRING), field: 'product_types' })
   product_types: string[];
 
-  // Relationships
   @HasMany(() => UserRole)
   user_roles: UserRole[];
 

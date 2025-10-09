@@ -19,7 +19,7 @@ import * as crypto from 'crypto';
 
 @Table({
   tableName: 'products',
-  timestamps: false, // Since we have manual created_at & updated_at fields
+  timestamps: false,
 })
 export class Products extends Model<Products> {
   @PrimaryKey
@@ -30,7 +30,7 @@ export class Products extends Model<Products> {
   @Unique
   @AllowNull(false)
   @Default(DataType.UUIDV4)
-  @Column({ type: DataType.UUIDV4, field: 'hashed_key' }) // Add hashed_key
+  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
   hashed_key: string;
 
   @AllowNull(false)
@@ -52,7 +52,6 @@ export class Products extends Model<Products> {
   @Column({ type: DataType.UUID, field: 'updated_by' })
   updated_by: string;
 
-  // Many-to-Many Association
   @BelongsToMany(() => Partner, () => PartnerProducts)
   partners: Partner[];
 

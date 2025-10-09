@@ -207,7 +207,6 @@ export class Order extends Model<Order> {
   @Optional()
   is_esign_regenerated_details: any;
 
-  // Video KYC Link Regeneration
   @Column({ type: DataType.BOOLEAN, allowNull: true, defaultValue: false })
   @Optional()
   is_video_kyc_link_regenerated: boolean;
@@ -216,7 +215,6 @@ export class Order extends Model<Order> {
   @Optional()
   is_video_kyc_link_regenerated_details: any;
 
-  // User Tracking (created_by and updated_by)
   @ForeignKey(() => Partner)
   @Column({ type: DataType.UUID, field: 'created_by' })
   created_by: string;
@@ -239,7 +237,7 @@ export class Order extends Model<Order> {
   @BelongsTo(() => User, { foreignKey: 'checker_id' })
   checker: User;
 
-  @Column({ type: DataType.JSONB, allowNull: true }) // Store structured data
+  @Column({ type: DataType.JSONB, allowNull: true })
   @Optional()
   merged_document: {
     url: string;
@@ -253,11 +251,9 @@ export class Order extends Model<Order> {
   @Column({ type: DataType.DATE, field: 'created_at' })
   created_at: Date;
 
-  // Corrected Relationship (One Order -> Many ESigns)
   @HasMany(() => ESign, { foreignKey: 'order_id', sourceKey: 'id' })
   esigns: ESign[];
 
-  // Corrected Relationship (One Order -> Many ESigns)
   @HasMany(() => Vkyc, { foreignKey: 'order_id', sourceKey: 'id' })
   vkycs: Vkyc[];
 }

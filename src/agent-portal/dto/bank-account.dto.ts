@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, IsNotEmpty } from 'class-validator';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsNotEmpty,
+  IsUUID,
+} from 'class-validator';
 
 export class CreateBankAccountDto {
   @ApiProperty({
@@ -50,6 +56,14 @@ export class CreateBankAccountDto {
   @IsOptional()
   @IsBoolean()
   is_beneficiary?: boolean;
+
+  @IsNotEmpty()
+  @IsUUID()
+  owner_id: string;
+
+  @IsNotEmpty()
+  @IsString()
+  owner_type: string;
 }
 
 export class UpdateBankAccountDto {
@@ -106,4 +120,12 @@ export class UpdateBankAccountDto {
   @IsOptional()
   @IsBoolean()
   is_beneficiary?: boolean;
+
+  @IsOptional()
+  @IsUUID()
+  owner_id: string;
+
+  @IsOptional()
+  @IsString()
+  owner_type: string;
 }

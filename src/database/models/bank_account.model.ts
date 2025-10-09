@@ -8,64 +8,72 @@ import {
   Unique,
   DataType,
   ForeignKey,
-  BeforeCreate,
+  CreatedAt,
+  UpdatedAt,
 } from 'sequelize-typescript';
-import { User } from './user.model';
-import * as crypto from 'crypto';
+import { RemUser as User } from './rem-users.model';
 
 @Table({
   tableName: 'bank_accounts',
-  timestamps: false,
+  timestamps: true,
 })
 export class bank_account extends Model<bank_account> {
   @PrimaryKey
   @Default(DataType.UUIDV4)
-  @Column({ type: DataType.UUID, field: 'id' })
+  @Column(DataType.UUID)
   id: string;
 
-  @Unique
   @AllowNull(false)
   @Default(DataType.UUIDV4)
-  @Column({ type: DataType.UUIDV4, field: 'hashed_key' })
+  @Column(DataType.UUID)
   hashed_key: string;
 
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'account_holder_name' })
+  @Column(DataType.STRING)
   account_holder_name: string;
 
-  @Unique
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'account_number' })
+  @Column(DataType.STRING)
   account_number: string;
 
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'bank_name' })
+  @Column(DataType.STRING)
   bank_name: string;
 
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'bank_branch' })
+  @Column(DataType.STRING)
   bank_branch: string;
 
   @AllowNull(false)
-  @Column({ type: DataType.STRING, field: 'ifsc_code' })
+  @Column(DataType.STRING)
   ifsc_code: string;
 
-  @Column({
-    type: DataType.BOOLEAN,
-    field: 'is_beneficiary',
-    defaultValue: false,
-  })
+  @AllowNull(true)
+  @Default(false)
+  @Column(DataType.BOOLEAN)
   is_beneficiary: boolean;
 
-  @ForeignKey(() => User)
   @AllowNull(false)
-  @Default(DataType.UUIDV4)
-  @Column({ type: DataType.UUIDV4, field: 'created_by' })
+  @Column(DataType.UUID)
   created_by: string;
 
-  @ForeignKey(() => User)
-  @AllowNull(false)
-  @Default(DataType.UUIDV4)
-  @Column({ type: DataType.UUIDV4, field: 'updated_by' })
+  @AllowNull(true)
+  @Column(DataType.UUID)
   updated_by: string;
+
+  @AllowNull(true)
+  @Column(DataType.UUID)
+  owner_id: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  owner_type: string;
+
+  @CreatedAt
+  @Column(DataType.DATE)
+  created_at: Date;
+
+  @UpdatedAt
+  @Column(DataType.DATE)
+  updated_at: Date;
 }

@@ -8,8 +8,10 @@ import {
   Unique,
   DataType,
   HasMany,
+  BelongsTo,
 } from 'sequelize-typescript';
 import { AgentUser } from './rem-agent-users.model';
+import { bank_account } from './bank_account.model';
 
 @Table({
   tableName: 'agents',
@@ -66,7 +68,6 @@ export class Agent extends Model<Agent> {
   @Column(DataType.STRING)
   status?: string;
 
-  // 💰 Finance
   @AllowNull(true)
   @Column(DataType.DECIMAL(18, 2))
   monthly_credit_limit?: number;
@@ -75,7 +76,6 @@ export class Agent extends Model<Agent> {
   @Column(DataType.INTEGER)
   total_credit_days?: number;
 
-  // 📦 JSON Tabs (Tab 2–8)
   @AllowNull(true)
   @Column(DataType.JSONB)
   company_details?: object;
@@ -104,7 +104,20 @@ export class Agent extends Model<Agent> {
   @Column(DataType.JSONB)
   corporate_onboarding?: object;
 
-  // Relation
   @HasMany(() => AgentUser)
   agent_users: AgentUser[];
+
+  @HasMany(() => bank_account, {
+    foreignKey: 'owner_id',
+    scope: { owner_type: 'agent' },
+    as: 'agent_bank_accounts',
+  })
+  agent_bank_accounts: bank_account[];
+
+  @BelongsTo(() => Agent, {
+    foreignKey: 'owner_id',
+    targetKey: 'id',
+    constraints: false,
+  })
+  agent: Agent;
 }
