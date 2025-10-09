@@ -23,6 +23,7 @@ export const databaseProviders = [
         username: config.get('PGUSER'),
         password: config.get('PGPASSWORD'),
         logging: (msg) => {
+          console.log(msg);
           if (config.get('NODE_ENV') === NODE_ENV_VALUES.DEVELOPMENT) {
             logger.info(msg);
           }
@@ -59,6 +60,7 @@ export const databaseProviders = [
           );
         })
         .catch((error) => {
+          console.log(error);
           logger.error(
             `DB - Connection failed. Error: ${error} ${config.get(
               'PGHOST',

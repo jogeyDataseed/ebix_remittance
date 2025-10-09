@@ -114,10 +114,10 @@ export class Agent extends Model<Agent> {
   })
   agent_bank_accounts: bank_account[];
 
-  @BelongsTo(() => Agent, {
-    foreignKey: 'owner_id',
-    targetKey: 'id',
-    constraints: false,
-  })
-  agent: Agent;
+  // @BelongsTo(() => Agent, {
+  //   foreignKey: 'owner_id',
+  //   targetKey: 'id',
+  //   constraints: false,
+  // })
+  // agent: Agent;
 }
