@@ -27,6 +27,7 @@ import { SuperCheckerMapping } from './rem-superchecker-agents.model';
 import { Agent } from './rem-agents.model';
 import { AgentUser } from './rem-agent-users.model';
 import { UserRole } from './rem-user-roles.model';
+import { AgentCorporate } from './rem-agent-corporate.model';
 
 export const models = [
   Role,
@@ -58,4 +59,5 @@ export const models = [
   AgentUser,
   UserRole,
   SuperCheckerMapping,
+  AgentCorporate,
 ];

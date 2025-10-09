@@ -55,6 +55,8 @@ import { UserRoleService } from './services/rem-user-role/rem-user-role.service'
 import { UserRoleController } from './controllers/rem-user-role/rem-user-role.controller';
 import { AgentUserController } from './controllers/rem-agent-user/rem-agent-user.controller';
 import { AgentUserService } from './services/rem-agent-user/rem-agent-user.service';
+import { AgentCorporateController } from './controllers/rem-agent-corporate/rem-agent-corporate.controller';
+import { AgentCorporateService } from './services/rem-agent-corporate/rem-agent-corporate.service';
 
 @Module({
   imports: [
@@ -89,6 +91,7 @@ import { AgentUserService } from './services/rem-agent-user/rem-agent-user.servi
     AgentController,
     UserRoleController,
     AgentUserController,
+    AgentCorporateController,
   ],
   providers: [
     PartnerService,
@@ -117,6 +120,7 @@ import { AgentUserService } from './services/rem-agent-user/rem-agent-user.servi
     AgentService,
     UserRoleService,
     AgentUserService,
+    AgentCorporateService,
   ],
   exports: [
     PartnerService,
@@ -146,6 +150,7 @@ import { AgentUserService } from './services/rem-agent-user/rem-agent-user.servi
     AgentService,
     UserRoleService,
     AgentUserService,
+    AgentCorporateService,
   ],
 })
 export class AgentPortalModule {}

@@ -26,6 +26,7 @@ import { Agent } from '../models/rem-agents.model';
 import { AgentUser } from '../models/rem-agent-users.model';
 import { UserRole } from '../models/rem-user-roles.model';
 import { SuperCheckerMapping } from '../models/rem-superchecker-agents.model';
+import { AgentCorporate } from '../models/rem-agent-corporate.model';
 
 export const repositoryProviders = [
   {
@@ -145,5 +146,9 @@ export const repositoryProviders = [
   {
     provide: 'REM_SUPER_CHECKER_MAPPING_REPOSITORY',
     useValue: SuperCheckerMapping,
+  },
+  {
+    provide: 'REM_AGENT_CORPORATE_REPOSITORY',
+    useValue: AgentCorporate,
   },
 ];

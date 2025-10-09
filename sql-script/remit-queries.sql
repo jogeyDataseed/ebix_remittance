@@ -116,3 +116,18 @@ ADD COLUMN corporate_onboarding JSONB;
 ALTER TABLE bank_accounts
 ADD COLUMN owner_id UUID,
 ADD COLUMN owner_type VARCHAR(50);
+
+
+CREATE TABLE agent_corporate (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    entity_name VARCHAR(255) NOT NULL,
+    pan_number VARCHAR(50) NOT NULL,
+    date_of_incorporation DATE NOT NULL,
+    entity_type VARCHAR(50) NOT NULL,
+    cin VARCHAR(50) NOT NULL,
+    address TEXT NOT NULL,
+    created_by UUID NULL,
+    updated_by UUID NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
