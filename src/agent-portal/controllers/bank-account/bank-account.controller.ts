@@ -8,6 +8,7 @@ import {
   Param,
   Put,
   Delete,
+  NotFoundException,
 } from '@nestjs/common';
 import { BankAccountService } from '../../services/bank_account/bank_account.service';
 import { bank_account } from '../../../database/models/bank_account.model';
@@ -139,16 +140,8 @@ export class BankAccountController {
   /**
    * Update a bank account.
    */
-  @UseGuards(JwtGuard)
+
   @Put(':id')
-  @ApiOperation({ summary: 'Update an existing bank account' })
-  @ApiParam({ name: 'id', description: 'Bank Account ID', type: 'string' })
-  @ApiResponse({
-    status: 200,
-    description: 'Bank account successfully updated',
-    type: bank_account,
-  })
-  @ApiResponse({ status: 404, description: 'Bank account not found' })
   async updateBankAccount(
     @Param('id') id: string,
     @Body() updateBankAccountDto: Partial<CreateBankAccountDto>,
@@ -165,8 +158,11 @@ export class BankAccountController {
         updateBankAccountDto,
       );
 
-      span.log({ event: 'bank-account-updated', accountId: account.id });
+      if (!account) {
+        throw new NotFoundException(`Bank account with id ${id} not found`);
+      }
 
+      span.log({ event: 'bank-account-updated', id: account.id });
       return account;
     } catch (error) {
       span.setTag('error', true);

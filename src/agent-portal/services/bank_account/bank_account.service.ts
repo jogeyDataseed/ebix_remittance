@@ -114,13 +114,33 @@ export class BankAccountService {
       .startSpan('update-bank-account', { childOf: span });
 
     try {
+      console.log('Updating Bank Account:', id, updateBankAccountDto);
+
+      // Fetch existing account by ID
       const account = await this.bankAccountRepository.findByPk(id);
       if (!account) {
         throw new NotFoundException('Bank account not found');
       }
 
+      // Check for duplicate account number
+      if (updateBankAccountDto.account_number) {
+        const existing = await this.bankAccountRepository.findOne({
+          where: { account_number: updateBankAccountDto.account_number },
+        });
+
+        // Compare IDs safely
+        if (existing && existing.id.toString() !== id) {
+          throw new ConflictException('Account number already exists');
+        }
+      }
+
+      // Update account
       await account.update(updateBankAccountDto);
+
       return account;
+    } catch (error) {
+      console.log('Error in updateBankAccount:', error);
+      throw error; // Re-throw to propagate to controller
     } finally {
       childSpan.finish();
     }
