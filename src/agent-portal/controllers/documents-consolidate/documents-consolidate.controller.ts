@@ -389,4 +389,39 @@ export class PdfController {
       url: url,
     };
   }
+
+  @Post('presigned-urls')
+  @ApiOperation({ summary: 'Generate multiple presigned URLs' })
+  async generateMultiplePresignedUrls(
+    @Headers('partner_id') partner_id: string,
+    @Body() body: { s3Keys: string[]; expiresIn?: number },
+  ) {
+    const { s3Keys, expiresIn = 3600 } = body;
+
+    if (!s3Keys || !Array.isArray(s3Keys) || s3Keys.length === 0) {
+      throw new BadRequestException('S3 keys array is required');
+    }
+
+    try {
+      const bucketName = process.env.AWS_S3_BUCKET_NAME;
+      const presignedUrls = await Promise.all(
+        s3Keys.map((s3Key) =>
+          this.pdfService.generatePresignedUrl(bucketName, s3Key, expiresIn),
+        ),
+      );
+
+      const result = s3Keys.map((s3Key, index) => ({
+        s3_key: s3Key,
+        presigned_url: presignedUrls[index],
+      }));
+
+      return {
+        message: 'Presigned URLs generated successfully',
+        urls: result,
+        expires_in: expiresIn,
+      };
+    } catch (error) {
+      throw new BadRequestException('Failed to generate presigned URLs');
+    }
+  }
 }

@@ -129,5 +129,7 @@ CREATE TABLE agent_corporate (
     created_by UUID NULL,
     updated_by UUID NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    owner_id UUID NULL,
+    owner_type VARCHAR(50) NULL
 );
