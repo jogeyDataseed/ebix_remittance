@@ -78,4 +78,7 @@ export class RemUser extends Model<RemUser> {
   @AllowNull(true)
   @Column({ type: DataType.STRING, field: 'user_type' })
   user_type: string;
+
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
+  is_blocked: boolean;
 }

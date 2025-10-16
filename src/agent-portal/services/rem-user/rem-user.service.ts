@@ -274,6 +274,7 @@ export class RemUserService {
         email: dto.email,
         password: await bcrypt.hash(dto.password, 10),
         is_active: dto.is_active ?? true,
+        is_blocked: dto.is_blocked ?? false,
         created_at: new Date(),
       });
 
@@ -406,6 +407,7 @@ export class RemUserService {
         address_branch: dto.address_branch,
         password: await bcrypt.hash(dto.password, 10),
         is_active: dto.is_active ?? true,
+        is_blocked: dto.is_blocked ?? false,
         created_at: new Date(),
       });
 
@@ -413,7 +415,7 @@ export class RemUserService {
         where: { role_name: dto.role },
       });
       if (!role) throw new NotFoundException(`${dto.role} role not found`);
-      console.log('first', dto.checker_list);
+
       if (dto.agent_ids?.length) {
         await this.agentUserRepository.create({
           agent_id: dto.agent_ids ? dto.agent_ids[0] : null,

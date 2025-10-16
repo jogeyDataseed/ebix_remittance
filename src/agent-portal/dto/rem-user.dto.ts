@@ -113,6 +113,10 @@ export class CreateSuperCheckerDto {
   @IsArray()
   @IsUUID('4', { each: true })
   agent_ids?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  is_blocked?: boolean;
 }
 
 export class UpdateSuperCheckerDto {
@@ -145,6 +149,10 @@ export class UpdateSuperCheckerDto {
   @IsArray()
   @IsUUID('4', { each: true })
   agent_ids?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  is_blocked?: boolean;
 }
 
 export class CreateBranchAgentDto {
@@ -200,6 +208,10 @@ export class CreateBranchAgentDto {
   @IsArray()
   @IsUUID('4', { each: true })
   checker_list?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  is_blocked?: boolean;
 }
 
 export class UpdateBranchAgentDto {
@@ -258,4 +270,8 @@ export class UpdateBranchAgentDto {
   @IsArray()
   @IsUUID('4', { each: true })
   checker_list?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  is_blocked?: boolean;
 }
