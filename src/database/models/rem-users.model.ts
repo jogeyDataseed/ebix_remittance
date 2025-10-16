@@ -74,4 +74,8 @@ export class RemUser extends Model<RemUser> {
   @Default(DataType.NOW)
   @Column(DataType.DATE)
   created_at: Date;
+
+  @AllowNull(true)
+  @Column({ type: DataType.STRING, field: 'user_type' })
+  user_type: string;
 }

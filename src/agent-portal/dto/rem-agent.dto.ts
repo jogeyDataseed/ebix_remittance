@@ -9,11 +9,11 @@ import {
   IsEnum,
   IsObject,
   IsUUID,
+  ArrayNotEmpty,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
 class BasicInformationDto {
-
   @IsString()
   @IsNotEmpty()
   agent_name: string;
@@ -23,7 +23,7 @@ class BasicInformationDto {
   emailId: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   phoneNo: string;
 
   @IsString()
@@ -31,38 +31,48 @@ class BasicInformationDto {
   agentType: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   agentBranchCity: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   agentHOBranchState: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   rm_name: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   rm_branch_name: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   systemCode: string;
 
   @IsString()
   @IsNotEmpty()
   status: string;
 
+  @IsOptional()
   @IsNumber()
   monthlyCreditLimit: number;
 
+  @IsOptional()
   @IsNumber()
   totalCreditDays: number;
 
   @IsOptional()
   @IsString()
   agent_eon_code: string;
+
+  @IsArray()
+  @ArrayNotEmpty({ message: 'agent_category are required' })
+  agent_category: string[];
+
+  @IsNotEmpty()
+  @IsString()
+  password: string;
 }
 
 class CompanyDetailsDto {
@@ -74,36 +84,36 @@ class CompanyDetailsDto {
   @IsNotEmpty()
   gstNumber: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   gstPhoneNo: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   flatDoorNumber: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   roadStreet: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   areaLocality: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   gstCity: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   gstState: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   pinCode: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   gstBranch: string;
 }
 
@@ -137,8 +147,8 @@ class DocumentsDto {
   @IsNumber()
   noOfBranches: number;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   extensionMonth: string;
 
   @IsOptional()
@@ -297,7 +307,8 @@ export class CreateAgentDto {
 
   @ValidateNested()
   @Type(() => CompanyDetailsDto)
-  companyDetails: CompanyDetailsDto;
+  @IsOptional()
+  companyDetails?: CompanyDetailsDto;
 
   @ValidateNested()
   @Type(() => FinanceDetailsDto)

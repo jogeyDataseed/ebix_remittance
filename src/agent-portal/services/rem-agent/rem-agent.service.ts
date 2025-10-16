@@ -8,12 +8,25 @@ import * as opentracing from 'opentracing';
 import { WhereOptions } from 'sequelize';
 import { Agent } from 'src/database/models/rem-agents.model';
 import { CreateAgentDto, UpdateAgentDto } from '../../dto/rem-agent.dto';
+import { RemUser } from 'src/database/models/rem-users.model';
+import * as bcrypt from 'bcryptjs';
+import { RemRole } from 'src/database/models/rem-roles.model';
+import { AgentUser } from 'src/database/models/rem-agent-users.model';
 
 @Injectable()
 export class AgentService {
   constructor(
+    @Inject('REM_USER_REPOSITORY')
+    private readonly userModel: typeof RemUser,
+
+    @Inject('REM_ROLE_REPOSITORY')
+    private readonly roleRepository: typeof RemRole,
+
     @Inject('REM_AGENT_REPOSITORY')
     private readonly agentRepository: typeof Agent,
+
+    @Inject('REM_AGENT_USER_REPOSITORY')
+    private readonly agentUserRepository: typeof AgentUser,
   ) {}
 
   async findAll(
@@ -50,36 +63,35 @@ export class AgentService {
   }
 
   private async generateAgentCode(): Promise<string> {
-    // Fetch the latest agent code
     const latestAgent = await this.agentRepository.findOne({
-      order: [['createdAt', 'DESC']], // make sure createdAt exists
+      order: [['created_at', 'DESC']],
       attributes: ['agent_code'],
     });
-  
+
     let nextNumber = 1;
+
     if (latestAgent && latestAgent.agent_code) {
-      // Extract number part from "AGNT0001"
-      const lastNumber = parseInt(
-        latestAgent.agent_code.replace('AGNT', ''), 
-        10
-      );
-      nextNumber = lastNumber + 1;
+      const numberPart = latestAgent.agent_code.replace('AGNT', '');
+      const lastNumber = parseInt(numberPart, 10);
+
+      if (!isNaN(lastNumber)) {
+        nextNumber = lastNumber + 1;
+      }
     }
-  
-    // Pad to 4 digits -> AGNT0001
+
     return `AGNT${nextNumber.toString().padStart(4, '0')}`;
   }
-  
-  
+
   async createAgent(span: opentracing.Span, dto: CreateAgentDto): Promise<any> {
-    const childSpan = span.tracer().startSpan('create-agent', { childOf: span });
-  
+    const childSpan = span
+      .tracer()
+      .startSpan('create-agent', { childOf: span });
+
     try {
-      
       const agent_code = await this.generateAgentCode();
-  
+
       const basic = dto.basicInformation;
-  
+
       const agent = await this.agentRepository.create({
         agent_code,
         agent_name: basic.agent_name,
@@ -91,11 +103,13 @@ export class AgentService {
         rm_name: basic.rm_name,
         rm_branch_name: basic.rm_branch_name,
         system_code: basic.systemCode,
-        agent_eon_code: basic.agent_eon_code,
+
         status: basic.status,
         monthly_credit_limit: basic.monthlyCreditLimit,
         total_credit_days: basic.totalCreditDays,
-  
+        agent_eon_code: basic.agent_eon_code,
+        agent_category: basic.agent_category,
+
         company_details: dto.companyDetails,
         finance_details: dto.financeDetails,
         documents: dto.documents,
@@ -103,13 +117,42 @@ export class AgentService {
         rate_margin: dto.rateMargin,
         commission: dto.commission,
       });
-  
-      return { message: 'Agent created successfully', id: agent.id, agent_code };
+
+      const user = await this.userModel.create({
+        email: basic.emailId,
+        full_name: basic.agent_name,
+        phone_number: basic.phoneNo,
+        address_city: basic.agentBranchCity,
+        address_state: basic.agentHOBranchState,
+        address_branch: basic.agentBranchCity,
+        password: await bcrypt.hash(basic.password, 10),
+        is_active: basic?.status == 'ACTIVE' ? true : false,
+        created_at: new Date(),
+        user_type: 'AGENT_ADMIN',
+      });
+
+      const role = await this.roleRepository.findOne({
+        where: { role_name: 'agent_admin' },
+      });
+      if (!role) throw new NotFoundException(`AGENT_ADMIN role not found`);
+
+      if (agent) {
+        await this.agentUserRepository.create({
+          agent_id: agent.id,
+          user_id: user.id,
+          role_id: role.id,
+        });
+      }
+
+      return {
+        message: 'Agent created successfully',
+        id: agent.id,
+        agent_code,
+      };
     } finally {
       childSpan.finish();
     }
   }
-  
 
   async updateAgent(
     span: opentracing.Span,
@@ -164,6 +207,4 @@ export class AgentService {
       childSpan.finish();
     }
   }
-
- 
 }

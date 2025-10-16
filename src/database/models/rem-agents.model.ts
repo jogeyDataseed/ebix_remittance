@@ -67,7 +67,6 @@ export class Agent extends Model<Agent> {
   @AllowNull(true)
   @Column(DataType.STRING)
   agent_eon_code?: string;
-  
 
   @AllowNull(true)
   @Column(DataType.STRING)
@@ -108,6 +107,10 @@ export class Agent extends Model<Agent> {
   @AllowNull(true)
   @Column(DataType.JSONB)
   corporate_onboarding?: object;
+
+  @AllowNull(true)
+  @Column({ type: DataType.ARRAY(DataType.STRING), field: 'agent_category' })
+  agent_category: string[];
 
   @HasMany(() => AgentUser)
   agent_users: AgentUser[];

@@ -30,6 +30,10 @@ export class CreateUserDto {
   @IsOptional()
   @IsUUID('4', { each: true })
   agentUserIds?: string[];
+
+  @IsOptional()
+  @IsString()
+  user_type: string;
 }
 
 export class UpdateUserDto {

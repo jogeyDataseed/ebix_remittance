@@ -133,3 +133,15 @@ CREATE TABLE agent_corporate (
     owner_id UUID NULL,
     owner_type VARCHAR(50) NULL
 );
+
+ALTER TABLE agents
+ADD COLUMN agent_eon_code VARCHAR(255),
+
+ALTER TABLE agents
+ADD COLUMN agent_category TEXT[],
+
+ALTER TABLE rem-users
+ADD COLUMN user_type VARCHAR(255),
+
+ALTER TABLE public.agent_users
+ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
