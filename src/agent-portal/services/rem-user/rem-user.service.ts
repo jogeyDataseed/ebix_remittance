@@ -437,6 +437,7 @@ export class RemUserService {
       'branch_agent_both',
       'branch_agent_maker',
       'branch_agent_admin',
+      'branch_agent_co_admin',
     ];
 
     const agents = await this.agentUserRepository.findAll({
@@ -454,13 +455,21 @@ export class RemUserService {
             'address_branch',
             'product_types',
             'is_active',
+            'is_blocked',
             'created_at',
           ],
         },
         {
           model: Agent,
           as: 'agent',
-          attributes: ['agent_code', 'agent_name'],
+          attributes: [
+            'agent_code',
+            'agent_name',
+            'email',
+            'agent_type',
+            'rm_name',
+            'rm_branch_name',
+          ],
         },
         {
           model: this.roleRepository,
