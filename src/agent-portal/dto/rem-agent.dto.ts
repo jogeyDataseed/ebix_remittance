@@ -185,10 +185,6 @@ export class ProductPurposeDto {
 
   @IsArray()
   @IsString({ each: true })
-  creditType: string[];
-
-  @IsArray()
-  @IsString({ each: true })
   purposeTypesForCard: string[];
 }
 
