@@ -66,6 +66,11 @@ export class Agent extends Model<Agent> {
 
   @AllowNull(true)
   @Column(DataType.STRING)
+  agent_eon_code?: string;
+  
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
   status?: string;
 
   @AllowNull(true)

@@ -13,9 +13,6 @@ import {
 import { Type } from 'class-transformer';
 
 class BasicInformationDto {
-  @IsString()
-  @IsNotEmpty()
-  agent_code: string;
 
   @IsString()
   @IsNotEmpty()
@@ -43,11 +40,11 @@ class BasicInformationDto {
 
   @IsString()
   @IsNotEmpty()
-  ebixRMName: string;
+  rm_name: string;
 
   @IsString()
   @IsNotEmpty()
-  ebixRMBranchName: string;
+  rm_branch_name: string;
 
   @IsString()
   @IsNotEmpty()
@@ -62,6 +59,10 @@ class BasicInformationDto {
 
   @IsNumber()
   totalCreditDays: number;
+
+  @IsOptional()
+  @IsString()
+  agent_eon_code: string;
 }
 
 class CompanyDetailsDto {
