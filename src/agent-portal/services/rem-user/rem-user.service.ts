@@ -456,6 +456,7 @@ export class RemUserService {
             'product_types',
             'is_active',
             'is_blocked',
+            'checker_list',
             'created_at',
           ],
         },
