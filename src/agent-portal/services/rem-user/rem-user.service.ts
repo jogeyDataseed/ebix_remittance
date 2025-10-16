@@ -413,12 +413,13 @@ export class RemUserService {
         where: { role_name: dto.role },
       });
       if (!role) throw new NotFoundException(`${dto.role} role not found`);
-
+      console.log('first', dto.checker_list);
       if (dto.agent_ids?.length) {
         await this.agentUserRepository.create({
           agent_id: dto.agent_ids ? dto.agent_ids[0] : null,
           user_id: user.id,
           role_id: role.id,
+          checker_list: dto.checker_list ?? [],
         });
       }
 

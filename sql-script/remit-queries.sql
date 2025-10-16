@@ -145,3 +145,7 @@ ADD COLUMN user_type VARCHAR(255),
 
 ALTER TABLE public.agent_users
 ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE "agent_users"
+ADD COLUMN checker_list UUID[];
+

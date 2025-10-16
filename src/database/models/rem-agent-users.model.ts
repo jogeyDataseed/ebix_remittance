@@ -7,6 +7,7 @@ import {
   Default,
   DataType,
   BelongsTo,
+  AllowNull,
 } from 'sequelize-typescript';
 import { RemUser } from './rem-users.model';
 import { Agent } from './rem-agents.model';
@@ -33,6 +34,12 @@ export class AgentUser extends Model<AgentUser> {
   @ForeignKey(() => RemRole)
   @Column({ type: DataType.UUID })
   role_id: string;
+
+  @AllowNull(true)
+  @Column({
+    type: DataType.ARRAY(DataType.UUID),
+  })
+  checker_list?: string[];
 
   @BelongsTo(() => Agent)
   agent: Agent;
