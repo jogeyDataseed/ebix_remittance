@@ -441,6 +441,7 @@ export class RemUserService {
     ];
 
     const agents = await this.agentUserRepository.findAll({
+      attributes: ['checker_list'],
       include: [
         {
           model: this.userModel,
@@ -456,7 +457,6 @@ export class RemUserService {
             'product_types',
             'is_active',
             'is_blocked',
-            'checker_list',
             'created_at',
           ],
         },
@@ -485,6 +485,11 @@ export class RemUserService {
       id: a.user?.id || '-',
       agent_vendor_code: a.agent?.agent_code || '-',
       agent_entity_name: a.agent?.agent_name || '-',
+      agent_entity_email: a.agent?.email || '-',
+      agent_type: a.agent?.agent_type || '-',
+      rm_name: a.agent?.rm_name || '-',
+      rm_branch_name: a.agent?.rm_branch_name || '-',
+
       full_name: a.user?.full_name || '-',
       phone_number: a.user?.phone_number || '-',
       is_active: a.user?.is_active,
@@ -492,6 +497,8 @@ export class RemUserService {
       address_state: a.user?.address_state || '-',
       address_city: a.user?.address_city || '-',
       address_branch: a.user?.address_branch || '-',
+
+      checker_list: a.checker_list,
       role: a.role?.role_name || '-',
       type: a.user?.product_types ? a.user.product_types.join(', ') : '-',
     }));
