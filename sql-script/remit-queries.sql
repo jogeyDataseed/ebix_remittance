@@ -13,6 +13,10 @@ ADD COLUMN address_city VARCHAR;
 ADD COLUMN address_state VARCHAR;
 ADD COLUMN address_branch VARCHAR;
 
+ALTER TABLE rem_users
+ADD COLUMN is_blocked BOOLEAN NOT NULL DEFAULT FALSE;
+
+
 
 
 
