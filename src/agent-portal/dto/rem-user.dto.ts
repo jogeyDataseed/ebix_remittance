@@ -259,6 +259,7 @@ export class UpdateBranchAgentDto {
     'branch_agent_both',
     'branch_agent_maker',
     'branch_agent_admin',
+    'branch_agent_co_admin',
   ])
   role?: string;
 
