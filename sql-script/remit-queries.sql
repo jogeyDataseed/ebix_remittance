@@ -153,3 +153,49 @@ ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE "agent_users"
 ADD COLUMN checker_list UUID[];
 
+
+CREATE TABLE currency_rates (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    currency_code VARCHAR(10) NOT NULL,
+    card_buy_rate NUMERIC(12, 6) NOT NULL,
+    card_sell_rate NUMERIC(12, 6) NOT NULL,
+    holiday_margin NUMERIC(12, 6) DEFAULT 0,
+    time_wise_margin JSONB DEFAULT '{}'::jsonb,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+
+INSERT INTO currency_rates (currency_code, card_buy_rate, card_sell_rate)
+VALUES
+('BND', 67.9396, 67.9998),
+('KRW', 0.062, 0.0621),
+('RUB', 1.0822, 1.083),
+('PLN', 24.1896, 24.201),
+('TRY', 2.0967, 2.0978),
+('VND', 0.0033, 0.0034),
+('IDR', 0.0053, 0.0053),
+('USD', 87.975, 87.985),
+('EUR', 102.8146, 102.8281),
+('AED', 23.9466, 23.9552),
+('THB', 2.6896, 2.6908),
+('GBP', 118.1971, 118.221),
+('AUD', 57.1072, 57.1137),
+('CAD', 62.6866, 62.7),
+('KWD', 287.2653, 288.3431),
+('CHF', 111.1399, 111.1666),
+('DKK', 13.7632, 13.7691),
+('ZAR', 5.0578, 5.06),
+('HKD', 11.3262, 11.3276),
+('BHD', 231.8915, 234.9023),
+('JPY', 0.5855049999999999, 0.585634),
+('NOK', 8.7445, 8.7484),
+('NZD', 50.4273, 50.4726),
+('SAR', 23.4275, 23.4896),
+('SEK', 9.3039, 9.3072),
+('SGD', 67.9606, 67.9736),
+('MYR', 20.7674, 20.849),
+('LKR', 0.2902, 0.2905),
+('OMR', 228.3879, 228.5325),
+('CNY', 12.351, 12.3541),
+('QAR', 24.0264, 24.2249);
