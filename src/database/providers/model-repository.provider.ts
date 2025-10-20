@@ -28,6 +28,7 @@ import { UserRole } from '../models/rem-user-roles.model';
 import { SuperCheckerMapping } from '../models/rem-superchecker-agents.model';
 import { AgentCorporate } from '../models/rem-agent-corporate.model';
 import { CurrencyRate } from '../models/currency_rates.model';
+import { Holiday } from '../models/holiday.model';
 export const repositoryProviders = [
   {
     provide: 'USER_REPOSITORY',
@@ -152,7 +153,11 @@ export const repositoryProviders = [
     useValue: AgentCorporate,
   },
   {
-    provide: 'CURRENCY_RATE',
+    provide: 'CURRENCY_RATE_REPOSITORY',
     useValue: CurrencyRate,
+  },
+  {
+    provide: 'HOLIDAY_REPOSITORY',
+    useValue: Holiday,
   },
 ];

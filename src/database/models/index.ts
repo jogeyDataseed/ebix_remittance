@@ -29,6 +29,7 @@ import { AgentUser } from './rem-agent-users.model';
 import { UserRole } from './rem-user-roles.model';
 import { AgentCorporate } from './rem-agent-corporate.model';
 import { CurrencyRate } from './currency_rates.model';
+import { Holiday } from './holiday.model';
 
 export const models = [
   Role,
@@ -62,4 +63,5 @@ export const models = [
   SuperCheckerMapping,
   AgentCorporate,
   CurrencyRate,
+  Holiday,
 ];

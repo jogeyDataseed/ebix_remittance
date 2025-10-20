@@ -11,7 +11,7 @@ export class CurrencyRateService {
   private readonly logger = new Logger(CurrencyRateService.name);
 
   constructor(
-    @Inject('CURRENCY_RATE')
+    @Inject('CURRENCY_RATE_REPOSITORY')
     private readonly currencyRateModel: typeof CurrencyRate,
   ) {}
 
