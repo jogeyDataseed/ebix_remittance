@@ -33,7 +33,7 @@ export class HolidayService {
       const year = dateObj.getFullYear();
 
       const existing = await this.holidayModel.findOne({
-        where: { holidayName: createHolidayDto.holidayName, date: dateObj },
+        where: { holiday_name: createHolidayDto.holidayName, date: dateObj },
       });
 
       if (existing) {
@@ -42,6 +42,7 @@ export class HolidayService {
 
       return await this.holidayModel.create({
         ...createHolidayDto,
+        holiday_name: createHolidayDto.holidayName,
         date: dateObj,
         year,
       });

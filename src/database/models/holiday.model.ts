@@ -20,7 +20,7 @@ export class Holiday extends Model<Holiday> {
     type: DataType.STRING,
     allowNull: false,
   })
-  holidayName: string;
+  holiday_name: string;
 
   @Column({
     type: DataType.DATEONLY,

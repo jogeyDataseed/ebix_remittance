@@ -199,3 +199,13 @@ VALUES
 ('OMR', 228.3879, 228.5325),
 ('CNY', 12.351, 12.3541),
 ('QAR', 24.0264, 24.2249);
+
+CREATE TABLE holidays (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    holiday_name VARCHAR(255) NOT NULL,
+    date DATE NOT NULL,
+    year INTEGER NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+);
