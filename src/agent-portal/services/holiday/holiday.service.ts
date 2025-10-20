@@ -72,7 +72,7 @@ export class HolidayService {
     }
   }
 
-  async findOne(span: opentracing.Span, id: number): Promise<Holiday> {
+  async findOne(span: opentracing.Span, id: string): Promise<Holiday> {
     const childSpan = span.tracer().startSpan('find-one-holiday', {
       childOf: span,
     });
@@ -90,7 +90,7 @@ export class HolidayService {
 
   async updateHoliday(
     span: opentracing.Span,
-    id: number,
+    id: string,
     dto: UpdateHolidayDto,
   ): Promise<Holiday> {
     const childSpan = span.tracer().startSpan('update-holiday', {
@@ -98,11 +98,23 @@ export class HolidayService {
     });
 
     try {
-      if (dto.date) {
-        dto.year = new Date(dto.date).getFullYear();
+      const updateData: Partial<Holiday> = {};
+
+      if (dto.holidayName !== undefined) {
+        updateData.holiday_name = dto.holidayName; // maps to holiday_name in DB automatically
       }
 
-      const [updatedCount] = await this.holidayModel.update(dto, {
+      if (dto.date !== undefined) {
+        const dateObj = new Date(dto.date);
+        updateData.date = dateObj;
+        updateData.year = dateObj.getFullYear();
+      }
+
+      if (dto.isActive !== undefined) {
+        updateData.is_active = dto.isActive;
+      }
+
+      const [updatedCount] = await this.holidayModel.update(updateData, {
         where: { id },
       });
 

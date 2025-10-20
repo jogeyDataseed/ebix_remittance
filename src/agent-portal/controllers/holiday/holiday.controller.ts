@@ -67,12 +67,12 @@ export class HolidayController {
     description: 'Holiday details',
     type: Holiday,
   })
-  async findOne(@Param('id') id: number): Promise<Holiday> {
+  async findOne(@Param('id') id: string): Promise<Holiday> {
     const tracer = opentracing.globalTracer();
     const span = tracer.startSpan('get-holiday-by-id-request');
 
     try {
-      return await this.holidayService.findOne(span, Number(id));
+      return await this.holidayService.findOne(span, id);
     } finally {
       span.finish();
     }
@@ -86,7 +86,7 @@ export class HolidayController {
     type: Holiday,
   })
   async update(
-    @Param('id') id: number,
+    @Param('id') id: string,
     @Body() updateHolidayDto: UpdateHolidayDto,
   ): Promise<Holiday> {
     const tracer = opentracing.globalTracer();
@@ -95,7 +95,7 @@ export class HolidayController {
     try {
       return await this.holidayService.updateHoliday(
         span,
-        Number(id),
+        id,
         updateHolidayDto,
       );
     } finally {

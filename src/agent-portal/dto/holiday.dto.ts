@@ -17,6 +17,9 @@ export class CreateHolidayDto {
 
   @IsOptional()
   year?: number;
+
+  @IsOptional()
+  isActive?: boolean;
 }
 
 export class UpdateHolidayDto extends PartialType(CreateHolidayDto) {}

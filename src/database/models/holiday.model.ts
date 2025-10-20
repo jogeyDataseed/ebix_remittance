@@ -38,5 +38,5 @@ export class Holiday extends Model<Holiday> {
     type: DataType.BOOLEAN,
     defaultValue: true,
   })
-  isActive: boolean;
+  is_active: boolean;
 }
