@@ -8,6 +8,7 @@ import {
   Delete,
   HttpException,
   HttpStatus,
+  Query,
 } from '@nestjs/common';
 import { FxTransPurposeDocumentsService } from '../../services/fx-trans-purpose-documents/fx-trans-purpose-documents.service';
 
@@ -86,5 +87,14 @@ export class FxTransPurposeDocumentsController {
       statusCode: HttpStatus.OK,
       message: 'Mapped document deleted successfully',
     };
+  }
+  @Get('with-documents')
+  async getPurposesWithDocs(
+    @Query('transaction_type_id') transaction_type_id?: string,
+    @Query('transaction_purpose_map_id') transaction_purpose_map_id?: string,
+  ) {
+    return this.purposeDocumentsService.getPurposeListWithDocumentsByTransactionType(
+      transaction_type_id,
+    );
   }
 }

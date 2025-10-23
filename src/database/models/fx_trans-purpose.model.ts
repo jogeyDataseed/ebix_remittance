@@ -9,10 +9,12 @@ import {
   UpdatedAt,
   ForeignKey,
   BelongsTo,
+  HasMany,
 } from 'sequelize-typescript';
 import { transaction_type } from './transaction_type.model';
 import { v4 as uuidv4 } from 'uuid';
 import { FxPurpose } from './fx_purpose.model';
+import { FxTransPurposeDocuments } from './fx_trans_purpose_documents.model';
 
 @Table({ tableName: 'fx_transaction_purpose_map' })
 export class FxTransactionPurposeMap extends Model<FxTransactionPurposeMap> {
@@ -48,4 +50,7 @@ export class FxTransactionPurposeMap extends Model<FxTransactionPurposeMap> {
 
   @BelongsTo(() => FxPurpose)
   purpose: FxPurpose;
+
+  @HasMany(() => FxTransPurposeDocuments)
+  fx_transaction_purpose_documents: FxTransPurposeDocuments[];
 }
