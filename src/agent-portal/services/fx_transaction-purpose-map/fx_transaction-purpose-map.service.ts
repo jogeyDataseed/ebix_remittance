@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { FxTransactionPurposeMap } from '../../../database/models/fx_trans-purpose.model';
 import {
   CreateTransactionPurposeMapDto,
@@ -9,6 +9,9 @@ import { FxPurpose } from '../../../database/models/fx_purpose.model';
 @Injectable()
 export class FxTransactionPurposeMapService {
   constructor(
+    @Inject('FX_PURPOSE_REPOSITORY')
+    private readonly purposeModel: typeof FxPurpose,
+
     @Inject('FX_TRANS_PURPOSE_MAP_REPOSITORY') // Change to Partner repository
     private readonly FxTranPurposeRepository: typeof FxTransactionPurposeMap,
   ) {}
@@ -54,5 +57,65 @@ export class FxTransactionPurposeMapService {
       purpose: item.purpose,
       transaction_purpose_map_id: item.id, // This is the ID of fx_transaction_purpose_map
     }));
+  }
+
+  // fx-transaction-purpose-map.service.ts
+
+  async createPurposeAndMapping(dto: {
+    purpose_name: string;
+    purpose_code: string;
+    transaction_type_id: string;
+    created_by: string;
+    updated_by: string;
+  }) {
+    // Step 1: Check if purpose already exists
+    let purpose = await this.purposeModel.findOne({
+      where: {
+        purpose_name: dto.purpose_name,
+        purpose_code: dto.purpose_code,
+      },
+    });
+
+    // Step 2: If not found, create a new purpose
+    if (!purpose) {
+      purpose = await this.purposeModel.create({
+        purpose_name: dto.purpose_name,
+        purpose_code: dto.purpose_code,
+        created_by: dto.created_by,
+        updated_by: dto.updated_by,
+      });
+    }
+
+    // Step 3: Check if mapping already exists
+    const existingMapping = await this.FxTranPurposeRepository.findOne({
+      where: {
+        transaction_type_id: dto.transaction_type_id,
+        purpose_id: purpose.id,
+      },
+    });
+
+    if (existingMapping) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.CONFLICT,
+          message:
+            'Mapping already exists for this transaction type and purpose',
+          error: 'Conflict',
+        },
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    // Step 4: Create the transaction-purpose mapping
+    const mapping = await this.FxTranPurposeRepository.create({
+      transaction_type_id: dto.transaction_type_id,
+      purpose_id: purpose.id,
+      created_by: dto.created_by,
+    });
+
+    return {
+      purpose,
+      mapping,
+    };
   }
 }

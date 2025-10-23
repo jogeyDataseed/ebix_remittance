@@ -10,6 +10,7 @@ import {
   Req,
   HttpStatus,
   Res,
+  HttpException,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { FxTransactionPurposeMapService } from '../../services/fx_transaction-purpose-map/fx_transaction-purpose-map.service';
@@ -106,5 +107,40 @@ export class FxTransactionPurposeMapController {
       statusCode: HttpStatus.OK,
       message: 'Transaction purpose mapping deleted successfully',
     });
+  }
+
+  // fx-transaction-purpose-map.controller.ts
+
+  // @UseGuards(JwtGuard)
+  @Post('purpose-mapping')
+  async createPurposeAndMapping(
+    @Req() req: Request,
+    @Body() body,
+    @Res() res: Response,
+  ) {
+    const userId = (req as any).user?.sub;
+    body.created_by = userId;
+    body.updated_by = userId;
+
+    try {
+      const result =
+        await this.fxTransactionPurposeMapservice.createPurposeAndMapping(body);
+
+      return res.status(HttpStatus.CREATED).json({
+        statusCode: HttpStatus.CREATED,
+        message: 'Purpose and transaction mapping created successfully',
+        data: result,
+      });
+    } catch (error) {
+      throw new HttpException(
+        {
+          statusCode: error.status || HttpStatus.BAD_REQUEST,
+          message:
+            error.response?.message || 'Error creating purpose or mapping',
+          error: error.message,
+        },
+        error.status || HttpStatus.BAD_REQUEST,
+      );
+    }
   }
 }
