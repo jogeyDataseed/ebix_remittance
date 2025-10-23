@@ -381,6 +381,7 @@ export class RemUserService {
         'phone_number',
         'product_types',
         'is_active',
+        'is_blocked',
         'created_at',
       ],
     });
