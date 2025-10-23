@@ -267,14 +267,22 @@ export class RemUserService {
       });
       if (existing) throw new ConflictException('Email already exists');
 
+      const isActive = dto.is_active ?? true;
+      const isBlocked = dto.is_blocked ?? false;
+
+      if (isActive && isBlocked) {
+        throw new BadRequestException(
+          'A user cannot be both active and blocked.',
+        );
+      }
       const user = await this.userModel.create({
         full_name: dto.full_name,
         phone_number: dto.phone_number,
         product_types: dto.product_types,
         email: dto.email,
         password: await bcrypt.hash(dto.password, 10),
-        is_active: dto.is_active ?? true,
-        is_blocked: dto.is_blocked ?? false,
+        is_active: isBlocked ? false : isActive,
+        is_blocked: isActive ? false : isBlocked,
         created_at: new Date(),
       });
 
@@ -399,6 +407,16 @@ export class RemUserService {
       });
       if (existing) throw new ConflictException('Email already exists');
 
+      const isActive = dto.is_active ?? true;
+      const isBlocked = dto.is_blocked ?? false;
+
+      // Enforce mutual exclusivity
+      if (isActive && isBlocked) {
+        throw new BadRequestException(
+          'A user cannot be both active and blocked.',
+        );
+      }
+
       const user = await this.userModel.create({
         email: dto.email,
         full_name: dto.full_name,
@@ -407,8 +425,8 @@ export class RemUserService {
         address_state: dto.address_state,
         address_branch: dto.address_branch,
         password: await bcrypt.hash(dto.password, 10),
-        is_active: dto.is_active ?? true,
-        is_blocked: dto.is_blocked ?? false,
+        is_active: isBlocked ? false : isActive,
+        is_blocked: isActive ? false : isBlocked,
         created_at: new Date(),
       });
 
@@ -520,13 +538,29 @@ export class RemUserService {
       }
 
       const updateData: any = {};
+
       if (dto.full_name) updateData.full_name = dto.full_name;
       if (dto.address_city) updateData.address_city = dto.address_city;
       if (dto.address_state) updateData.address_state = dto.address_state;
       if (dto.address_branch) updateData.address_branch = dto.address_branch;
       if (dto.phone_number) updateData.phone_number = dto.phone_number;
-      if (dto.password) updateData.password = dto.password;
-      if (dto.is_active !== undefined) updateData.is_active = dto.is_active;
+      if (dto.password)
+        updateData.password = await bcrypt.hash(dto.password, 10); // ensure hashing
+
+      // Handle mutually exclusive flags
+      if (dto.is_active !== undefined || dto.is_blocked !== undefined) {
+        const isActive = dto.is_active ?? user.is_active;
+        const isBlocked = dto.is_blocked ?? user.is_blocked;
+
+        if (isActive && isBlocked) {
+          throw new BadRequestException(
+            'A user cannot be both active and blocked.',
+          );
+        }
+
+        updateData.is_active = isBlocked ? false : isActive;
+        updateData.is_blocked = isActive ? false : isBlocked;
+      }
 
       await user.update(updateData);
 
@@ -590,10 +624,27 @@ export class RemUserService {
 
       const updateData: any = {};
 
+      // Basic field updates
       if (dto.full_name) updateData.full_name = dto.full_name;
       if (dto.phone_number) updateData.phone_number = dto.phone_number;
       if (dto.product_types) updateData.product_types = dto.product_types;
-      if (dto.is_active !== undefined) updateData.is_active = dto.is_active;
+
+      // Handle mutually exclusive is_active / is_blocked logic
+      if (dto.is_active !== undefined || dto.is_blocked !== undefined) {
+        const isActive = dto.is_active ?? user.is_active;
+        const isBlocked = dto.is_blocked ?? user.is_blocked;
+
+        // Validation: cannot be both true
+        if (isActive && isBlocked) {
+          throw new BadRequestException(
+            'A user cannot be both active and blocked.',
+          );
+        }
+
+        updateData.is_active = isBlocked ? false : isActive;
+        updateData.is_blocked = isActive ? false : isBlocked;
+      }
+
       if (dto.password) {
         updateData.password = await bcrypt.hash(dto.password, 10);
       }
