@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Body, Param, Patch } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Patch,
+  Query,
+} from '@nestjs/common';
 import { CurrencyRateService } from '../../services/currency_rates/currency_rates.service';
 import {
   CreateOrUpdateCurrencyRateDto,
@@ -16,8 +24,11 @@ export class CurrencyRateController {
   }
 
   @Get()
-  async getAllRates() {
-    return this.currencyRateService.getAllRates();
+  async getAllRates(
+    @Query('margin_type') marginType?: 'percentage' | 'number',
+  ) {
+    console.log('first', marginType);
+    return this.currencyRateService.getAllRates(marginType);
   }
 
   @Post('update-margin/:currencyCode')

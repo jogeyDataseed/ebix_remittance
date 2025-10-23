@@ -73,6 +73,18 @@ class BasicInformationDto {
   @IsNotEmpty()
   @IsString()
   password: string;
+
+  @IsNotEmpty()
+  @IsString()
+  entity_name: string;
+
+  @IsNotEmpty()
+  @IsString()
+  pan_no: string;
+
+  @IsNotEmpty()
+  @IsString()
+  date_of_incorporation: string;
 }
 
 class CompanyDetailsDto {

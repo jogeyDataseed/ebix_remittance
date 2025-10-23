@@ -209,3 +209,9 @@ CREATE TABLE holidays (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );
+
+
+ALTER TABLE agents
+ADD COLUMN entity_name VARCHAR(255),
+ADD COLUMN pan_no VARCHAR(255),
+ADD COLUMN date_of_incorporation VARCHAR(255),

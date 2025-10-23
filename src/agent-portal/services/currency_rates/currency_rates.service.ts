@@ -1,4 +1,11 @@
-import { Injectable, Logger, Inject, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  Inject,
+  NotFoundException,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { CurrencyRate } from '../../../database/models/currency_rates.model';
 import {
   CreateOrUpdateCurrencyRateDto,
@@ -67,8 +74,57 @@ export class CurrencyRateService {
     }
   }
 
-  async getAllRates(): Promise<CurrencyRate[]> {
-    return this.currencyRateModel.findAll();
+  // async getAllRates(): Promise<CurrencyRate[]> {
+  //   return this.currencyRateModel.findAll();
+  // }
+
+  // currency-rate.service.ts
+
+  async getAllRates(marginType?: 'percentage' | 'number'): Promise<any[]> {
+    const rates = await this.currencyRateModel.findAll();
+    if (!marginType) {
+      throw new HttpException(
+        'Please provide margin_type in query (percentage or number)',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    return rates.map((rate: any) => {
+      const margins = rate.time_wise_margin;
+
+      if (!margins || !margins.margin_type) {
+        throw new HttpException(
+          `Margin type missing for currency ${rate.currency_code}. Please add margin_type first.`,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      const storedType = margins.margin_type;
+
+      // If both same → return as-is
+      if (storedType === marginType) return rate;
+
+      const convertedMargin: any = { ...margins, margin_type: marginType };
+
+      // Convert only time-wise keys (skip non-time keys)
+      Object.keys(margins).forEach((key) => {
+        const isTimeSlot = /^\d+(\.\d+)?-\d+(\.\d+)?$/i.test(key);
+        if (!isTimeSlot) return;
+
+        const value = parseFloat(margins[key]);
+
+        if (storedType === 'number' && marginType === 'percentage') {
+          convertedMargin[key] = value / 100;
+        } else if (storedType === 'percentage' && marginType === 'number') {
+          convertedMargin[key] = value * 100;
+        }
+      });
+
+      return {
+        ...rate.toJSON(),
+        time_wise_margin: convertedMargin,
+      };
+    });
   }
 
   async updateRateMargin(

@@ -128,4 +128,16 @@ export class Agent extends Model<Agent> {
   //   constraints: false,
   // })
   // agent: Agent;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  entity_name?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  pan_no?: string;
+
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  date_of_incorporation?: string;
 }

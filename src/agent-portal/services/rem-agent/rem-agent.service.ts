@@ -109,6 +109,9 @@ export class AgentService {
         total_credit_days: basic.totalCreditDays,
         agent_eon_code: basic.agent_eon_code,
         agent_category: basic.agent_category,
+        entity_name: basic.entity_name,
+        pan_no: basic.pan_no,
+        date_of_incorporation: basic.date_of_incorporation,
 
         company_details: dto.companyDetails,
         finance_details: dto.financeDetails,
