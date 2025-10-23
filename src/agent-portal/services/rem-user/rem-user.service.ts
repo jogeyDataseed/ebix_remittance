@@ -384,6 +384,7 @@ export class RemUserService {
       phone_number: sc.phone_number,
       product_types: sc.product_types,
       is_active: sc.is_active,
+      is_blocked: sc.is_blocked,
       created_at: sc.created_at,
       agent_ids: sc.super_checker_mappings.map((m: any) => m.agent_id),
     }));
