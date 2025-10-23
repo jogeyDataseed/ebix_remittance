@@ -493,6 +493,7 @@ export class RemUserService {
       full_name: a.user?.full_name || '-',
       phone_number: a.user?.phone_number || '-',
       is_active: a.user?.is_active,
+      is_blocked: a.user?.is_blocked,
       email: a.user?.email || '-',
       address_state: a.user?.address_state || '-',
       address_city: a.user?.address_city || '-',
