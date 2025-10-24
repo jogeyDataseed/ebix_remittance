@@ -11,6 +11,7 @@ import {
   HttpStatus,
   Res,
   HttpException,
+  Put,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { FxTransactionPurposeMapService } from '../../services/fx_transaction-purpose-map/fx_transaction-purpose-map.service';
@@ -137,6 +138,41 @@ export class FxTransactionPurposeMapController {
           statusCode: error.status || HttpStatus.BAD_REQUEST,
           message:
             error.response?.message || 'Error creating purpose or mapping',
+          error: error.message,
+        },
+        error.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  @Put('purpose-mapping/:id')
+  async updatePurposeAndMapping(
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Body() body,
+    @Res() res: Response,
+  ) {
+    const userId = (req as any).user?.sub;
+    body.updated_by = userId;
+
+    try {
+      const result =
+        await this.fxTransactionPurposeMapservice.updatePurposeAndMapping(
+          id,
+          body,
+        );
+
+      return res.status(HttpStatus.OK).json({
+        statusCode: HttpStatus.OK,
+        message: result.message,
+        data: result.mapping,
+      });
+    } catch (error) {
+      throw new HttpException(
+        {
+          statusCode: error.status || HttpStatus.BAD_REQUEST,
+          message:
+            error.response?.message || 'Error updating purpose or mapping',
           error: error.message,
         },
         error.status || HttpStatus.BAD_REQUEST,

@@ -118,4 +118,52 @@ export class FxTransactionPurposeMapService {
       mapping,
     };
   }
+  async updatePurposeAndMapping(
+    id: string, // mapping ID
+    dto: {
+      purpose_name?: string;
+      purpose_code?: string;
+      transaction_type_id?: string;
+      updated_by: string;
+    },
+  ) {
+    // Step 1: Find existing mapping
+    const mapping = await this.FxTranPurposeRepository.findOne({
+      where: { id },
+      include: [{ model: this.purposeModel, as: 'purpose' }],
+    });
+
+    if (!mapping) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.NOT_FOUND,
+          message: 'Mapping not found',
+          error: 'Not Found',
+        },
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    // Step 2: Update purpose (if provided)
+    if (dto.purpose_name || dto.purpose_code) {
+      await mapping.purpose.update({
+        purpose_name: dto.purpose_name ?? mapping.purpose.purpose_name,
+        purpose_code: dto.purpose_code ?? mapping.purpose.purpose_code,
+        updated_by: dto.updated_by,
+      });
+    }
+
+    // Step 3: Update mapping (if transaction_type_id provided)
+    if (dto.transaction_type_id) {
+      mapping.transaction_type_id = dto.transaction_type_id;
+    }
+
+    mapping.updated_by = dto.updated_by;
+    await mapping.save();
+
+    return {
+      message: 'Purpose and transaction mapping updated successfully',
+      mapping,
+    };
+  }
 }
