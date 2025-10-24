@@ -12,6 +12,7 @@ import { RemUser } from 'src/database/models/rem-users.model';
 import * as bcrypt from 'bcryptjs';
 import { RemRole } from 'src/database/models/rem-roles.model';
 import { AgentUser } from 'src/database/models/rem-agent-users.model';
+import { UserRole } from 'src/database/models/rem-user-roles.model';
 
 @Injectable()
 export class AgentService {
@@ -27,6 +28,9 @@ export class AgentService {
 
     @Inject('REM_AGENT_USER_REPOSITORY')
     private readonly agentUserRepository: typeof AgentUser,
+
+    @Inject('REM_USER_ROLE_REPOSITORY')
+    private readonly userRoleRepository: typeof UserRole,
   ) {}
 
   async findAll(
@@ -138,6 +142,11 @@ export class AgentService {
         where: { role_name: 'agent_admin' },
       });
       if (!role) throw new NotFoundException(`AGENT_ADMIN role not found`);
+
+      await this.userRoleRepository.create({
+        user_id: user.id,
+        role_id: role.id,
+      });
 
       if (agent) {
         await this.agentUserRepository.create({

@@ -163,11 +163,13 @@ export class RemUserService {
       include: [
         {
           model: RemRole,
+          as: 'roles',
           through: { attributes: [] },
           attributes: ['id', 'role_name'],
         },
       ],
     });
+    console.log('first', user);
 
     if (!user) throw new UnauthorizedException('Invalid credentials');
 
@@ -418,23 +420,31 @@ export class RemUserService {
         );
       }
 
-      const user = await this.userModel.create({
-        email: dto.email,
-        full_name: dto.full_name,
-        phone_number: dto.phone_number,
-        address_city: dto.address_city,
-        address_state: dto.address_state,
-        address_branch: dto.address_branch,
-        password: await bcrypt.hash(dto.password, 10),
-        is_active: isBlocked ? false : isActive,
-        is_blocked: isActive ? false : isBlocked,
-        created_at: new Date(),
-      });
+      const user = await this.userModel.create(
+        {
+          email: dto.email,
+          full_name: dto.full_name,
+          phone_number: dto.phone_number,
+          address_city: dto.address_city,
+          address_state: dto.address_state,
+          address_branch: dto.address_branch,
+          password: await bcrypt.hash(dto.password, 10),
+          is_active: isBlocked ? false : isActive,
+          is_blocked: isActive ? false : isBlocked,
+          created_at: new Date(),
+        },
+        { returning: true },
+      );
 
       const role = await this.roleRepository.findOne({
         where: { role_name: dto.role },
       });
       if (!role) throw new NotFoundException(`${dto.role} role not found`);
+
+      await this.userRoleRepository.create({
+        user_id: user.id,
+        role_id: role.id,
+      });
 
       if (dto.agent_ids?.length) {
         await this.agentUserRepository.create({
