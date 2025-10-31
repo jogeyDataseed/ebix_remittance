@@ -1,4 +1,3 @@
-// src/agent-portal/controllers/crypto/crypto.controller.ts
 import {
   Controller,
   Post,
@@ -19,7 +18,6 @@ import { PartnerConfService } from '../../services/partner/partner-conf-service'
 export class CryptoTestController {
   constructor(private readonly partnerContext: PartnerConfService) {}
 
-  // Endpoint that expects encrypted input (uses AESEncryptionInterceptor)
   @UseInterceptors(AESEncryptionInterceptor)
   @Post('encrypted-endpoint')
   async encryptedEndpoint(@Body() body: any) {
@@ -30,7 +28,6 @@ export class CryptoTestController {
     };
   }
 
-  // Endpoint that converts plain text to encrypted format (uses PlainToEncryptedInterceptor)
   @UseInterceptors(PlainToEncryptedInterceptor)
   @Post('plain-to-encrypted')
   async plainToEncrypted(
@@ -42,7 +39,6 @@ export class CryptoTestController {
     };
   }
 
-  // Endpoint to decrypt encrypted payload back to plain text
   @Post('decrypt-to-plain')
   async decryptToPlain(
     @Body()
@@ -68,7 +64,6 @@ export class CryptoTestController {
         throw new BadRequestException('Missing partner_id in headers');
       }
 
-      // Load partner context and PEM content
       const span = opentracing.globalTracer().startSpan('decrypt-to-plain');
       const contextData = await this.partnerContext.loadContext(span, {
         partner_id: partnerId,
@@ -81,7 +76,6 @@ export class CryptoTestController {
 
       const pemContent = contextData.pemContent;
 
-      // Decrypt the AES key with RSA using partner's private key
       const aesKeyBuffer = crypto.privateDecrypt(
         {
           key: pemContent,
@@ -90,7 +84,6 @@ export class CryptoTestController {
         Buffer.from(encryptedPayload.encryptedKey, 'hex'),
       );
 
-      // Decrypt the data with AES
       const decipher = crypto.createDecipheriv(
         'aes-256-cbc',
         aesKeyBuffer,
@@ -116,7 +109,6 @@ export class CryptoTestController {
     }
   }
 
-  // Test endpoint that shows the complete flow
   @UseInterceptors(PlainToEncryptedInterceptor, AESEncryptionInterceptor)
   @Post('complete-flow')
   async completeFlow(@Body() body: any) {
@@ -127,7 +119,6 @@ export class CryptoTestController {
     };
   }
 
-  // GET endpoint example
   @UseInterceptors(PlainToEncryptedInterceptor, AESEncryptionInterceptor)
   @Get('test-get')
   async testGetEndpoint(@Query() query: any) {

@@ -30,14 +30,9 @@ import { Agent } from 'src/database/models/rem-agents.model';
 
 @ApiTags('Agent Corporate')
 @Controller('agent-corporates')
-// @ApiBearerAuth('access_token')
 export class AgentCorporateController {
   constructor(private readonly agentCorporateService: AgentCorporateService) {}
 
-  /**
-   * Get all corporate agents with optional filters
-   */
-  // @UseGuards(JwtGuard)
   @Get()
   @ApiOperation({ summary: 'Get all corporate agents with optional filtering' })
   @ApiResponse({
@@ -73,10 +68,6 @@ export class AgentCorporateController {
     }
   }
 
-  /**
-   * Get a single corporate agent by ID
-   */
-  // @UseGuards(JwtGuard)
   @Get(':id')
   @ApiOperation({ summary: 'Get a corporate agent by ID' })
   @ApiParam({ name: 'id', description: 'Agent Corporate ID', type: 'string' })
@@ -107,10 +98,6 @@ export class AgentCorporateController {
     }
   }
 
-  /**
-   * Create a new corporate agent
-   */
-  // @UseGuards(JwtGuard)
   @Post()
   @ApiOperation({ summary: 'Create a new corporate agent' })
   @ApiResponse({
@@ -148,10 +135,6 @@ export class AgentCorporateController {
     }
   }
 
-  /**
-   * Update a corporate agent
-   */
-  // @UseGuards(JwtGuard)
   @Put(':id')
   @ApiOperation({ summary: 'Update a corporate agent' })
   @ApiParam({ name: 'id', description: 'Agent Corporate ID', type: 'string' })

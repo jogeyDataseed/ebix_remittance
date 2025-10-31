@@ -146,7 +146,9 @@ export class FxTransPurposeDocumentsService {
     });
 
     // Transform Sequelize result to clean JSON
+
     const formatted = results.map((r) => ({
+      id: r.id,
       purpose_id: r.purpose?.id,
       purpose_name: r.purpose?.purpose_name,
       purpose_code: r.purpose?.purpose_code,

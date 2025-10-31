@@ -69,9 +69,7 @@ export class AgentUserController {
     }
   }
 
-  // @UseGuards(JwtGuard)
   @Post()
-  // @UseInterceptors(AESEncryptionInterceptor)
   @ApiOperation({ summary: 'Assign user to agent with role' })
   @ApiResponse({
     status: 201,

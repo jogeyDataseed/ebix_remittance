@@ -26,7 +26,7 @@ import { EkycRetrieveRequestDto } from '../../dto/ekyc-request.dto';
 import { OrdersService } from '../../services/order/order.service';
 import * as opentracing from 'opentracing';
 import { ApiLoggerService } from '../../services/api_logs/api_logs.service';
-// DTO for request body
+
 export class ConvertUrlsToBase64Dto {
   @ApiProperty({
     description: 'Array of file URLs to convert to Base64',
@@ -75,16 +75,13 @@ export class EkycController {
     const span = opentracing.globalTracer().startSpan('send-ekyc-link');
 
     try {
-      // 1. Validate headers
       await this.ordersService.validatePartnerHeaders(partner_id, api_key);
 
-      // 2. Call service method
       const response = await this.ekycService.sendEkycRequest(
         partner_id,
         partner_order_id,
       );
 
-      // 3. Handle successful response
       if (response.success) {
         const esignDetails =
           response.data?.result?.source_output?.esign_details || [];

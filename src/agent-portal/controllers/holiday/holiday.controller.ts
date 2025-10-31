@@ -1,4 +1,3 @@
-// src/modules/holiday/controllers/holiday.controller.ts
 import {
   Controller,
   Post,

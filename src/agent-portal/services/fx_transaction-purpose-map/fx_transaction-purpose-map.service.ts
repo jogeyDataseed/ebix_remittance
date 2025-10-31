@@ -12,7 +12,7 @@ export class FxTransactionPurposeMapService {
     @Inject('FX_PURPOSE_REPOSITORY')
     private readonly purposeModel: typeof FxPurpose,
 
-    @Inject('FX_TRANS_PURPOSE_MAP_REPOSITORY') // Change to Partner repository
+    @Inject('FX_TRANS_PURPOSE_MAP_REPOSITORY')
     private readonly FxTranPurposeRepository: typeof FxTransactionPurposeMap,
   ) {}
 
@@ -55,11 +55,9 @@ export class FxTransactionPurposeMapService {
 
     return results.map((item) => ({
       purpose: item.purpose,
-      transaction_purpose_map_id: item.id, // This is the ID of fx_transaction_purpose_map
+      transaction_purpose_map_id: item.id,
     }));
   }
-
-  // fx-transaction-purpose-map.service.ts
 
   async createPurposeAndMapping(dto: {
     purpose_name: string;
@@ -68,7 +66,6 @@ export class FxTransactionPurposeMapService {
     created_by: string;
     updated_by: string;
   }) {
-    // Step 1: Check if purpose already exists
     let purpose = await this.purposeModel.findOne({
       where: {
         purpose_name: dto.purpose_name,
@@ -76,7 +73,6 @@ export class FxTransactionPurposeMapService {
       },
     });
 
-    // Step 2: If not found, create a new purpose
     if (!purpose) {
       purpose = await this.purposeModel.create({
         purpose_name: dto.purpose_name,
@@ -86,7 +82,6 @@ export class FxTransactionPurposeMapService {
       });
     }
 
-    // Step 3: Check if mapping already exists
     const existingMapping = await this.FxTranPurposeRepository.findOne({
       where: {
         transaction_type_id: dto.transaction_type_id,
@@ -106,7 +101,6 @@ export class FxTransactionPurposeMapService {
       );
     }
 
-    // Step 4: Create the transaction-purpose mapping
     const mapping = await this.FxTranPurposeRepository.create({
       transaction_type_id: dto.transaction_type_id,
       purpose_id: purpose.id,
@@ -119,7 +113,7 @@ export class FxTransactionPurposeMapService {
     };
   }
   async updatePurposeAndMapping(
-    id: string, // mapping ID
+    id: string,
     dto: {
       purpose_name?: string;
       purpose_code?: string;
@@ -127,7 +121,6 @@ export class FxTransactionPurposeMapService {
       updated_by: string;
     },
   ) {
-    // Step 1: Find existing mapping
     const mapping = await this.FxTranPurposeRepository.findOne({
       where: { id },
       include: [{ model: this.purposeModel, as: 'purpose' }],
@@ -144,7 +137,6 @@ export class FxTransactionPurposeMapService {
       );
     }
 
-    // Step 2: Update purpose (if provided)
     if (dto.purpose_name || dto.purpose_code) {
       await mapping.purpose.update({
         purpose_name: dto.purpose_name ?? mapping.purpose.purpose_name,
@@ -153,7 +145,6 @@ export class FxTransactionPurposeMapService {
       });
     }
 
-    // Step 3: Update mapping (if transaction_type_id provided)
     if (dto.transaction_type_id) {
       mapping.transaction_type_id = dto.transaction_type_id;
     }

@@ -45,7 +45,6 @@ import { AESEncryptionInterceptor } from '../../../middleware/encryption/encrypt
 import { AnyArray } from 'mongoose';
 @ApiTags('Users')
 @Controller('rem-users')
-// @ApiBearerAuth('access_token') // 🔹 Must match the name used in Swagger setup
 export class RemUserController {
   constructor(
     private readonly userService: RemUserService,

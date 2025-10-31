@@ -110,9 +110,6 @@ export class FxTransactionPurposeMapController {
     });
   }
 
-  // fx-transaction-purpose-map.controller.ts
-
-  // @UseGuards(JwtGuard)
   @Post('purpose-mapping')
   async createPurposeAndMapping(
     @Req() req: Request,

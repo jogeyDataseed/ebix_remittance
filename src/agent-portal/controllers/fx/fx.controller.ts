@@ -26,9 +26,6 @@ export class FxController {
     private readonly apiLogger: ApiLoggerService,
   ) {}
 
-  // -------------------- PURPOSE --------------------
-
-  // @UseGuards(JwtGuard)
   @Post('purpose')
   async createPurpose(@Req() req: Request, @Body() body) {
     try {

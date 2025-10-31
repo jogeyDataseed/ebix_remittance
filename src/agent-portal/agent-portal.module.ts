@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { SharedModule } from '../shared/shared.module';
-import { AuthModule } from '../auth/auth.module'; // ✅ Import Auth Module
+import { AuthModule } from '../auth/auth.module';
 import { DatabaseModule } from '../database/database.module';
 import { UserController } from './controllers/user/user.controller';
 import { UserService } from '../agent-portal/services/user/user.service';

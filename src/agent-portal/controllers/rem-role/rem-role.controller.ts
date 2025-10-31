@@ -48,10 +48,6 @@ export class RemRoleController {
     }
   }
 
-  /** ================================
-   * 🔹 Create a New Role
-   * ================================ */
-  // @UseGuards(JwtGuard)
   @Post()
   @ApiOperation({ summary: 'Create a new role' })
   @ApiResponse({
@@ -84,11 +80,7 @@ export class RemRoleController {
     const span = tracer.startSpan('update-role-status');
 
     try {
-      return await this.roleService.updateRole(
-        span,
-        body.id, // ✅ Use directly from body
-        body, // ✅ Pass the entire `UpdateRoleDto`
-      );
+      return await this.roleService.updateRole(span, body.id, body);
     } finally {
       span.finish();
     }

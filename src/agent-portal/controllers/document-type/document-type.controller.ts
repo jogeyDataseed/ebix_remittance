@@ -49,7 +49,7 @@ export class DocumentTypeController {
       );
 
       return documentTypes.map((doc) => ({
-        document_type_id: doc.hashed_key, // Ensures UUID compatibility
+        document_type_id: doc.hashed_key,
         document_name: doc.name,
       }));
     } finally {
