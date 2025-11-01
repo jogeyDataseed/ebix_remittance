@@ -101,9 +101,16 @@ export class RemUserService {
       is_active: dto.is_active ?? true,
     });
 
-    if (dto.roleIds?.length) {
-      await user.$set('roles', dto.roleIds);
-    }
+    const role = await this.roleRepository.findOne({
+      where: { role_name: dto.role_name },
+    });
+    if (!role) throw new NotFoundException('SuperChecker role not found');
+
+    await this.userRoleRepository.create({
+      user_id: user.id,
+      role_id: role.id,
+    });
+
     if (dto.agentUserIds?.length) {
       await user.$set('agent_users', dto.agentUserIds);
     }

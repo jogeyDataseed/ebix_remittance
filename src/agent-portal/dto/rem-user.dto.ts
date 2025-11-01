@@ -27,6 +27,9 @@ export class CreateUserDto {
   @IsUUID('4', { each: true })
   roleIds?: string[];
 
+  @IsString()
+  role_name: string;
+
   @IsOptional()
   @IsUUID('4', { each: true })
   agentUserIds?: string[];
