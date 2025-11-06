@@ -70,15 +70,14 @@ export class DealBookingController {
     }
   }
 
-  //   @UseGuards(JwtGuard)
-  //   @Get()
-  //   @ApiOperation({ summary: 'Get all deals' })
-  //   async findAll(@Query() filters: Record<string, any>): Promise<DealBooking[]> {
-  //     const span = opentracing.globalTracer().startSpan('find-all-deals');
-  //     try {
-  //       return await this.service.findAll(span, filters);
-  //     } finally {
-  //       span.finish();
-  //     }
-  //   }
+  @Get()
+  @ApiOperation({ summary: 'Get all deals' })
+  async findAll(@Query() filters: Record<string, any>): Promise<DealBooking[]> {
+    const span = opentracing.globalTracer().startSpan('find-all-deals');
+    try {
+      return await this.service.findAll(span);
+    } finally {
+      span.finish();
+    }
+  }
 }

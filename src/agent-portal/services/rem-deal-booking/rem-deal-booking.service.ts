@@ -31,7 +31,6 @@ export class DealBookingService {
       fx_amount: dto.deal_amount,
       fx_currency: dto.currency_code,
       margin: dto.margin_amount,
-      deal_code: dto.deal_code,
       transaction_type: dto.transaction_type,
 
       // Status fields with defaults
@@ -58,6 +57,7 @@ export class DealBookingService {
     if (dto.purpose !== undefined) dealData.purpose = dto.purpose;
     if (dto.payee_name !== undefined) dealData.payee_name = dto.payee_name;
     if (dto.payee_pan !== undefined) dealData.payee_pan = dto.payee_pan;
+    if (dto.deal_code !== undefined) dealData.deal_code = dto.deal_code;
 
     // Handle date conversion
     if (dto.applicant_dob) {
@@ -163,6 +163,12 @@ export class DealBookingService {
       remarks: 'Deal submitted for approval',
     });
 
+    return deal;
+  }
+
+  async findAll(span: any): Promise<any> {
+    const deal = await DealBooking.findAll();
+    if (!deal) throw new NotFoundException('Deal not found');
     return deal;
   }
 }

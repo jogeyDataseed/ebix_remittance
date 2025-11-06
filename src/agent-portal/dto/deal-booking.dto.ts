@@ -39,8 +39,8 @@ export class CreateDealBookingDto {
 
   @ApiProperty({ example: 'DEAL-001' })
   @IsString()
-  @IsNotEmpty()
-  deal_code: string;
+  @IsOptional()
+  deal_code?: string;
 
   @ApiProperty({ example: 'user-123', required: false })
   @IsString()
