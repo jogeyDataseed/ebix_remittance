@@ -12,11 +12,11 @@ ADD COLUMN phone_number VARCHAR;
 ADD COLUMN address_city VARCHAR;
 ADD COLUMN address_state VARCHAR;
 ADD COLUMN address_branch VARCHAR;
+ADD COLUMN full_name VARCHAR;
+
 
 ALTER TABLE rem_users
 ADD COLUMN is_blocked BOOLEAN NOT NULL DEFAULT FALSE;
-
-
 
 
 
@@ -215,3 +215,138 @@ ALTER TABLE agents
 ADD COLUMN entity_name VARCHAR(255),
 ADD COLUMN pan_no VARCHAR(255),
 ADD COLUMN date_of_incorporation VARCHAR(255),
+
+
+
+CREATE TYPE document_type AS ENUM (
+    'PAN_CARD', 
+    'AADHAAR', 
+    'PASSPORT', 
+    'VISA', 
+    'EDUCATION_LOAN_DOCS', 
+    'PREVIOUS_TRANSACTION_PROOF', 
+    'INCOME_PROOF', 
+    'ADDRESS_PROOF', 
+    'OTHER'
+);
+
+
+CREATE TABLE deal_bookings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    temp_id VARCHAR(255) NOT NULL,
+    transaction_id VARCHAR(255),
+    status VARCHAR(50) NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED', 'PAYMENT_PENDING', 'PAYMENT_COMPLETED', 'PAYMENT_FAILED', 'COMPLETED', 'CANCELLED')),
+    booking_status VARCHAR(255) NOT NULL DEFAULT 'draft',
+    transaction_type VARCHAR(50) NOT NULL CHECK (transaction_type IN ('REMITTANCE', 'CARD', 'CURRENCY')),
+    kyc_status VARCHAR(50) NOT NULL DEFAULT 'PENDING' CHECK (kyc_status IN ('PENDING', 'VERIFIED', 'REJECTED')),
+    
+    -- Deal Details
+    settlement_rate DECIMAL(18,4),
+    customer_rate DECIMAL(18,4),
+    fx_amount DECIMAL(18,2),
+    fx_currency VARCHAR(255),
+    margin DECIMAL(18,2),
+    max_margin DECIMAL(18,2),
+    
+    -- KYC Details
+    applicant_name VARCHAR(255),
+    applicant_mobile VARCHAR(255),
+    applicant_pan VARCHAR(255),
+    applicant_dob DATE,
+    applicant_email VARCHAR(255),
+    payee_pan VARCHAR(255),
+    payee_dob DATE,
+    payee_name VARCHAR(255),
+    purpose VARCHAR(255),
+    source_of_funds VARCHAR(255),
+    paid_by VARCHAR(255),
+    
+    -- Financial Details
+    declared_education_loan_amount DECIMAL(18,2),
+    previous_transaction_amount DECIMAL(18,2),
+    declared_previous_amount DECIMAL(18,2),
+    total_transaction_amount_tcs DECIMAL(18,2),
+    remittance_charges DECIMAL(18,2),
+    retro_charges DECIMAL(18,2),
+    other_charges DECIMAL(18,2),
+    transaction_amount DECIMAL(18,2),
+    total_gst_amount DECIMAL(18,2),
+    total_inr_amount DECIMAL(18,2),
+    tcs DECIMAL(18,2),
+    total_payable_amount DECIMAL(18,2),
+    beneficiary_amount DECIMAL(18,2),
+    valuation_date DATE,
+    nostro_charges_type VARCHAR(255),
+    nostro_charges_amount DECIMAL(18,2),
+    
+    -- Payment Details
+    payment_status VARCHAR(50) DEFAULT 'PENDING' CHECK (payment_status IN ('PENDING', 'SUCCESS', 'FAILED', 'REFUNDED')),
+    payment_reference VARCHAR(255),
+    payment_date DATE,
+    
+    -- Audit Fields
+    created_by VARCHAR(255) NOT NULL,
+    approved_by VARCHAR(255),
+    approved_at TIMESTAMP,
+    rejection_reason TEXT,
+    
+    -- Timestamps
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+CREATE TABLE deal_documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deal_booking_id UUID NOT NULL,
+    document_type document_type NOT NULL,
+    document_name VARCHAR(255) NOT NULL,
+    file_path VARCHAR(255) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(255),
+    file_size INTEGER,
+    remarks TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    
+    -- Foreign key constraint
+    CONSTRAINT fk_deal_documents_booking 
+        FOREIGN KEY (deal_booking_id) 
+        REFERENCES deal_bookings(id) 
+        ON DELETE CASCADE
+);
+
+-- Create indexes for better performance
+CREATE INDEX idx_deal_documents_booking_id ON deal_documents(deal_booking_id);
+CREATE INDEX idx_deal_documents_document_type ON deal_documents(document_type);
+CREATE INDEX idx_deal_documents_created_at ON deal_documents(created_at);
+
+CREATE TYPE audit_action AS ENUM (
+    'CREATED',
+    'UPDATED',
+    'SUBMITTED',
+    'APPROVED',
+    'REJECTED',
+    'PAYMENT_INITIATED',
+    'PAYMENT_SUCCESS',
+    'PAYMENT_FAILED',
+    'CANCELLED'
+);
+
+CREATE TABLE deal_audit_trails (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deal_booking_id UUID NOT NULL,
+    action audit_action NOT NULL,
+    performed_by VARCHAR(255) NOT NULL,
+    remarks TEXT,
+    old_values JSONB,
+    new_values JSONB,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    
+    -- Foreign key constraint
+    CONSTRAINT fk_deal_audit_trails_booking 
+        FOREIGN KEY (deal_booking_id) 
+        REFERENCES deal_bookings(id) 
+        ON DELETE CASCADE
+);

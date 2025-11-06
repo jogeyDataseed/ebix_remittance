@@ -30,6 +30,9 @@ import { UserRole } from './rem-user-roles.model';
 import { AgentCorporate } from './rem-agent-corporate.model';
 import { CurrencyRate } from './currency_rates.model';
 import { Holiday } from './holiday.model';
+import { DealBooking } from './deal-bookings';
+import { DealDocument } from './deal-document.model';
+import { DealAuditTrail } from './deal-audit-trail.model';
 
 export const models = [
   Role,
@@ -64,4 +67,7 @@ export const models = [
   AgentCorporate,
   CurrencyRate,
   Holiday,
+  DealBooking,
+  DealDocument,
+  DealAuditTrail,
 ];

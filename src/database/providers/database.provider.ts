@@ -23,6 +23,8 @@ export const databaseProviders = [
         username: config.get('PGUSER'),
         password: config.get('PGPASSWORD'),
         logging: (msg) => {
+          console.log('msg', msg);
+          logger.info(msg);
           if (config.get('NODE_ENV') === NODE_ENV_VALUES.DEVELOPMENT) {
             logger.info(msg);
           }

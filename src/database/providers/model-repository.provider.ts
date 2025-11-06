@@ -29,6 +29,9 @@ import { SuperCheckerMapping } from '../models/rem-superchecker-agents.model';
 import { AgentCorporate } from '../models/rem-agent-corporate.model';
 import { CurrencyRate } from '../models/currency_rates.model';
 import { Holiday } from '../models/holiday.model';
+import { DealBooking } from '../models/deal-bookings';
+import { DealDocument } from '../models/deal-document.model';
+import { DealAuditTrail } from '../models/deal-audit-trail.model';
 export const repositoryProviders = [
   {
     provide: 'USER_REPOSITORY',
@@ -159,5 +162,18 @@ export const repositoryProviders = [
   {
     provide: 'HOLIDAY_REPOSITORY',
     useValue: Holiday,
+  },
+  {
+    provide: 'DEAL_BOOKING_REPOSITORY',
+    useValue: DealBooking,
+  },
+
+  {
+    provide: 'DEAL_DOCUMENT_REPOSITORY',
+    useValue: DealDocument,
+  },
+  {
+    provide: 'DEAL_AUDIT_TRIAL_REPOSITORY',
+    useValue: DealAuditTrail,
   },
 ];

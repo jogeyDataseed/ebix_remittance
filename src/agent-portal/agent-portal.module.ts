@@ -61,6 +61,8 @@ import { CurrencyRateController } from './controllers/currency-rate/currency-rat
 import { CurrencyRateService } from './services/currency_rates/currency_rates.service';
 import { HolidayService } from './services/holiday/holiday.service';
 import { HolidayController } from './controllers/holiday/holiday.controller';
+import { DealBookingController } from './controllers/rem-deal-booking/rem-deal-booking.controller';
+import { DealBookingService } from './services/rem-deal-booking/rem-deal-booking.service';
 
 @Module({
   imports: [
@@ -98,6 +100,7 @@ import { HolidayController } from './controllers/holiday/holiday.controller';
     AgentCorporateController,
     CurrencyRateController,
     HolidayController,
+    DealBookingController,
   ],
   providers: [
     PartnerService,
@@ -129,6 +132,7 @@ import { HolidayController } from './controllers/holiday/holiday.controller';
     AgentCorporateService,
     CurrencyRateService,
     HolidayService,
+    DealBookingService,
   ],
   exports: [
     PartnerService,
@@ -161,6 +165,7 @@ import { HolidayController } from './controllers/holiday/holiday.controller';
     AgentCorporateService,
     CurrencyRateService,
     HolidayService,
+    DealBookingService,
   ],
 })
 export class AgentPortalModule {}
