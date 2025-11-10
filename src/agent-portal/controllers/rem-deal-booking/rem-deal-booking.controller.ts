@@ -6,6 +6,7 @@ import {
   Body,
   Query,
   UseGuards,
+  BadRequestException,
 } from '@nestjs/common';
 import { DealBookingService } from '../../services/rem-deal-booking/rem-deal-booking.service';
 import { DealBooking } from '../../../database/models/deal-bookings';
@@ -76,6 +77,18 @@ export class DealBookingController {
     const span = opentracing.globalTracer().startSpan('find-all-deals');
     try {
       return await this.service.findAll(span);
+    } finally {
+      span.finish();
+    }
+  }
+
+  @Post('calculateTcs')
+  @ApiOperation({ summary: 'calculateTcs' })
+  async calculateTcs(@Body() dto: any): Promise<any> {
+    const span = opentracing.globalTracer().startSpan('update-payment-status');
+    try {
+      console.log('first', dto);
+      return await this.service.calculateTCS(span, dto);
     } finally {
       span.finish();
     }

@@ -11,6 +11,7 @@ import {
   PaymentStatus,
   KycStatus,
 } from '../../../database/models/deal-bookings';
+import axios, { AxiosError } from 'axios';
 import {
   DealAuditTrail,
   AuditAction,
@@ -18,6 +19,7 @@ import {
 import { CreateDealBookingDto } from '../../dto/deal-booking.dto';
 import { UpdateDealBookingDto } from '../../dto/deal-booking.dto';
 import { ApproveDealDto } from '../../dto/deal-booking.dto';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class DealBookingService {
@@ -170,5 +172,38 @@ export class DealBookingService {
     const deal = await DealBooking.findAll();
     if (!deal) throw new NotFoundException('Deal not found');
     return deal;
+  }
+
+  async calculateTCS(span: any, dto: any): Promise<any> {
+    const childSpan = span
+      .tracer()
+      .startSpan('calculate-tcs', { childOf: span });
+
+    try {
+      const tcsRequest: any = {
+        Userid: process.env.TCS_USER_ID,
+        Token: process.env.TCS_TOKEN,
+        RemitterPan: dto.remitterPan,
+        CurrentBillAmount: dto.currentBillAmount,
+        Purpose: dto.purpose,
+        DeclareAmount: dto.declareAmount,
+        LoanAmount: dto.loanAmount || 0,
+      };
+
+      const response = await axios.post(process.env.TCS_API_URL, tcsRequest, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        timeout: 30000, // ✅ Correct place for timeout
+      });
+
+      return response.data; // return only data, not full Axios response
+    } catch (error: any) {
+      throw new BadRequestException(
+        `TCS calculation failed: ${error.message || 'Unknown error'}`,
+      );
+    } finally {
+      childSpan.finish(); // ✅ Always close span
+    }
   }
 }
