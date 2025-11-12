@@ -350,3 +350,149 @@ CREATE TABLE deal_audit_trails (
         REFERENCES deal_bookings(id) 
         ON DELETE CASCADE
 );
+
+
+CREATE TABLE rem_deal_bookings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    temp_id VARCHAR(255) NOT NULL UNIQUE,
+    
+    -- Basic Deal Information
+    deal_code VARCHAR(100) NOT NULL UNIQUE,
+    transaction_type VARCHAR(50) NOT NULL CHECK (transaction_type IN ('REMITTANCE', 'CARD', 'CURRENCY')),
+    
+    -- Financial Details
+    currency_code VARCHAR(10) NOT NULL,
+    deal_amount DECIMAL(18,2) NOT NULL,
+    margin_amount DECIMAL(18,2),
+    settlement_rate DECIMAL(18,4),
+    customer_rate DECIMAL(18,4),
+    
+   
+    booking_status VARCHAR(50) NOT NULL DEFAULT 'draft',
+    
+   
+    
+    -- Audit Fields
+    created_by VARCHAR(255) NOT NULL,
+    approved_by VARCHAR(255),
+    approved_at TIMESTAMP,
+    rejection_reason TEXT,
+    
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE rem_deal_bookings
+ALTER COLUMN deal_code DROP NOT NULL;
+
+
+CREATE TABLE rem_transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    transaction_id VARCHAR(255) NOT NULL UNIQUE, -- Final transaction ID
+    deal_booking_id UUID NOT NULL REFERENCES rem_deal_bookings(id) ON DELETE CASCADE,
+    
+    -- Transaction Financials
+    fx_amount DECIMAL(18,2) NOT NULL,
+    fx_currency VARCHAR(10) NOT NULL,
+    transaction_amount DECIMAL(18,2),
+    total_payable_amount DECIMAL(18,2),
+    beneficiary_amount DECIMAL(18,2),
+    
+    -- Charges & Taxes
+    remittance_charges DECIMAL(18,2),
+    other_charges DECIMAL(18,2),
+    total_gst_amount DECIMAL(18,2),
+    total_inr_amount DECIMAL(18,2),
+    tcs DECIMAL(18,2),
+    nostro_charges_type VARCHAR(100),
+    nostro_charges_amount DECIMAL(18,2),
+    
+    -- Transaction Status
+    transaction_status VARCHAR(50) NOT NULL,
+    kyc_status VARCHAR(50) NOT NULL ,
+    
+    -- Additional Details
+    valuation_date DATE,
+    purpose VARCHAR(255),
+    source_of_funds VARCHAR(100),
+    
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE rem_customer_kyc_details (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    transaction_id UUID NOT NULL,
+    
+    -- Applicant Details
+    applicant_name VARCHAR(255) NOT NULL,
+    applicant_email VARCHAR(255),
+    applicant_mobile VARCHAR(20) NOT NULL,
+    applicant_pan VARCHAR(20),
+    applicant_dob DATE,
+    
+    -- Payee/Beneficiary Details
+    payee_name VARCHAR(255),
+    payee_pan VARCHAR(20),
+    payee_dob DATE,
+    
+    -- Additional Information
+    declared_education_loan_amount DECIMAL(18,2),
+    previous_transaction_amount DECIMAL(18,2),
+    declared_previous_amount DECIMAL(18,2),
+    total_transaction_amount_tcs DECIMAL(18,2),
+    paid_by VARCHAR(100),
+    
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE rem_transaction_documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    transaction_id UUID NOT NULL ,
+    
+    document_type VARCHAR(50) NOT NULL CHECK (document_type IN (
+        'PAN_CARD', 'AADHAAR', 'PASSPORT', 'VISA', 'EDUCATION_LOAN_DOCS',
+        'PREVIOUS_TRANSACTION_PROOF', 'INCOME_PROOF', 'ADDRESS_PROOF', 'OTHER'
+    )),
+    document_name VARCHAR(255) NOT NULL,
+    file_path VARCHAR(255) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(100),
+    file_size INTEGER,
+    verification_status VARCHAR(50) DEFAULT 'PENDING' CHECK (verification_status IN ('PENDING', 'VERIFIED', 'REJECTED')),
+    verified_by VARCHAR(255),
+    verified_at TIMESTAMP,
+    rejection_reason TEXT,
+    remarks TEXT,
+    
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE rem_payment_records (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deal_booking_id UUID NOT NULL ,
+    
+    payment_method VARCHAR(50) NOT NULL CHECK (payment_method IN ('UPI', 'QR_CODE', 'BANK_CHALLAN', 'NET_BANKING')),
+    payment_reference VARCHAR(255) NOT NULL,
+    amount DECIMAL(18,2) NOT NULL,
+    payment_status VARCHAR(50) NOT NULL CHECK (payment_status IN ('INITIATED', 'SUCCESS', 'FAILED', 'PENDING_VERIFICATION')),
+    
+    -- For UPI/QR
+    upi_id VARCHAR(255),
+    qr_code_data TEXT,
+    
+    -- For Bank Challan
+    bank_name VARCHAR(255),
+    branch_name VARCHAR(255),
+    challan_number VARCHAR(255),
+    challan_date DATE,
+    verified_by VARCHAR(255),
+    verified_at TIMESTAMP,
+    
+    payment_gateway_response JSONB,
+    
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

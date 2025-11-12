@@ -1,96 +1,125 @@
+// src/controllers/rem-deal-booking.controller.ts
 import {
   Controller,
   Get,
   Post,
   Put,
   Body,
-  Query,
+  Param,
+  ParseUUIDPipe,
   UseGuards,
-  BadRequestException,
+  Req,
 } from '@nestjs/common';
-import { DealBookingService } from '../../services/rem-deal-booking/rem-deal-booking.service';
-import { DealBooking } from '../../../database/models/deal-bookings';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { RemDealBookingService } from '../../services/rem-deal-booking/rem-deal-booking.service';
 import {
-  CreateDealBookingDto,
-  UpdateDealBookingDto,
-  ApproveDealDto,
-} from '../../dto/deal-booking.dto';
-import * as opentracing from 'opentracing';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
-import { JwtGuard } from '../../../auth/jwt.guard';
+  CreateRemDealDto,
+  CreateRemDealResponseDto,
+} from '../../dto/rem-deal-booking.dto';
+import { RemDealBooking } from '../../../database/models/rem-deal-booking.model';
+import { RemTransaction } from '../../../database/models/rem-transaction.model';
+import { RemPaymentRecord } from '../../../database/models/rem-payment-record.model';
+import { JwtAuthService } from 'src/auth/jwt-auth.service';
+import { JwtGuard } from 'src/auth/jwt.guard';
 
-@ApiTags('Deal Booking')
-@Controller('deal-booking')
-@ApiBearerAuth('access_token')
-export class DealBookingController {
-  constructor(private readonly service: DealBookingService) {}
+@ApiTags('Remittance Deal Bookings')
+@Controller('remittance/deals')
+export class RemDealBookingController {
+  constructor(private readonly dealService: RemDealBookingService) {}
 
-  // @UseGuards(JwtGuard)
-  @Post()
-  @ApiOperation({ summary: 'Create a new deal (draft)' })
+  @UseGuards(JwtGuard)
+  @Post('complete')
+  @ApiOperation({
+    summary: 'Create a complete remittance deal with all related data',
+  })
   @ApiResponse({
     status: 201,
-    description: 'Deal created successfully',
-    type: DealBooking,
+    description: 'Complete deal created successfully',
+    type: CreateRemDealResponseDto,
   })
-  async createDeal(@Body() dto: CreateDealBookingDto): Promise<DealBooking> {
-    const span = opentracing.globalTracer().startSpan('create-deal');
-    try {
-      return await this.service.createDeal(span, dto);
-    } finally {
-      span.finish();
-    }
-  }
-
-  @UseGuards(JwtGuard)
-  @Put('approve')
-  @ApiOperation({ summary: 'Approve deal (generate transaction ID)' })
-  async approveDeal(@Body() dto: ApproveDealDto): Promise<DealBooking> {
-    const span = opentracing.globalTracer().startSpan('approve-deal');
-    try {
-      return await this.service.approveDeal(span, dto);
-    } finally {
-      span.finish();
-    }
-  }
-
-  @UseGuards(JwtGuard)
-  @Put('payment')
-  @ApiOperation({ summary: 'Update payment/kyc status' })
-  async updatePayment(@Body() dto: UpdateDealBookingDto): Promise<DealBooking> {
-    const span = opentracing.globalTracer().startSpan('update-payment-status');
-    try {
-      return await this.service.updatePaymentStatus(span, dto);
-    } finally {
-      span.finish();
-    }
+  async createCompleteDeal(
+    @Req() req: Request,
+    @Body() dto: CreateRemDealDto,
+  ): Promise<CreateRemDealResponseDto> {
+    const makerId = (req as any).user?.sub;
+    dto.created_by = makerId;
+    return await this.dealService.createCompleteDeal(dto);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all deals' })
-  async findAll(@Query() filters: Record<string, any>): Promise<DealBooking[]> {
-    const span = opentracing.globalTracer().startSpan('find-all-deals');
-    try {
-      return await this.service.findAll(span);
-    } finally {
-      span.finish();
-    }
+  @ApiOperation({
+    summary: 'Get all complete remittance deal bookings with relations',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'List of complete deals',
+    type: [RemDealBooking],
+  })
+  async getAllCompleteDeals(): Promise<RemDealBooking[]> {
+    return await this.dealService.getAllCompleteDeals();
   }
 
-  @Post('calculateTcs')
-  @ApiOperation({ summary: 'calculateTcs' })
-  async calculateTcs(@Body() dto: any): Promise<any> {
-    const span = opentracing.globalTracer().startSpan('update-payment-status');
-    try {
-      console.log('first', dto);
-      return await this.service.calculateTCS(span, dto);
-    } finally {
-      span.finish();
-    }
+  @Get(':id/complete')
+  @ApiOperation({ summary: 'Get complete deal by ID with all relations' })
+  @ApiParam({ name: 'id', type: String })
+  @ApiResponse({ status: 200, description: 'Complete deal details' })
+  async getCompleteDeal(@Param('id', ParseUUIDPipe) id: string): Promise<any> {
+    return await this.dealService.getCompleteDeal(id);
+  }
+
+  @Put(':id/status')
+  @ApiOperation({ summary: 'Update deal booking status' })
+  @ApiParam({ name: 'id', type: String })
+  @ApiResponse({
+    status: 200,
+    description: 'Deal status updated',
+    type: RemDealBooking,
+  })
+  async updateDealStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('status') status: string,
+    @Body('approvedBy') approvedBy?: string,
+  ): Promise<RemDealBooking> {
+    return await this.dealService.updateDealStatus(id, status, approvedBy);
+  }
+
+  @Put('transactions/:transactionId/status')
+  @ApiOperation({ summary: 'Update transaction status' })
+  @ApiParam({ name: 'transactionId', type: String })
+  @ApiResponse({
+    status: 200,
+    description: 'Transaction status updated',
+    type: RemTransaction,
+  })
+  async updateTransactionStatus(
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body('status') status: string,
+    @Body('kycStatus') kycStatus?: string,
+  ): Promise<RemTransaction> {
+    return await this.dealService.updateTransactionStatus(
+      transactionId,
+      status,
+      kycStatus,
+    );
+  }
+
+  @Put('payments/:paymentId/status')
+  @ApiOperation({ summary: 'Update payment status' })
+  @ApiParam({ name: 'paymentId', type: String })
+  @ApiResponse({
+    status: 200,
+    description: 'Payment status updated',
+    type: RemPaymentRecord,
+  })
+  async updatePaymentStatus(
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+    @Body('status') status: string,
+    @Body('verifiedBy') verifiedBy?: string,
+  ): Promise<RemPaymentRecord> {
+    return await this.dealService.updatePaymentStatus(
+      paymentId,
+      status,
+      verifiedBy,
+    );
   }
 }

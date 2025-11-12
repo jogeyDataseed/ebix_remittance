@@ -32,6 +32,11 @@ import { Holiday } from '../models/holiday.model';
 import { DealBooking } from '../models/deal-bookings';
 import { DealDocument } from '../models/deal-document.model';
 import { DealAuditTrail } from '../models/deal-audit-trail.model';
+import { RemCustomerKycDetail } from '../models/rem-customer-kyc-detail.model';
+import { RemDealBooking } from '../models/rem-deal-booking.model';
+import { RemTransactionDocument } from '../models/rem-transaction-document.model';
+import { RemTransaction } from '../models/rem-transaction.model';
+import { RemPaymentRecord } from '../models/rem-payment-record.model';
 export const repositoryProviders = [
   {
     provide: 'USER_REPOSITORY',
@@ -163,17 +168,33 @@ export const repositoryProviders = [
     provide: 'HOLIDAY_REPOSITORY',
     useValue: Holiday,
   },
-  {
-    provide: 'DEAL_BOOKING_REPOSITORY',
-    useValue: DealBooking,
-  },
+  // {
+  //   provide: 'DEAL_BOOKING_REPOSITORY',
+  //   useValue: DealBooking,
+  // },
 
+  // {
+  //   provide: 'DEAL_DOCUMENT_REPOSITORY',
+  //   useValue: DealDocument,
+  // },
   {
-    provide: 'DEAL_DOCUMENT_REPOSITORY',
-    useValue: DealDocument,
+    provide: 'REM_PAYMENT_REPOSITORY',
+    useValue: RemPaymentRecord,
   },
   {
-    provide: 'DEAL_AUDIT_TRIAL_REPOSITORY',
-    useValue: DealAuditTrail,
+    provide: 'REM_TRANSACTION_REPOSITORY',
+    useValue: RemTransaction,
+  },
+  {
+    provide: 'REM_TRANSACTION_DOCUMENT_REPOSITORY',
+    useValue: RemTransactionDocument,
+  },
+  {
+    provide: 'REM_DEAL_REPOSITORY',
+    useValue: RemDealBooking,
+  },
+  {
+    provide: 'REM_CUSTOMER_KYC_REPOSITORY',
+    useValue: RemCustomerKycDetail,
   },
 ];

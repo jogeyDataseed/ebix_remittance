@@ -61,8 +61,14 @@ import { CurrencyRateController } from './controllers/currency-rate/currency-rat
 import { CurrencyRateService } from './services/currency_rates/currency_rates.service';
 import { HolidayService } from './services/holiday/holiday.service';
 import { HolidayController } from './controllers/holiday/holiday.controller';
-import { DealBookingController } from './controllers/rem-deal-booking/rem-deal-booking.controller';
-import { DealBookingService } from './services/rem-deal-booking/rem-deal-booking.service';
+import {
+  // DealBookingController,
+  RemDealBookingController,
+} from './controllers/rem-deal-booking/rem-deal-booking.controller';
+import { DealBookingService } from './services/rem-deal-booking1/rem-deal-booking.service';
+import { RemDealBookingService } from './services/rem-deal-booking/rem-deal-booking.service';
+import { RemTransactionDocumentController } from './controllers/rem-transaction-document/rem-transaction-document.controller';
+import { RemTransactionDocumentService } from './services/rem-transaction-document/rem-transaction-document.service';
 
 @Module({
   imports: [
@@ -100,7 +106,9 @@ import { DealBookingService } from './services/rem-deal-booking/rem-deal-booking
     AgentCorporateController,
     CurrencyRateController,
     HolidayController,
-    DealBookingController,
+    // DealBookingController,
+    RemDealBookingController,
+    RemTransactionDocumentController,
   ],
   providers: [
     PartnerService,
@@ -132,7 +140,9 @@ import { DealBookingService } from './services/rem-deal-booking/rem-deal-booking
     AgentCorporateService,
     CurrencyRateService,
     HolidayService,
-    DealBookingService,
+    // DealBookingService,
+    RemDealBookingService,
+    RemTransactionDocumentService,
   ],
   exports: [
     PartnerService,
@@ -165,7 +175,9 @@ import { DealBookingService } from './services/rem-deal-booking/rem-deal-booking
     AgentCorporateService,
     CurrencyRateService,
     HolidayService,
-    DealBookingService,
+    // DealBookingService,
+    RemDealBookingService,
+    RemTransactionDocumentService,
   ],
 })
 export class AgentPortalModule {}

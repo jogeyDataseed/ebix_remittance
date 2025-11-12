@@ -33,6 +33,11 @@ import { Holiday } from './holiday.model';
 import { DealBooking } from './deal-bookings';
 import { DealDocument } from './deal-document.model';
 import { DealAuditTrail } from './deal-audit-trail.model';
+import { RemCustomerKycDetail } from './rem-customer-kyc-detail.model';
+import { RemDealBooking } from './rem-deal-booking.model';
+import { RemPaymentRecord } from './rem-payment-record.model';
+import { RemTransaction } from './rem-transaction.model';
+import { RemTransactionDocument } from './rem-transaction-document.model';
 
 export const models = [
   Role,
@@ -70,4 +75,9 @@ export const models = [
   DealBooking,
   DealDocument,
   DealAuditTrail,
+  RemCustomerKycDetail,
+  RemDealBooking,
+  RemPaymentRecord,
+  RemTransaction,
+  RemTransactionDocument,
 ];
