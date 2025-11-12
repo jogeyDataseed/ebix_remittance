@@ -19,8 +19,9 @@ import {
 import { RemDealBooking } from '../../../database/models/rem-deal-booking.model';
 import { RemTransaction } from '../../../database/models/rem-transaction.model';
 import { RemPaymentRecord } from '../../../database/models/rem-payment-record.model';
-import { JwtAuthService } from 'src/auth/jwt-auth.service';
 import { JwtGuard } from 'src/auth/jwt.guard';
+
+import * as opentracing from 'opentracing';
 
 @ApiTags('Remittance Deal Bookings')
 @Controller('remittance/deals')
@@ -121,5 +122,15 @@ export class RemDealBookingController {
       status,
       verifiedBy,
     );
+  }
+  @Post('calculateTcs')
+  @ApiOperation({ summary: 'calculateTcs' })
+  async calculateTcs(@Body() dto: any): Promise<any> {
+    const span = opentracing.globalTracer().startSpan('calculate tcs');
+    try {
+      return await this.dealService.calculateTCS(span, dto);
+    } finally {
+      span.finish();
+    }
   }
 }
