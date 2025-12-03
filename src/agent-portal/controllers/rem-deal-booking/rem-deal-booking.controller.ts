@@ -15,6 +15,8 @@ import { RemDealBookingService } from '../../services/rem-deal-booking/rem-deal-
 import {
   CreateRemDealDto,
   CreateRemDealResponseDto,
+  GstTcsDto,
+  NewTcsDto,
 } from '../../dto/rem-deal-booking.dto';
 import { RemDealBooking } from '../../../database/models/rem-deal-booking.model';
 import { RemTransaction } from '../../../database/models/rem-transaction.model';
@@ -129,6 +131,27 @@ export class RemDealBookingController {
     const span = opentracing.globalTracer().startSpan('calculate tcs');
     try {
       return await this.dealService.calculateTCS(span, dto);
+    } finally {
+      span.finish();
+    }
+  }
+
+  @Post('new-tcs')
+  @ApiOperation({ summary: 'calculateTcs' })
+  async getNewTcsResult(@Body() dto: NewTcsDto): Promise<any> {
+    const span = opentracing.globalTracer().startSpan('calculate tcs');
+    try {
+      return await this.dealService.createNewTCS(span, dto);
+    } finally {
+      span.finish();
+    }
+  }
+  @Post('gst-tcs')
+  @ApiOperation({ summary: 'Calculate GST/TCS' })
+  async getGstTcs(@Body() dto: GstTcsDto): Promise<any> {
+    const span = opentracing.globalTracer().startSpan('gst-tcs');
+    try {
+      return await this.dealService.callGstTcs(span, dto);
     } finally {
       span.finish();
     }

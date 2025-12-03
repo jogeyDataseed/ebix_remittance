@@ -21,9 +21,13 @@ import {
 import {
   CreateRemDealDto,
   CreateRemDealResponseDto,
+  GstTcsDto,
+  NewTcsDto,
 } from '../../dto/rem-deal-booking.dto';
 
 import axios, { AxiosError } from 'axios';
+
+import * as FormData from 'form-data';
 
 @Injectable()
 export class RemDealBookingService {
@@ -378,6 +382,68 @@ export class RemDealBookingService {
       );
     } finally {
       childSpan.finish(); // ✅ Always close span
+    }
+  }
+
+  async createNewTCS(span: any, dto: NewTcsDto): Promise<any> {
+    const childSpan = span.tracer().startSpan('new-tcs-api', { childOf: span });
+
+    try {
+      const form = new FormData();
+
+      // prepare "Data" JSON string
+      const dataJson = JSON.stringify({
+        Purpose: dto.purpose,
+        PanNumber: dto.panNumber,
+        SourceofFund: dto.sourceofFund, // 🔥 correct
+        DeclarationAmt: dto.declarationAmt, // 🔥 correct
+        TxnAmount: dto.txnAmount,
+      });
+
+      form.append('Data', dataJson);
+
+      const response = await axios.post(process.env.NEW_TCS_API_URL, form, {
+        headers: {
+          ...form.getHeaders(),
+          Cookie: `ASP.NET_SessionId=${process.env.TCS_SESSION_ID}`,
+        },
+        timeout: 30000,
+      });
+
+      return response.data;
+    } catch (error) {
+      throw new BadRequestException(
+        `New TCS API failed: ${error.message || 'Unknown error'}`,
+      );
+    } finally {
+      childSpan.finish();
+    }
+  }
+  async callGstTcs(span: any, dto: GstTcsDto): Promise<any> {
+    const childSpan = span.tracer().startSpan('external-gst-api', {
+      childOf: span,
+    });
+
+    try {
+      const response = await axios.post(
+        process.env.GST_API_URL,
+        {},
+        {
+          headers: {
+            TxnAmount: dto.txnAmount,
+            Cookie: `ASP.NET_SessionId=${process.env.TCS_SESSION_ID}`,
+          },
+          timeout: 30000,
+        },
+      );
+
+      return response.data;
+    } catch (error) {
+      throw new BadRequestException(
+        `GST API request failed: ${error.message || 'Unknown error'}`,
+      );
+    } finally {
+      childSpan.finish();
     }
   }
 }

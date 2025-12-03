@@ -42,7 +42,7 @@ import { JwtGuard } from '../../../auth/jwt.guard';
 import { LoginDto } from '../../dto/login.dto';
 import { MailerService } from '../../../shared/services/mailer/mailer.service';
 import { AESEncryptionInterceptor } from '../../../middleware/encryption/encryption.service';
-import { AnyArray } from 'mongoose';
+
 @ApiTags('Users')
 @Controller('rem-users')
 export class RemUserController {

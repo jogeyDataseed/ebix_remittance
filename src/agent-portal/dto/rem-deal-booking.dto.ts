@@ -201,3 +201,46 @@ export class CreateRemDealResponseDto {
   @ApiProperty()
   message: string;
 }
+
+export class NewTcsDto {
+  @ApiProperty({
+    example: 'Personal Visit / Leisure Travel',
+    description: 'Purpose of the remittance transaction',
+  })
+  @IsString()
+  purpose: string;
+
+  @ApiProperty({
+    example: 'BYBPC7719J',
+    description: 'PAN number of the user',
+  })
+  @IsString()
+  panNumber: string;
+
+  @ApiProperty({
+    example: 'Education Loan',
+    description: 'Source of funds',
+  })
+  @IsString()
+  sourceofFund: string; // must match your JSON request key
+
+  @ApiProperty({
+    example: '1000',
+    description: 'Declaration amount',
+  })
+  @IsString()
+  declarationAmt: string; // must match your JSON request key
+
+  @ApiProperty({
+    example: '1320000',
+    description: 'Transaction amount',
+  })
+  @IsString()
+  txnAmount: string;
+}
+
+export class GstTcsDto {
+  @ApiProperty({ example: '100000', description: 'Transaction Amount' })
+  @IsString()
+  txnAmount: string;
+}
